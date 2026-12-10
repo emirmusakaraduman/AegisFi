@@ -3,9 +3,14 @@ import { useEffect, useState } from 'react';
 import type { ScenarioResult, SimulationReport, VariantResult } from '@aegisfi/simulator';
 import { BarChart, Legend, type BarRow, type SeriesKey } from './BarChart.tsx';
 import { errorText, post } from './api.ts';
+import { SCENARIO_COUNT } from '../lib/scenarios.ts';
 import { duration, num, pct, price, usd } from './format.ts';
 import type { Request } from './ParamsScreen.tsx';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
+import { Plain } from './Plain.tsx';
+import { plainText } from '../lib/plain.ts';
+import { DICTS } from '../lib/i18n.tsx';
+import { GROUPS_ORDER, holdCostText, SAME_BY_DESIGN_SENTENCE, inGroup, summarize, type GroupId, type Label, type SummaryRow } from '../lib/stress-summary.ts';
 
 export type Sim = SimulationReport & { portfolioNote: string | null };
 
@@ -31,7 +36,7 @@ function rowsOf(s: ScenarioResult, pick: (v: VariantResult) => number | null, no
   const rows = new Map<string, BarRow>();
   for (const v of s.variants) {
     const key = byVariant ? v.label : caseOf(v);
-    const row = rows.get(key) ?? { label: key, values: {}, notes: {} };
+    const row = rows.get(key) ?? { label: plainText(key), values: {}, notes: {} };
     row.values[seriesOf(v)] = pick(v);
     const n = note?.(v);
     if (n) row.notes![seriesOf(v)] = n;
@@ -63,6 +68,9 @@ export function StressScreen({
   const [sim, setSim] = useState<Sim | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Everything starts closed except the YieldBlox replay (and the Attacks group that holds it).
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ attacks: true });
+  const [openScenarios, setOpenScenarios] = useState<Record<string, boolean>>({ yieldblox: true });
   const announce = useAnnounce();
 
   useEffect(() => {
@@ -84,7 +92,7 @@ export function StressScreen({
         if (!live) return;
         setSim(s);
         onResult?.(s);
-        announce(`Stress test finished: ${s.scenarios.length} scenarios`);
+        announce(`Stress test finished: ${SCENARIO_COUNT} scenarios`);
       })
       .catch((e) => live && setError(errorText(e)));
     return () => {
@@ -107,50 +115,86 @@ export function StressScreen({
     );
 
   const yb = sim.scenarios.find((s) => s.id === 'yieldblox')!;
-  const others = sim.scenarios.filter((s) => s.id !== 'yieldblox');
   const byId = (id: string) => yb.variants.find((v) => v.id === id)!;
   const raw = byId('yieldblox-raw');
   const typical = byId('yieldblox-aegis-typical-band');
   const wide = byId('yieldblox-aegis-wide-band');
+  const rows = summarize(sim.scenarios);
+  const rowOf = (id: string) => rows.find((r) => r.id === id)!;
+
+  const toggleGroup = (g: GroupId) => setOpenGroups((o) => ({ ...o, [g]: !o[g] }));
+  const toggleScenario = (id: string) => setOpenScenarios((o) => ({ ...o, [id]: !o[id] }));
+  /** A click in the summary: open the group and the scenario, then scroll to it. */
+  const show = (r: SummaryRow) => {
+    setOpenGroups((o) => ({ ...o, [r.group]: true }));
+    setOpenScenarios((o) => ({ ...o, [r.id]: true }));
+    announce(`Opened ${r.name}`);
+    setTimeout(() => {
+      const el = document.getElementById(r.id === 'yieldblox' ? 'yieldblox-replay' : `scenario-${r.id}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el?.focus({ preventScroll: true });
+    }, 60);
+  };
 
   return (
     <section>
-      <div className="panel">
+      <div className="panel" id="stress-top">
         <h2>3 · Stress test</h2>
         <p className="muted">
           {sim.portfolio.positions} synthetic positions (health factor {sim.portfolio.minHealthFactor}–{sim.portfolio.maxHealthFactor}, {usd(sim.portfolio.debtUsd)} borrowed) in a pool with your parameters. Every price goes through a line-for-line copy of the adapter contract, pinned to it by
           vectors the contract itself generates. Backstop: {usd(sim.backstop.usd)}.
         </p>
         {sim.portfolioNote && <p className="muted small">{sim.portfolioNote}</p>}
+        <SummaryTable rows={rows} onShow={show} />
       </div>
 
-      <div className={`panel ${highlightReplay ? 'demo-focus' : ''}`} id="yieldblox-replay">
-        <h2>YieldBlox, replayed</h2>
-        <p>{yb.description}</p>
-        <div className="tiles">
-          <div className="tile bad-edge">
-            <div className="tile-label">Without the adapter</div>
-            <div className="tile-value">{usd(Number(raw.extra?.['borrowUsd']), 2)}</div>
-            <div className="tile-sub">borrowed at a 100× source price · bad debt {usd(raw.badDebtUsd)}</div>
+      {GROUPS_ORDER.map((g) => {
+        const list = inGroup(rows, g.id);
+        const open = openGroups[g.id] === true;
+        return (
+          <div className="stress-group" key={g.id}>
+            <h3 className="group-head">
+              <button type="button" className="group-toggle" aria-expanded={open} aria-controls={`group-${g.id}`} onClick={() => toggleGroup(g.id)}>
+                <span aria-hidden="true">{open ? '▾' : '▸'}</span> {g.title} <span className="muted small">{list.length} scenarios · {g.blurb}</span>
+              </button>
+            </h3>
+            <div id={`group-${g.id}`} hidden={!open}>
+              {list.map((r) => {
+                const s = sim.scenarios.find((x) => x.id === r.id)!;
+                if (r.id === 'yieldblox')
+                  return (
+                    <div className={`panel scenario ${highlightReplay ? 'demo-focus' : ''}`} id="yieldblox-replay" key={r.id} tabIndex={-1}>
+                      <ScenarioHead row={r} open={openScenarios[r.id] === true} onToggle={() => toggleScenario(r.id)} title="YieldBlox, replayed" />
+                      <div hidden={openScenarios[r.id] !== true}>
+                        <p><Plain text={yb.description} /></p>
+                        <div className="tiles">
+                          <div className="tile bad-edge">
+                            <div className="tile-label">Without the adapter</div>
+                            <div className="tile-value">{usd(Number(raw.extra?.['borrowUsd']), 2)}</div>
+                            <div className="tile-sub">borrowed at a 100× source price · bad debt {usd(raw.badDebtUsd)}</div>
+                          </div>
+                          <div className="tile good-edge">
+                            <div className="tile-label">AegisFi, upper limit 50%</div>
+                            <div className="tile-value">{usd(Number(typical.extra?.['borrowUsd']), 2)}</div>
+                            <div className="tile-sub"><Plain text="100× is above the limit: the adapter answers the last good price, here the cap, never None (D15)" /></div>
+                          </div>
+                          <div className="tile good-edge">
+                            <div className="tile-label">AegisFi, cap only</div>
+                            <div className="tile-value">{usd(Number(wide.extra?.['borrowUsd']), 2)}</div>
+                            <div className="tile-sub">price clamped to the cap {price(wide.oraclePriceUsd)} · bad debt {usd(wide.badDebtUsd)}</div>
+                          </div>
+                        </div>
+                        <Legend series={['aegis', 'raw']} />
+                        <BarChart title="USDC borrowed by the attacker" rows={yb.variants.map((v) => ({ label: plainText(v.label), values: { [v.oracle]: Number(v.extra?.['borrowUsd'] ?? 0) } }))} format={(x) => usd(x, 2)} />
+                      </div>
+                    </div>
+                  );
+                return <Scenario key={r.id} s={s} row={r} open={openScenarios[r.id] === true} onToggle={() => toggleScenario(r.id)} />;
+              })}
+            </div>
           </div>
-          <div className="tile good-edge">
-            <div className="tile-label">AegisFi, hard band 50%</div>
-            <div className="tile-value">{usd(Number(typical.extra?.['borrowUsd']), 2)}</div>
-            <div className="tile-sub">100× is above the band: the adapter answers the last good price, here the cap, never None (D15)</div>
-          </div>
-          <div className="tile good-edge">
-            <div className="tile-label">AegisFi, cap only</div>
-            <div className="tile-value">{usd(Number(wide.extra?.['borrowUsd']), 2)}</div>
-            <div className="tile-sub">price clamped to the cap {price(wide.oraclePriceUsd)} · bad debt {usd(wide.badDebtUsd)}</div>
-          </div>
-        </div>
-        <Legend series={['aegis', 'raw']} />
-        <BarChart title="USDC borrowed by the attacker" rows={yb.variants.map((v) => ({ label: v.label, values: { [v.oracle]: Number(v.extra?.['borrowUsd'] ?? 0) } }))} format={(x) => usd(x, 2)} />
-      </div>
-
-      {others.map((s) => (
-        <Scenario key={s.id} s={s} />
-      ))}
+        );
+      })}
 
       <div className="panel row actions">
         <button className="primary" onClick={onNext}>
@@ -161,119 +205,224 @@ export function StressScreen({
   );
 }
 
-function Scenario({ s }: { s: ScenarioResult }) {
+const LABEL_CLASS: Record<Label, string> = { Protected: 'good', 'Same by design': 'neutral', 'Known limit': 'warn', 'Model check': 'neutral' };
+
+function LabelBadge({ row }: { row: SummaryRow }) {
+  const limit = row.limit !== null ? DICTS.en.trust.limit_cards[row.limit] : null;
+  return (
+    <span className="label-cell">
+      <span className={`badge ${LABEL_CLASS[row.label]}`}>{row.label}</span>
+      {row.label === 'Known limit' && limit && (
+        <a className="limit-link" href="/#trust-limits" target="_blank" rel="noopener" title={limit.text}>
+          {limit.title} <span className="sr-only">(opens What AegisFi does not protect)</span>
+        </a>
+      )}
+    </span>
+  );
+}
+
+/** How the result is read: "without" can be "before a safeguard" rather than "no adapter". */
+function WithoutCell({ row }: { row: SummaryRow }) {
+  if (row.without === null) return <span className="muted">Not compared</span>;
+  return (
+    <>
+      {row.without.text}
+      {row.baseline === 'before-safeguard' && row.baselineNote && <span className="muted small block">{row.baselineNote}</span>}
+    </>
+  );
+}
+
+function SummaryTable({ rows, onShow }: { rows: SummaryRow[]; onShow: (r: SummaryRow) => void }) {
+  const counts = (['Protected', 'Same by design', 'Known limit', 'Model check'] as Label[]).map((l) => [l, rows.filter((r) => r.label === l).length] as const).filter(([, c]) => c > 0);
+  return (
+    <div className="stress-summary">
+      <p className="small muted" role="note">
+        {counts.map(([l, c]) => `${c} ${l.toLowerCase()}`).join(' · ')}. Labels are computed from the results below: <b>Protected</b> when AegisFi does better than without it; <b>Known limit</b> when the scenario belongs to what AegisFi does not protect; <b>Same by design</b> when both
+        results are equal on purpose. Select a row to open the scenario.
+      </p>
+      <div className="table-scroll">
+        <table className="table summary-table">
+          <thead>
+            <tr>
+              <th scope="col">Scenario</th>
+              <th scope="col">With AegisFi</th>
+              <th scope="col">Without AegisFi</th>
+              <th scope="col">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {GROUPS_ORDER.flatMap((g) => [
+              <tr key={g.id} className="group-row">
+                <th colSpan={4} scope="colgroup">
+                  {g.title}
+                </th>
+              </tr>,
+              ...inGroup(rows, g.id).map((r) => (
+                <tr key={r.id}>
+                  <th scope="row">
+                    <button type="button" className="link row-link" onClick={() => onShow(r)}>
+                      {r.name}
+                    </button>
+                  </th>
+                  <td data-label="With AegisFi">{r.with.text}</td>
+                  <td data-label="Without AegisFi">
+                    <WithoutCell row={r} />
+                  </td>
+                  <td data-label="Result">
+                    <LabelBadge row={r} />
+                  </td>
+                </tr>
+              )),
+            ])}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function ScenarioHead({ row, open, onToggle, title }: { row: SummaryRow; open: boolean; onToggle: () => void; title: string }) {
+  return (
+    <div className="scenario-head">
+      <button type="button" className="scenario-toggle" aria-expanded={open} onClick={onToggle}>
+        <span aria-hidden="true">{open ? '▾' : '▸'}</span> <span className="scenario-title"><Plain text={title} /></span>
+      </button>
+      <LabelBadge row={row} />
+    </div>
+  );
+}
+
+function Scenario({ s, row, open, onToggle }: { s: ScenarioResult; row: SummaryRow; open: boolean; onToggle: () => void }) {
   const [table, setTable] = useState(false);
   const series = (['aegis', 'aegis-d1', 'raw'] as const).filter((k) => s.variants.some((v) => seriesOf(v) === k));
   const halted = (v: VariantResult) => (v.oraclePriceUsd === null ? 'None: Blend halts' : undefined);
   const hasBorrow = s.variants.some((v) => v.extra?.['attackerBorrowUsd'] !== undefined);
   const hasHalt = s.variants.some((v) => v.extra?.['liquidationsStoppedSecs'] !== undefined);
   const holdSecs = Number(s.variants.find((v) => v.extra?.['holdSecs'] !== undefined)?.extra?.['holdSecs'] ?? 0);
+  // Where the adapter refused the attack, the borrowing shown is the pool's own bound B_max, not an attacker's gain.
+  const refused = s.variants.some((v) => typeof v.extra?.['bMaxUsd'] === 'number' && v.extra['refMove'] !== 'ok');
+  const borrowTitle = refused ? 'Borrowing (USDC); where the key is refused it stays within B_max' : 'Attacker borrows (USDC)';
+  const refusedNote = (v: VariantResult): string | undefined => (typeof v.extra?.['bMaxUsd'] === 'number' && v.extra['refMove'] !== 'ok' ? `Borrowing stays within B_max (${usd(Number(v.extra['bMaxUsd']))})` : undefined);
   return (
-    <div className="panel">
-      <div className="card-head">
-        <h2>{s.title}</h2>
-        <button className="link" onClick={() => setTable(!table)} aria-pressed={table}>
-          {table ? 'Show charts' : 'Show table'}
-        </button>
-      </div>
-      <p>{s.description}</p>
-      {!table ? (
-        <>
-          <Legend series={series} />
-          <div className="chart-grid">
-            {hasBorrow && <BarChart title="Attacker borrows (USDC)" rows={rowsOf(s, (v) => (v.oraclePriceUsd === null ? null : Number(v.extra?.['attackerBorrowUsd'] ?? 0)), halted)} format={(x) => usd(x)} />}
-            <BarChart title="Positions liquidated" rows={rowsOf(s, (v) => v.liquidatedPositions)} format={(x) => num(x)} />
-            <BarChart title="Bad debt (USD)" rows={rowsOf(s, (v) => v.badDebtUsd)} format={(x) => usd(x)} />
-            <BarChart title="Backstop covers" rows={rowsOf(s, (v) => v.backstopCoverage)} format={(x) => pct(x, 0)} max={1} />
+    <div className="panel scenario" id={`scenario-${s.id}`} tabIndex={-1}>
+      <ScenarioHead row={row} open={open} onToggle={onToggle} title={s.title} />
+      <div hidden={!open}>
+        {row.label === 'Same by design' && <p className="same-by-design">{SAME_BY_DESIGN_SENTENCE}</p>}
+        <p><Plain text={s.description} /></p>
+        <div className="card-head">
+          <span />
+          <button className="link" onClick={() => setTable(!table)} aria-pressed={table}>
+            {table ? 'Show charts' : 'Show table'}
+          </button>
+        </div>
+        {!table ? (
+          <>
+            <Legend series={series} />
+            <div className="chart-grid">
+              {hasBorrow && <BarChart title={borrowTitle} rows={rowsOf(s, (v) => (v.oraclePriceUsd === null || refusedNote(v) !== undefined ? null : Number(v.extra?.['attackerBorrowUsd'] ?? 0)), (v) => refusedNote(v) ?? halted(v))} format={(x) => usd(x)} />}
+              <BarChart title="Positions liquidated" rows={rowsOf(s, (v) => v.liquidatedPositions)} format={(x) => num(x)} />
+              <BarChart title="Bad debt (USD)" rows={rowsOf(s, (v) => v.badDebtUsd)} format={(x) => usd(x)} />
+              <BarChart title="Backstop covers" rows={rowsOf(s, (v) => v.backstopCoverage)} format={(x) => pct(x, 0)} max={1} />
+              {hasHalt && (
+                <BarChart
+                  title={`Liquidations stopped while the push is held ${duration(holdSecs)}`}
+                  rows={rowsOf(s, (v) => (v.extra?.['liquidationsStoppedSecs'] === undefined ? null : Number(v.extra['liquidationsStoppedSecs'])))}
+                  format={(x) => duration(x)}
+                />
+              )}
+            </div>
             {hasHalt && (
-              <BarChart
-                title={`Liquidations stopped while the push is held ${duration(holdSecs)}`}
-                rows={rowsOf(s, (v) => (v.extra?.['liquidationsStoppedSecs'] === undefined ? null : Number(v.extra['liquidationsStoppedSecs'])))}
-                format={(x) => duration(x)}
-              />
+              <ul className="small muted">
+                {s.variants
+                  .filter((v) => v.extra?.['liquidationsStoppedSecs'] !== undefined)
+                  .map((v) => {
+                    const stopped = Number(v.extra!['liquidationsStoppedSecs']);
+                    const after = v.extra!['liquidationsStoppedAfterSecs'];
+                    // A cost of $0 means the model found no cost worth showing (the net push cost is clamped at zero when
+                    // the pushed tokens can be sold back higher): the row is left out rather than shown as "free".
+                    const cost = v.extra?.['holdCostPerHourUsd'];
+                    const costText = holdCostText(cost);
+                    return (
+                      <li key={v.id}>
+                        <Plain text={v.label} />:{' '}
+                        {after === null || after === undefined
+                          ? 'liquidations never stop'
+                          : Number(after) > 0
+                            ? `liquidations go on for ${duration(Number(after))}, then stop for ${duration(stopped)}`
+                            : `liquidations stop at once, for ${duration(stopped)}`}
+                        {costText}
+                      </li>
+                    );
+                  })}
+              </ul>
             )}
-          </div>
-          {hasHalt && (
-            <ul className="small muted">
-              {s.variants
-                .filter((v) => v.extra?.['liquidationsStoppedSecs'] !== undefined)
-                .map((v) => {
-                  const stopped = Number(v.extra!['liquidationsStoppedSecs']);
-                  const after = v.extra!['liquidationsStoppedAfterSecs'];
-                  return (
-                    <li key={v.id}>
-                      {v.label}:{' '}
-                      {after === null || after === undefined
-                        ? 'liquidations never stop'
-                        : Number(after) > 0
-                          ? `liquidations go on for ${duration(Number(after))}, then stop for ${duration(stopped)}`
-                          : `liquidations stop at once, for ${duration(stopped)}`}
-                      {v.extra?.['holdCostPerHourUsd'] !== null && v.extra?.['holdCostPerHourUsd'] !== undefined ? ` · holding the push costs ${usd(Number(v.extra['holdCostPerHourUsd']))} per hour` : ''}
-                    </li>
-                  );
-                })}
-            </ul>
-          )}
-        </>
-      ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Case</th>
-              <th>Oracle price</th>
-              <th>Liquidated</th>
-              <th>Blocked</th>
-              <th>Bad debt</th>
-              <th>Backstop covers</th>
-            </tr>
-          </thead>
-          <tbody>
-            {s.variants.map((v) => (
-              <tr key={v.id}>
-                <td>{v.label}</td>
-                <td>{v.oraclePriceUsd === null ? 'None (halt)' : price(v.oraclePriceUsd)}</td>
-                <td>
-                  {v.liquidatedPositions} / {v.liquidatablePositions}
-                </td>
-                <td>{v.blockedPositions}</td>
-                <td>{usd(v.badDebtUsd)}</td>
-                <td>{pct(v.backstopCoverage, 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {s.series && s.series.length > 0 && (
-        <details>
-          <summary>{s.id === 'stale-oracle' ? 'Hour by hour' : 'Step by step'}</summary>
-          <table className="table">
-            <thead>
-              <tr>
-                {Object.keys(s.series[0]!).map((k) => (
-                  <th key={k}>{k}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {s.series.map((row, i) => (
-                <tr key={i}>
-                  {Object.keys(s.series![0]!).map((k) => (
-                    <td key={k}>{cell((row as Record<string, unknown>)[k])}</td>
-                  ))}
+          </>
+        ) : (
+          <div className="table-scroll">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Case</th>
+                  <th>Oracle price</th>
+                  <th>Liquidated</th>
+                  <th>Blocked</th>
+                  <th>Bad debt</th>
+                  <th>Backstop covers</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {s.variants.map((v) => (
+                  <tr key={v.id}>
+                    <td><Plain text={v.label} /></td>
+                    <td>{v.oraclePriceUsd === null ? 'No price (halt)' : price(v.oraclePriceUsd)}</td>
+                    <td>
+                      {v.liquidatedPositions} / {v.liquidatablePositions}
+                    </td>
+                    <td>{v.blockedPositions}</td>
+                    <td>{usd(v.badDebtUsd)}</td>
+                    <td>{pct(v.backstopCoverage, 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {s.series && s.series.length > 0 && (
+          <details>
+            <summary>{s.id === 'stale-oracle' ? 'Hour by hour' : 'Step by step'}</summary>
+            <div className="table-scroll">
+              <table className="table">
+                <thead>
+                  <tr>
+                    {Object.keys(s.series[0]!).map((k) => (
+                      <th key={k}>{k}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.series.map((r, i) => (
+                    <tr key={i}>
+                      {Object.keys(s.series![0]!).map((k) => (
+                        <td key={k}>{cell((r as Record<string, unknown>)[k])}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        )}
+        <details>
+          <summary>Assumptions</summary>
+          <ul className="small">
+            {s.assumptions.map((a) => (
+              <li key={a}>
+                <Plain text={a} />
+              </li>
+            ))}
+          </ul>
         </details>
-      )}
-      <details>
-        <summary>Assumptions</summary>
-        <ul className="small">
-          {s.assumptions.map((a) => (
-            <li key={a}>{a}</li>
-          ))}
-        </ul>
-      </details>
+      </div>
     </div>
   );
 }

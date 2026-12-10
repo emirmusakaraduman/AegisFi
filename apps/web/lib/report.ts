@@ -4,6 +4,7 @@ import type { RiskCard } from '@aegisfi/analyzer';
 import type { RiskReport } from '@aegisfi/risk-engine';
 import type { SimulationReport } from '@aegisfi/simulator';
 import type { Applied } from './server/params.ts';
+import { plainText } from './plain.ts';
 
 export const REPORT_DISCLAIMER = 'Automated analysis from on-chain data. Not investment advice. Testnet prototype, not audited.';
 export const REPORT_SCHEMA = 'aegisfi.workbench-report';
@@ -123,13 +124,13 @@ const money = (n: number | null | undefined, d = 2) => (n === null || n === unde
 /** A self-contained, printable page (Print → Save as PDF in the browser). No scripts, no external requests. */
 export function reportHtml(r: WorkbenchReport): string {
   const params = r.recommendation.parameters
-    .map((p) => `<tr><td>${esc(p.section)}</td><td><b>${esc(p.name)}</b> <small>${esc(p.unit)}</small></td><td>${esc(p.recommended)}</td><td>${esc(p.rationale)}</td></tr>`)
+    .map((p) => `<tr><td>${esc(p.section)}</td><td><b>${esc(p.name)}</b> <small>${esc(p.unit)}</small></td><td>${esc(p.recommended)}</td><td>${esc(plainText(p.rationale))}</td></tr>`)
     .join('');
   const edits = Object.entries(r.yourValues.edits).map(([k, v]) => `<li><b>${esc(k)}</b> = ${esc(v)}</li>`).join('') || '<li>None: the recommended values were kept.</li>';
   const scen = r.stressTest.scenarios
-    .map((s) => `<h3>${esc(s.title)}</h3><table><tr><th>Case</th><th>Oracle price</th><th>Liquidated</th><th>Blocked</th><th>Bad debt</th><th>Backstop covers</th></tr>${s.variants.map((v) => `<tr><td>${esc(v.label)}</td><td>${v.oraclePriceUsd === null ? 'None (halt)' : money(v.oraclePriceUsd, 4)}</td><td>${v.liquidated} / ${v.liquidatable}</td><td>${v.blocked}</td><td>${money(v.badDebtUsd)}</td><td>${Math.round(v.backstopCoverage * 100)}%</td></tr>`).join('')}</table>`)
+    .map((s) => `<h3>${esc(plainText(s.title))}</h3><table><tr><th>Case</th><th>Oracle price</th><th>Liquidated</th><th>Blocked</th><th>Bad debt</th><th>Backstop covers</th></tr>${s.variants.map((v) => `<tr><td>${esc(plainText(v.label))}</td><td>${v.oraclePriceUsd === null ? 'No price (halt)' : money(v.oraclePriceUsd, 4)}</td><td>${v.liquidated} / ${v.liquidatable}</td><td>${v.blocked}</td><td>${money(v.badDebtUsd)}</td><td>${Math.round(v.backstopCoverage * 100)}%</td></tr>`).join('')}</table>`)
     .join('');
-  const list = (xs: string[]) => (xs.length ? `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+  const list = (xs: string[]) => (xs.length ? `<ul>${xs.map((x) => `<li>${esc(plainText(x))}</li>`).join('')}</ul>` : '');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AegisFi report · ${esc(r.token.code ?? r.token.asset)}</title>

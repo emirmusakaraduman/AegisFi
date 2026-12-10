@@ -5,7 +5,7 @@
  * trade aggregations) and Soroban RPC (SAC vs custom contract, SAC admin,
  * SEP-40 oracle price) and produces a risk card JSON. Read-only.
  */
-export { analyzeToken, type AnalyzeOptions, type AnalyzerDeps } from './analyze.ts';
+export { applyPlannedSetup, analyzeToken, type AnalyzeOptions, type AnalyzerDeps } from './analyze.ts';
 export {
   InputError,
   assetToString,

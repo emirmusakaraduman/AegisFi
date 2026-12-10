@@ -5,6 +5,7 @@ import type { RiskReport } from '@aegisfi/risk-engine';
 import type { Applied, EDIT_KEYS } from '../lib/server/params.ts';
 import { errorText, post } from './api.ts';
 import { costRatio, num, pct, price, usd } from './format.ts';
+import { Plain } from './Plain.tsx';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
 
 export type EditKey = (typeof EDIT_KEYS)[number];
@@ -159,6 +160,7 @@ export function ParamsScreen(props: {
           <label>
             Issuer NAV (USD), becomes ref_price
             <input
+              id="in-nav"
               type="number"
               min="0"
               step="0.01"
@@ -189,11 +191,13 @@ export function ParamsScreen(props: {
         {busy && report && <p className="muted" role="status">Computing the recommendation…</p>}
         {report && (
           <div className={`verdict ${report.verdict.status === 'RECOMMENDED' ? 'good' : 'bad'}`}>
-            <b>{report.verdict.status.replaceAll('_', ' ')}</b> · {report.verdict.summary}
+            <b>{report.verdict.status.replaceAll('_', ' ')}</b> · <Plain text={report.verdict.summary} />
             {report.verdict.status !== 'RECOMMENDED' && (
               <ul>
                 {report.verdict.reasons.map((r) => (
-                  <li key={r}>{r}</li>
+                  <li key={r}>
+                    <Plain text={r} />
+                  </li>
                 ))}
               </ul>
             )}
@@ -207,7 +211,7 @@ export function ParamsScreen(props: {
                 .filter((f) => f.source === 'engine' && f.severity === 'warning')
                 .map((f, i) => (
                   <li key={`${f.code}-${i}`} className="warning">
-                    <b>{f.code.replaceAll('_', ' ').toLowerCase()}</b> · {f.message}
+                    <b>{f.code.replaceAll('_', ' ').toLowerCase()}</b> · <Plain text={f.message} />
                   </li>
                 ))}
             </ul>
@@ -255,7 +259,9 @@ export function ParamsScreen(props: {
                         <td>
                           <details>
                             <summary>Reason</summary>
-                            <p className="small">{row.rationale(rec)}</p>
+                            <p className="small">
+                              <Plain text={row.rationale(rec)} />
+                            </p>
                           </details>
                         </td>
                       </tr>
@@ -313,7 +319,7 @@ export function ParamsScreen(props: {
             <ul className="findings">
               {applied.warnings.map((w) => (
                 <li key={w} className="warning">
-                  {w}
+                  <Plain text={w} />
                 </li>
               ))}
             </ul>
@@ -364,10 +370,10 @@ function AttackEconomics({ m }: { m: NonNullable<RiskReport['analysis']>['manipu
         )}
         {down && (
           <div className={`tile ${m.downwardRule.ruleHolds ? 'good-edge' : 'bad-edge'}`}>
-            <div className="tile-label">Push the price down {num(down.movePct)}% for one record (D12)</div>
+            <div className="tile-label">Push the price down {num(down.movePct)}% for one record <Plain text="(D12)" /></div>
             <div className="tile-value">{costRatio(down.costUsd, down.gainUsd)}</div>
             <div className="tile-sub">
-              costs {usd(down.costUsd)}, takes up to {usd(down.gainUsd)} from borrowers it pushes under · drops pass at once (D14)
+              costs {usd(down.costUsd)}, takes up to {usd(down.gainUsd)} from borrowers it pushes under · drops pass at once <Plain text="(D14)" />
             </div>
           </div>
         )}

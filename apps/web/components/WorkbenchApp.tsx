@@ -22,6 +22,7 @@ import {
 } from '../lib/workbench-state.ts';
 import { errorText, get, post } from './api.ts';
 import { usd } from './format.ts';
+import { SCENARIO_COUNT } from '../lib/scenarios.ts';
 import { DeployScreen } from './DeployScreen.tsx';
 import { GROUPS, ParamsScreen, type Assumptions, type EditStrings } from './ParamsScreen.tsx';
 import { ScanScreen } from './ScanScreen.tsx';
@@ -102,6 +103,8 @@ function Workbench() {
   };
 
   const savedCard = () => get<RiskCard>('/api/example-card');
+  /** The demo's card: the saved one with the setup answers the demo declares, so its verdict is decided from them. */
+  const demoCard = () => get<RiskCard>('/api/example-card?demo=1');
   const confirmClass = (c: RiskCard, value: string): RiskCard => ({ ...c, assetClass: { value: value as RiskCard['assetClass']['value'], source: 'manual' } });
 
   // The saved card's date, for the "Demo uses the saved USTRY card from …" line and the offline button.
@@ -132,7 +135,7 @@ function Workbench() {
     }
     setBusyRestore(true);
     announce('Restoring your setup');
-    restoreCard<RiskCard>(s, { analyze: () => post<RiskCard>('/api/analyze', analyzeBody(f)), saved: savedCard })
+    restoreCard<RiskCard>(s, { analyze: () => post<RiskCard>('/api/analyze', analyzeBody(f)), saved: s.demo ? demoCard : savedCard })
       .then(({ card: c, source, note }) => {
         const confirmedValue = s.demo ? (c.assetClass.value as string) : s.assetClass;
         const withClass = confirmedValue ? confirmClass(c, confirmedValue) : c;
@@ -141,6 +144,7 @@ function Workbench() {
         setRestoreNote(note);
         if (s.demo) {
           setAssumptions({ ...EXAMPLE_ASSUMPTIONS, referenceNavUsd: c.plannedSetup.referenceNavUsd ?? EXAMPLE_ASSUMPTIONS.referenceNavUsd });
+          setForm((x) => ({ ...x, usesAegisAdapter: true, liquidatorAuthorizationPlanned: true }));
           setEdits({});
           setDemo(true);
           setStepState(0);
@@ -273,8 +277,8 @@ function Workbench() {
     setRestoreError(null);
     announce('Starting the YieldBlox demo');
     try {
-      const c = await savedCard();
-      setForm((f) => ({ ...f, network: 'mainnet', asset: c.input, assetClass: c.assetClass.value as string }));
+      const c = await demoCard();
+      setForm((f) => ({ ...f, network: 'mainnet', asset: c.input, assetClass: c.assetClass.value as string, usesAegisAdapter: true, liquidatorAuthorizationPlanned: true }));
       setCardState(confirmClass(c, c.assetClass.value as string));
       setCardSource('saved');
       setAssumptions({ ...EXAMPLE_ASSUMPTIONS, referenceNavUsd: c.plannedSetup.referenceNavUsd ?? EXAMPLE_ASSUMPTIONS.referenceNavUsd });
@@ -306,6 +310,27 @@ function Workbench() {
     }, 1500);
     return () => clearTimeout(t);
   }, [demo, step, ready, paramsOk, sim]);
+
+  /** Answers given after the analysis (adapter, liquidator authorization, NAV) re-decide the card's verdict on the server. */
+  const answersKey = JSON.stringify([form.usesAegisAdapter, form.liquidatorAuthorizationPlanned, assumptions.referenceNavUsd]);
+  useEffect(() => {
+    if (!card || !classOk) return;
+    const s = card.plannedSetup;
+    const same = s.usesAegisAdapter === form.usesAegisAdapter && s.liquidatorAuthorizationPlanned === (form.liquidatorAuthorizationPlanned ? true : null) && (s.referenceNavUsd ?? null) === (assumptions.referenceNavUsd ?? null);
+    if (same) return;
+    let live = true;
+    post<RiskCard>('/api/recheck', { card, usesAegisAdapter: form.usesAegisAdapter, liquidatorAuthorizationPlanned: form.liquidatorAuthorizationPlanned ? true : null, referenceNavUsd: assumptions.referenceNavUsd })
+      .then((c) => {
+        if (!live) return;
+        // Only the verdict side changes; the class the user confirmed stays.
+        setCardState((old) => (old ? { ...old, plannedSetup: c.plannedSetup, redLines: c.redLines, warnings: c.warnings, verdict: c.verdict } : old));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answersKey, classOk, card?.input]);
 
   /** "Use offline data": load the saved card into step 1. */
   const useSaved = async () => {
@@ -548,29 +573,26 @@ function Summary({ card, cardSource, classOk, report, applied, edits, sim }: { c
       {rec && report && (
         <>
           <h3>Parameters</h3>
-          <table className="table wb-params">
-            <thead>
-              <tr>
-                <th scope="col">Parameter</th>
-                <th scope="col">Recommended</th>
-                <th scope="col">Yours</th>
-              </tr>
-            </thead>
-            <tbody>
-              {GROUPS.flatMap((g) => g.rows).map((row) => {
-                const r = row.recommended(rec, report);
-                const mine = edits[row.key as EditKey];
-                const isChanged = changed.has(row.key);
-                return (
-                  <tr key={row.key} className={isChanged ? 'changed' : ''}>
-                    <th scope="row">{row.label}</th>
-                    <td className="mono">{r}</td>
-                    <td className="mono">{mine ? mine : '–'}{isChanged && <span className="sr-only"> (changed)</span>}{isChanged ? ' ★' : ''}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <dl className="wb-params" aria-label="Recommended and your parameter values">
+            {GROUPS.flatMap((g) => g.rows).map((row) => {
+              const r = row.recommended(rec, report);
+              const mine = edits[row.key as EditKey];
+              const isChanged = changed.has(row.key);
+              return (
+                <div key={row.key} className={isChanged ? 'changed' : ''}>
+                  <dt>{row.label}</dt>
+                  <dd className="rec mono">
+                    <span className="k">Recommended</span> {r}
+                  </dd>
+                  <dd className="mine mono">
+                    <span className="k">Yours</span> {mine ? mine : '–'}
+                    {isChanged && <span className="sr-only"> (changed)</span>}
+                    {isChanged ? ' ★' : ''}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
           <p className="muted small">★ = changed from the recommendation.</p>
         </>
       )}
@@ -586,7 +608,7 @@ function Summary({ card, cardSource, classOk, report, applied, edits, sim }: { c
         <>
           <h3>Stress test</h3>
           <p className="small">
-            {sim.scenarios.length} scenarios run. YieldBlox replay: {borrow('yieldblox-raw') !== null ? usd(borrow('yieldblox-raw')!) : '–'} borrowed without the adapter, {borrow('yieldblox-aegis-typical-band') !== null ? usd(borrow('yieldblox-aegis-typical-band')!) : '–'} with it.
+            {SCENARIO_COUNT} scenarios run. YieldBlox replay: {borrow('yieldblox-raw') !== null ? usd(borrow('yieldblox-raw')!) : '–'} borrowed without the adapter, {borrow('yieldblox-aegis-typical-band') !== null ? usd(borrow('yieldblox-aegis-typical-band')!) : '–'} with it.
           </p>
         </>
       )}

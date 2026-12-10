@@ -8,6 +8,7 @@ const { DEFAULT_STATE, DEMO_STEPS, STORAGE_KEY, clearSaved, deserialize, demoNex
 const { REPORT_DISCLAIMER, buildReport, esc, parameterLines, reportFileName, reportHtml } = await import('../lib/report.ts');
 const { POOL_LIST_SAVED_TTL_MS, POOL_LIST_TTL_MS, poolList, resetPoolListCache, savedRows, statusLabel } = await import('../lib/server/pool-list.ts');
 const { checkHealth } = await import('../lib/server/health.ts');
+const { plainText, plainPieces } = await import('../lib/plain.ts');
 
 const WALLET = 'GAW4WSPR4QGCDNBLMVLIDLGBMDZQP5OMWHKLWWSNBZ5GHNVTHMFATCEX';
 
@@ -151,7 +152,7 @@ describe('the downloadable report', () => {
     const html = reportHtml(r);
     expect(html).toContain('Automated analysis from on-chain data. Not investment advice. Testnet prototype, not audited.');
     expect(html).toContain('B_max');
-    expect(html).toContain(esc(parameterLines(rec.recommendations!)[0]!.rationale));
+    expect(html).toContain(esc(plainText(parameterLines(rec.recommendations!)[0]!.rationale)));
     expect(html).not.toMatch(/<script/i);
     expect(html.startsWith('<!doctype html>')).toBe(true);
   });
@@ -210,5 +211,162 @@ describe('service health', () => {
     expect(h.endpoints.map((e) => [e.id, e.ok])).toEqual([['horizon-mainnet', true], ['rpc-mainnet', true], ['horizon-testnet', false], ['rpc-testnet', false]]);
     await checkHealth(10_000_000_000 + 29_000, ping);
     expect(ping).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('the demo card (verdict decided from the declared setup)', () => {
+  it('the saved card waits for inputs; the demo card has them and no longer says NEEDS_INPUT', async () => {
+    const { demoCard } = await import('../lib/server/analysis.ts');
+    const saved = exampleCard();
+    const demo = demoCard();
+    expect(saved.verdict.status).toBe('NEEDS_INPUT');
+    expect(demo.verdict.status).not.toBe('NEEDS_INPUT');
+    expect(demo.redLines.every((r) => r.status !== 'needs_input')).toBe(true);
+    expect(demo.plannedSetup).toMatchObject({ usesAegisAdapter: true, liquidatorAuthorizationPlanned: true, referenceNavUsd: 1.08 });
+    // The risk engine reaches its verdict from the same inputs.
+    const rec = recommendFor({ card: demo, liquidationDays: 1, targetPoolSizeUsd: 1_000_000, usesAegisAdapter: true, liquidatorAuthorizationPlanned: true, referenceNavUsd: 1.08, backstopUsd: 62_500 });
+    expect(rec.verdict.status).toBe('RECOMMENDED');
+  });
+
+  it('a missing input names the field that answers it', async () => {
+    const { MISSING_INPUT } = await import('../components/TokenScreen.tsx');
+    const open = exampleCard().redLines.filter((r) => r.status === 'needs_input');
+    expect(open.length).toBeGreaterThan(0);
+    for (const r of open) expect(MISSING_INPUT[r.id], r.id).toBeDefined();
+    expect(MISSING_INPUT['NO_PRICE_SOURCE_OR_NAV']!.field).toBe('in-nav');
+  });
+});
+
+describe('one source for the scenario count', () => {
+  it('the web app, the landing data and the pilot doc all use the simulator list', async () => {
+    const { SCENARIO_COUNT } = await import('../lib/scenarios.ts');
+    const { SCENARIO_IDS } = await import('@aegisfi/simulator/scenario-list');
+    const { landingData } = await import('../lib/landing-data.ts');
+    const { readFileSync } = await import('node:fs');
+    expect(SCENARIO_COUNT).toBe(SCENARIO_IDS.length);
+    expect(landingData().scenarioCount).toBe(SCENARIO_COUNT);
+    const pilot = readFileSync(new URL('../../../docs/PILOT.md', import.meta.url), 'utf8');
+    const said = [...pilot.matchAll(/(\d+) scenarios/g)].map((m) => Number(m[1]));
+    expect(said.length).toBeGreaterThan(0);
+    for (const x of said) expect(x).toBe(SCENARIO_COUNT);
+  });
+});
+
+describe('the stress summary', async () => {
+  const { summarize, labelFor, holdCostText, inGroup, GROUPS_ORDER, SAME_BY_DESIGN_SENTENCE } = await import('../lib/stress-summary.ts');
+  const { readFileSync } = await import('node:fs');
+  const report = JSON.parse(readFileSync(new URL('../../../packages/simulator/examples/simulation-report.json', import.meta.url), 'utf8'));
+  const rows = summarize(report.scenarios);
+  const label = (id: string) => rows.find((r) => r.id === id)!.label;
+
+  it('has a row for every scenario, in four groups', () => {
+    expect(rows).toHaveLength(report.scenarios.length);
+    expect(GROUPS_ORDER.map((g) => g.title)).toEqual(['Attacks', 'Market moves', 'Issuer risk', 'Operations']);
+    expect(GROUPS_ORDER.reduce((s, g) => s + inGroup(rows, g.id).length, 0)).toBe(rows.length);
+  });
+
+  it('the rule: better is Protected, a known limit stays one, equal by design is Same by design', () => {
+    const o = (value: number) => ({ value, text: String(value) });
+    expect(labelFor(o(1), o(5), undefined)).toBe('Protected');
+    expect(labelFor(o(1), o(5), 0)).toBe('Protected');
+    expect(labelFor(o(5), o(5), 0)).toBe('Known limit');
+    expect(labelFor(o(7), o(5), 4)).toBe('Known limit');
+    expect(labelFor(o(5), o(5), undefined)).toBe('Same by design');
+    expect(labelFor(o(5), null, undefined)).toBe('Model check');
+    expect(labelFor(o(5), null, 5)).toBe('Known limit');
+  });
+
+  it('computes the labels from the results', () => {
+    expect(label('yieldblox')).toBe('Protected');
+    expect(label('pump')).toBe('Protected');
+    expect(label('ref-cut-usdc')).toBe('Protected');
+    expect(label('price-drop')).toBe('Same by design');
+    expect(label('crash')).toBe('Same by design');
+    expect(label('downward-push')).toBe('Known limit');
+    expect(label('stale-oracle')).toBe('Known limit');
+    expect(label('issuer-freeze')).toBe('Known limit');
+  });
+
+  it('a result that got worse without a known limit does not slip through as "same"', () => {
+    for (const r of rows) {
+      if (r.limit === null && r.without !== null) expect(r.with.value, r.id).toBeLessThanOrEqual(r.without.value);
+    }
+    expect(rows.filter((r) => r.label === 'Model check').map((r) => r.id)).toEqual(['auction']);
+  });
+
+  it('the refused ref-cut row says borrowing stays within B_max, not that the attacker borrows it', () => {
+    const r = rows.find((x) => x.id === 'ref-cut-usdc')!;
+    expect(r.with.text).toMatch(/^Borrowing stays within B_max/);
+    expect(r.with.text).not.toMatch(/Attacker borrows/);
+  });
+
+  it('every number in the summary comes from the report', () => {
+    const yb = rows.find((x) => x.id === 'yieldblox')!;
+    expect(yb.without!.text).toBe('Attacker borrows $1,000,197');
+    expect(yb.with.text).toBe('Attacker borrows $11,141');
+  });
+
+  it('the "same by design" sentence is the one the brief gave', () => {
+    expect(SAME_BY_DESIGN_SENTENCE).toBe('Same as without the adapter, on purpose: AegisFi never holds back a real fall, so liquidations keep working.');
+  });
+
+  it('a hold cost of zero is not shown as "costs $0 per hour"', () => {
+    expect(holdCostText(0)).toBe('');
+    expect(holdCostText(null)).toBe('');
+    expect(holdCostText(undefined)).toBe('');
+    expect(holdCostText(1234)).toBe(' · holding the push costs $1,234 per hour');
+  });
+});
+
+describe('plain wording', () => {
+  const internal = /\bD\d{1,2}\b|\bpoke[ds]?\b|\bstroops?\b|RefBelowSource|FixedRefLocked/i;
+
+  it('removes decision numbers and jargon from the words a reader sees', () => {
+    const sample = 'A price above the hard band never returns None (D15); the keeper poked the honest record (D11, D16). RefBelowSource and FixedRefLocked refuse it; one stroop is tiny. AegisFi adapter before D16.';
+    const out = plainText(sample);
+    expect(out).not.toMatch(internal);
+    expect(out).toMatch(/upper limit/);
+    expect(out).toMatch(/refreshed/);
+    expect(out).toMatch(/before hardening round/);
+  });
+
+  it('keeps every technical term in a tooltip', () => {
+    const pieces = plainPieces('The keeper poked it (D15). RefBelowSource.');
+    const tips = pieces.filter((p) => p.kind === 'term').map((p) => (p.kind === 'term' ? p.tip : ''));
+    expect(tips.some((t) => t.startsWith('D15'))).toBe(true);
+    expect(tips.some((t) => t.includes('RefBelowSource'))).toBe(true);
+    expect(tips.some((t) => t.includes('poke'))).toBe(true);
+    const visible = pieces.map((p) => (p.kind === 'text' || p.text ? p.text : '')).join('');
+    expect(visible).not.toMatch(internal);
+  });
+
+  it('the scenario texts the stress screen shows have none left', () => {
+    const texts: string[] = [];
+    for (const s of report0().scenarios) texts.push(s.title, s.description, ...s.assumptions, ...s.variants.map((x: { label: string }) => x.label));
+    for (const t of texts) expect(plainText(t), t).not.toMatch(internal);
+  });
+});
+
+function report0() {
+  const { readFileSync } = require('node:fs') as typeof import('node:fs');
+  return JSON.parse(readFileSync(new URL('../../../packages/simulator/examples/simulation-report.json', import.meta.url), 'utf8'));
+}
+
+describe('answering a missing input re-decides the verdict', async () => {
+  const { recheckFor, exampleCard: saved } = await import('../lib/server/analysis.ts');
+  const { BadRequest } = await import('../lib/server/analysis.ts');
+  const card = saved();
+
+  it('stays NEEDS_INPUT while an answer is missing, and clears once all are given', () => {
+    const none = recheckFor({ card, usesAegisAdapter: true, liquidatorAuthorizationPlanned: null, referenceNavUsd: null });
+    expect(none.verdict.status).toBe('NEEDS_INPUT');
+    const all = recheckFor({ card, usesAegisAdapter: true, liquidatorAuthorizationPlanned: true, referenceNavUsd: 1.08 });
+    expect(all.verdict.status).not.toBe('NEEDS_INPUT');
+    expect(all.plannedSetup.referenceNavUsd).toBe(1.08);
+  });
+
+  it('refuses a card or a NAV it cannot use', () => {
+    expect(() => recheckFor({ card: { nope: true } })).toThrow(BadRequest);
+    expect(() => recheckFor({ card, referenceNavUsd: -1 })).toThrow(BadRequest);
   });
 });

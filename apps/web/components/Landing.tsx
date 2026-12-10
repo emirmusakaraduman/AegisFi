@@ -246,7 +246,7 @@ export function WhatsInside({ scenarioCount }: { scenarioCount: number }) {
 
 // Each tag's decision ids link to docs/decisions/<id>.md, rendered at /decisions/<id>. Tags stay in English.
 const DESIGN_TAGS = ['D1 · D11 · D15 · upside', 'D14 · D16 · downside', 'D2 · fixed mode', 'D10 · timelock'] as const;
-const LIMIT_TAGS = ['D12', 'D15', 'pool admin', 'D2', 'D3'] as const;
+const LIMIT_TAGS = ['D12', 'D15', 'pool admin', 'D2', 'D3', 'issuer', 'D17'] as const;
 
 function DecisionTag({ tag }: { tag: string }) {
   const parts = tag.split(' · ');

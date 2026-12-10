@@ -8,7 +8,7 @@ export type SeriesKey = 'aegis' | 'aegis-d1' | 'raw';
 
 export const SERIES: Record<SeriesKey, { label: string; cls: string }> = {
   aegis: { label: 'AegisFi adapter', cls: 'bar-aegis' },
-  'aegis-d1': { label: 'AegisFi, no window (D1)', cls: 'bar-d1' },
+  'aegis-d1': { label: 'AegisFi, no confirmation window', cls: 'bar-d1' },
   raw: { label: 'No adapter', cls: 'bar-raw' },
 };
 

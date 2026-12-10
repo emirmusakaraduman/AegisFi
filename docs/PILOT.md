@@ -24,7 +24,7 @@ collateral has the same exposure.
    last-good-price fallback above the band that never goes silent, a staleness
    limit, a fixed USDC price, timelocked governance, and a pool guard that
    stops new borrowing without stopping liquidations.
-4. **A stress test** of the parameters: 16 scenarios, YieldBlox replayed.
+4. **A stress test** of the parameters: 23 scenarios (the list in `packages/simulator/src/scenario-list.ts`), YieldBlox replayed.
 
 For the USTRY example (NAV 1.08, backstop $62,500): c_factor 0.83, supply cap
 68,000 USTRY, B_max ≈ $62,174, against ≈ $1,000,000 without the adapter.

@@ -2,6 +2,7 @@
 // and from the committed example reports, never typed by hand. Server only (page.tsx):
 // the simulation report is large and must not ship to the browser.
 import simulation from '../../../packages/simulator/examples/simulation-report.json';
+import { SCENARIO_COUNT } from './scenarios.ts';
 import risk from '../../../packages/risk-engine/examples/ustry-mainnet-report.json';
 
 interface Variant {
@@ -15,7 +16,7 @@ interface Scenario {
 }
 
 export interface LandingData {
-  /** Number of scenarios in the committed simulation report. */
+  /** Number of stress-test scenarios (the simulator's scenario list). */
   scenarioCount: number;
   /** YieldBlox replay: the manipulated source price (USD), what the adapter answers (USD), both borrows (USDC). */
   yieldblox: { sourcePriceUsd: number; adapterPriceUsd: number; borrowedWithoutUsd: number; borrowedWithUsd: number };
@@ -41,7 +42,7 @@ export function landingData(): LandingData {
     throw new Error('example reports lack the borrow figures the landing page shows');
   }
   return {
-    scenarioCount: scenarios.length,
+    scenarioCount: SCENARIO_COUNT,
     yieldblox: { sourcePriceUsd: raw.oraclePriceUsd, adapterPriceUsd: guarded.oraclePriceUsd, borrowedWithoutUsd, borrowedWithUsd },
     ustryMaxBorrowUsd: maxBorrow,
   };

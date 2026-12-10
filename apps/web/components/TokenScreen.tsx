@@ -148,7 +148,7 @@ export function TokenScreen({
         </div>
         <div className="checks">
           <label className="check">
-            <input type="checkbox" checked={form.usesAegisAdapter} onChange={(e) => setForm({ ...form, usesAegisAdapter: e.target.checked })} />
+            <input id="in-adapter" type="checkbox" checked={form.usesAegisAdapter} onChange={(e) => setForm({ ...form, usesAegisAdapter: e.target.checked })} />
             The pool prices this token through the AegisFi adapter
           </label>
         </div>
@@ -192,6 +192,63 @@ const RED_CLASS: Record<string, string> = { clear: 'good', needs_input: 'warn', 
 
 const AUTH_LINE = 'PERMISSIONED_WITHOUT_LIQUIDATOR_AUTH';
 
+/** What each red line that waits for an answer needs, and the field that answers it. */
+export const MISSING_INPUT: Record<string, { text: string; field: string; link: string; step: 1 | 2 | null }> = {
+  CLAWBACK_WITHOUT_ADAPTER: { text: 'The issuer can claw tokens back. Say whether the pool will price this token through the AegisFi adapter.', field: 'in-adapter', link: 'Answer in the checkbox above', step: 1 },
+  PERMISSIONED_WITHOUT_LIQUIDATOR_AUTH: { text: 'Holders need the issuer’s authorization. Say whether liquidators will be authorized.', field: 'in-liquidator', link: 'Answer in the checkbox above', step: 1 },
+  NO_PRICE_SOURCE_OR_NAV: { text: 'The only price source can be moved by a thin market, so it cannot also be the reference price. Give the issuer’s NAV.', field: 'in-nav', link: 'Enter the NAV in step 2', step: 2 },
+  UNREVIEWED_CUSTOM_CONTRACT: { text: 'This is a custom contract that nobody has reviewed yet. Review it before it is used as collateral.', field: '', link: '', step: null },
+};
+
+/** Moves focus to a field; waits a moment when the field is on the next step. */
+export function focusField(id: string, tries = 20): void {
+  const el = document.getElementById(id);
+  if (el) {
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    (el as HTMLElement).focus({ preventScroll: true });
+  } else if (tries > 0) setTimeout(() => focusField(id, tries - 1), 100);
+}
+
+/** The verdict waits for an answer: say which, in plain words, and link to the field that answers it. */
+function MissingInputs({ lines, confirmed, onNext }: { lines: RiskCard['redLines']; confirmed: boolean; onNext: () => void }) {
+  const open = lines.filter((r) => r.status === 'needs_input');
+  if (open.length === 0) return null;
+  return (
+    <div className="missing-inputs" role="status">
+      <b>What the verdict still needs from you</b>
+      <ul>
+        {open.map((r) => {
+          const m = MISSING_INPUT[r.id];
+          if (!m) return <li key={r.id}>{r.rule}</li>;
+          return (
+            <li key={r.id}>
+              {m.text}{' '}
+              {m.step === 1 && (
+                <button type="button" className="link" onClick={() => focusField(m.field)}>
+                  Go to the checkbox
+                </button>
+              )}
+              {m.step === 2 && (
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    if (!confirmed) return focusField('class-hint');
+                    onNext();
+                    focusField(m.field);
+                  }}
+                >
+                  {confirmed ? 'Go to the NAV field' : 'Confirm the asset class first'}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard; setCard: (c: RiskCard) => void; form: TokenForm; setForm: (f: TokenForm) => void; onNext: () => void }) {
   const t = card.token;
   const needsAuth = card.issuer?.powers.requiresAuthorization === true;
@@ -223,6 +280,7 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
         <span className={`badge ${VERDICT_CLASS[card.verdict.status] ?? 'warn'}`}>{card.verdict.status.replaceAll('_', ' ')}</span>
       </div>
       <p>{card.verdict.summary}</p>
+      <MissingInputs lines={redLines} confirmed={confirmed} onNext={onNext} />
 
       <div className="setup-box">
         <label>
@@ -253,7 +311,7 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
         </label>
         {needsAuth && (
           <label className="check">
-            <input type="checkbox" checked={form.liquidatorAuthorizationPlanned} onChange={(e) => setForm({ ...form, liquidatorAuthorizationPlanned: e.target.checked })} />
+            <input id="in-liquidator" type="checkbox" checked={form.liquidatorAuthorizationPlanned} onChange={(e) => setForm({ ...form, liquidatorAuthorizationPlanned: e.target.checked })} />
             <span>
               Liquidators will be authorized by the issuer (AUTH_REQUIRED)
               <span className="field-hint block">{LIQUIDATOR_NOTE}</span>

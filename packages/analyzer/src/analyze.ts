@@ -758,3 +758,22 @@ function buildCard(args: {
     sources: { horizon: args.net.horizonUrl, rpc: args.rpcUrl, oracle: args.oracleId },
   };
 }
+
+/**
+ * The same card with the planned-setup answers changed: red lines, the
+ * setup-dependent warnings and the verdict are decided again from the facts
+ * already in the card (nothing is fetched). Warnings that do not depend on the
+ * setup (extra findings from the analysis run) are kept as they are.
+ * Used for the offline demo and when the user answers a missing input.
+ */
+export function applyPlannedSetup(card: RiskCard, setup: Partial<PlannedSetup>, thresholds: Partial<AnalyzerThresholds> = {}): RiskCard {
+  const t: AnalyzerThresholds = { ...DEFAULT_THRESHOLDS, ...thresholds };
+  const next: PlannedSetup = { ...card.plannedSetup, ...setup };
+  const factsOf = (plannedSetup: PlannedSetup): CheckFacts => ({ token: card.token, issuer: card.issuer, supply: card.supply, sep1: card.sep1, markets: card.markets, priceSource: card.priceSource, plannedSetup });
+  const key = (w: Finding) => JSON.stringify(w);
+  const before = new Set(evaluateWarnings(factsOf(card.plannedSetup), t).map(key));
+  const facts = factsOf(next);
+  const warnings = [...card.warnings.filter((w) => !before.has(key(w))), ...evaluateWarnings(facts, t)];
+  const redLines = evaluateRedLines(facts);
+  return { ...card, plannedSetup: next, redLines, warnings, verdict: decideVerdict(redLines, card.liquidation, warnings) };
+}

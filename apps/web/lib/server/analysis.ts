@@ -4,9 +4,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ASSET_CLASSES, HorizonClient, InputError, RpcSorobanReader, analyzeToken, networkConfig, parseInput, systemResolveHost, type AssetClass, type FetchLike, type RiskCard } from '@aegisfi/analyzer';
+import { ASSET_CLASSES, HorizonClient, applyPlannedSetup, InputError, RpcSorobanReader, analyzeToken, networkConfig, parseInput, systemResolveHost, type AssetClass, type FetchLike, type RiskCard } from '@aegisfi/analyzer';
 import { loadRiskConfig, parseRiskCard, recommend, type RiskReport } from '@aegisfi/risk-engine';
 import { DEFAULT_SIM_CONFIG_PATH, buildContext, parseSimConfig, runAll, type SimConfig, type SimulationReport } from '@aegisfi/simulator';
+import { EXAMPLE_ASSUMPTIONS } from '../workbench-state.ts';
 import { env, repoRoot } from './env.ts';
 
 export class BadRequest extends Error {
@@ -62,6 +63,35 @@ export async function analyze(req: AnalyzeRequest): Promise<RiskCard> {
     },
     { horizon: new HorizonClient(net.horizonUrl), soroban: new RpcSorobanReader(net.rpcUrl, net.passphrase), fetch: globalThis.fetch as unknown as FetchLike, resolveHost: systemResolveHost },
   );
+}
+
+/**
+ * The saved card with the setup inputs the demo declares (the pool uses the adapter, liquidators
+ * will be authorized, the issuer's NAV), so its verdict is decided from them like the risk engine's.
+ */
+export function demoCard(): RiskCard {
+  return applyPlannedSetup(exampleCard(), { usesAegisAdapter: true, liquidatorAuthorizationPlanned: true, referenceNavUsd: EXAMPLE_ASSUMPTIONS.referenceNavUsd });
+}
+
+/**
+ * The same card with the answers the user gave since the analysis (adapter, liquidator authorization, NAV):
+ * red lines and verdict are decided again from the facts in the card. Nothing is fetched.
+ */
+export function recheckFor(raw: unknown): RiskCard {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  let card: RiskCard;
+  try {
+    card = parseRiskCard(r['card']);
+  } catch {
+    throw new BadRequest('card is not a valid risk card');
+  }
+  const nav = r['referenceNavUsd'];
+  if (nav !== null && nav !== undefined && !(typeof nav === 'number' && Number.isFinite(nav) && nav > 0 && nav < 1e9)) throw new BadRequest('referenceNavUsd must be a positive number');
+  return applyPlannedSetup(card, {
+    usesAegisAdapter: declared(r['usesAegisAdapter']),
+    liquidatorAuthorizationPlanned: declared(r['liquidatorAuthorizationPlanned']),
+    referenceNavUsd: typeof nav === 'number' ? nav : null,
+  });
 }
 
 /** The committed USTRY mainnet card (Phase 1), for an offline demo. */
