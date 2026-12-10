@@ -1,0 +1,151 @@
+{
+  "version": "1.6.0",
+  "haircuts": {
+    "zScore": 2.326,
+    "issuerFreeze": 0.05,
+    "issuerClawback": 0.1,
+    "maxLiquidationSlippage": 0.05
+  },
+  "volatility": {
+    "dailyFloor": {
+      "tokenized_treasury": 0.002,
+      "money_market_fund": 0.001,
+      "corporate_bond": 0.005,
+      "real_estate": 0.02,
+      "commodity": 0.02,
+      "equity": 0.03,
+      "stablecoin": 0.002,
+      "other": 0.03,
+      "unspecified": 0.05
+    },
+    "annualDrift": {
+      "tokenized_treasury": 0.05,
+      "money_market_fund": 0.05,
+      "corporate_bond": 0.05,
+      "real_estate": 0,
+      "commodity": 0,
+      "equity": 0,
+      "stablecoin": 0,
+      "other": 0,
+      "unspecified": 0
+    },
+    "useUpperBound": true,
+    "fatTails": true,
+    "minStudentDf": 4.5,
+    "sparseTradedHourShare": 0.5
+  },
+  "cFactor": {
+    "min": 0.3,
+    "max": 0.95,
+    "step": 0.01
+  },
+  "supplyCap": {
+    "liquidationShare": 1,
+    "significantDigits": 2,
+    "volumeDays": 90,
+    "minTrades7d": 20
+  },
+  "manipulation": {
+    "k": 3,
+    "safetyMargin": 0.01,
+    "cheapVenueCostUsd": 1000,
+    "comparisonMultiples": [
+      10,
+      100
+    ],
+    "downwardMovesPct": [
+      5,
+      10,
+      25
+    ],
+    "downwardGridBps": 100,
+    "downwardGridMaxBps": 9500
+  },
+  "jumpRisk": {
+    "backstopMultiple": 1
+  },
+  "adapter": {
+    "refUpdateIntervalDays": 1,
+    "capStepBps": 25,
+    "minCapBps": 200,
+    "maxCapBps": 1000,
+    "hardBandCapMultiple": 5,
+    "minHardBandBps": 2000,
+    "maxHardBandBps": 10000,
+    "maxAgeResolutionMultiple": 3,
+    "minMaxAgeSecs": 600,
+    "maxMaxAgeSecs": 3600,
+    "defaultResolutionSecs": 300,
+    "defaultOracleDecimals": 14,
+    "debtAssetRefPrice": 1,
+    "windowSecs": 3600,
+    "lowBandMoveMultiple": 3,
+    "minLowBandBps": 1000,
+    "maxLowBandBps": 5000,
+    "minRefIntervalSecs": 3600,
+    "minRefStepBps": 50,
+    "maxRefStepBps": 1000
+  },
+  "prices": {
+    "maxOracleMarketDeviation": 0.05,
+    "navRequiredClasses": [
+      "tokenized_treasury",
+      "money_market_fund",
+      "corporate_bond"
+    ],
+    "maxNavOracleDeviation": 0.03,
+    "blockNavOracleDeviation": 0.2
+  },
+  "debtReserve": {
+    "maxUtilFloor": 0.5,
+    "maxUtilCeiling": 0.9,
+    "maxUtilStep": 0.05,
+    "utilToMaxUtil": 0.8,
+    "utilCeiling": 0.9,
+    "smallShareOfFloor": 0.5
+  },
+  "rwaReserve": {
+    "util": 0.05,
+    "maxUtil": 0.1,
+    "rBase": 0.01,
+    "rOne": 0.05,
+    "rTwo": 0.5,
+    "rThree": 1.5,
+    "reactivity": 2e-06
+  },
+  "minCollateral": {
+    "liquidationFixedCostUsd": 2,
+    "liquidatorProfitRate": 0.01,
+    "floorUsd": 100
+  },
+  "poolScan": {
+    "pumpMultiples": [
+      1.1,
+      1.25,
+      1.5,
+      2,
+      3,
+      5,
+      10,
+      100
+    ],
+    "staleWarnSecs": 3600,
+    "backstopEmptyUsd": 1000,
+    "backstopMinCoverage": 0.05,
+    "maxQ4wShare": 0.3,
+    "deepMarketAssets": {
+      "mainnet": [
+        "native",
+        "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      ],
+      "testnet": [
+        "native"
+      ]
+    },
+    "capBindsMinShare": 0.01
+  },
+  "numerics": {
+    "ammPriceStep": 0.0025,
+    "ammMaxMove": 0.99
+  }
+}

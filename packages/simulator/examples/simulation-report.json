@@ -1,0 +1,4580 @@
+{
+  "schema": "aegisfi.simulation-report",
+  "schemaVersion": "1.8.0",
+  "generatedAt": "2026-12-07T09:41:59.078Z",
+  "inputs": {
+    "config": "config/sim-config.json",
+    "card": "../analyzer/examples/ustry-mainnet.json",
+    "riskReport": "../risk-engine/examples/ustry-mainnet-report.json"
+  },
+  "pool": {
+    "symbol": "USTRY",
+    "riskVerdict": "RECOMMENDED",
+    "cFactor": 0.83,
+    "supplyCapTokens": 68000,
+    "poolSizeUsd": 1000000,
+    "maxUtil": 0.5,
+    "refPriceUsd": 1.08,
+    "capPriceUsd": 1.1016,
+    "hardBandPriceUsd": 1.296,
+    "lowBandPriceUsd": 0.9720000000000001,
+    "windowSecs": 3600,
+    "maxAgeSecs": 900,
+    "maxBorrowUsd": 62174.3
+  },
+  "portfolio": {
+    "positions": 50,
+    "minHealthFactor": 1.05,
+    "maxHealthFactor": 2,
+    "collateralTokens": 60000,
+    "debtUsd": 36532.79,
+    "healthFactors": [
+      1.05,
+      1.0694,
+      1.0888,
+      1.1082,
+      1.1276,
+      1.1469,
+      1.1663,
+      1.1857,
+      1.2051,
+      1.2245,
+      1.2439,
+      1.2633,
+      1.2827,
+      1.302,
+      1.3214,
+      1.3408,
+      1.3602,
+      1.3796,
+      1.399,
+      1.4184,
+      1.4378,
+      1.4571,
+      1.4765,
+      1.4959,
+      1.5153,
+      1.5347,
+      1.5541,
+      1.5735,
+      1.5929,
+      1.6122,
+      1.6316,
+      1.651,
+      1.6704,
+      1.6898,
+      1.7092,
+      1.7286,
+      1.748,
+      1.7673,
+      1.7867,
+      1.8061,
+      1.8255,
+      1.8449,
+      1.8643,
+      1.8837,
+      1.9031,
+      1.9224,
+      1.9418,
+      1.9612,
+      1.9806,
+      2
+    ]
+  },
+  "backstop": {
+    "usd": 62501.25,
+    "blnd": 500010,
+    "usdc": 12500.25,
+    "blndPriceUsd": 0.1,
+    "note": "BLND:USDC LP deposited in the Phase 4 testnet backstop (just above the activation threshold); BLND valued at blndPriceUsd."
+  },
+  "liquidatorMarginRate": 0.01,
+  "scenarios": [
+    {
+      "id": "price-drop",
+      "title": "Price drops 5%, 15% and 30%",
+      "description": "The market and an honest source fall in one gap move; every position with HF < 1 is liquidated in the same round into the measured order book and AMMs.",
+      "assumptions": [
+        "Gap move: no liquidations on the way down (worst case for bad debt).",
+        "A drop passes the adapter at once and unchanged (D14), so both oracles give the same price. The confirmation window covers only prices above the hard band (breaker-attack and hold-above-band scenarios).",
+        "Liquidators sell all seized collateral into one shared ladder, worst positions first."
+      ],
+      "variants": [
+        {
+          "id": "drop5-aegis",
+          "label": "−5% · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.026,
+          "marketPriceUsd": 1.026,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "proceedsUsd": 1232.58,
+            "repaidUsd": 1024.46
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop5-raw",
+          "label": "−5% · No adapter (source read directly)",
+          "oracle": "raw",
+          "oraclePriceUsd": 1.026,
+          "marketPriceUsd": 1.026,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "proceedsUsd": 1232.58,
+            "repaidUsd": 1024.46
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop15-aegis",
+          "label": "−15% · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "proceedsUsd": 7715.53,
+            "repaidUsd": 6803.15
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop15-raw",
+          "label": "−15% · No adapter (source read directly)",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "proceedsUsd": 7715.53,
+            "repaidUsd": 6803.15
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop30-aegis",
+          "label": "−30% · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 521.19,
+          "extra": {
+            "proceedsUsd": 18146.04,
+            "repaidUsd": 17055.42
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop30-raw",
+          "label": "−30% · No adapter (source read directly)",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 521.19,
+          "extra": {
+            "proceedsUsd": 18146.04,
+            "repaidUsd": 17055.42
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "−5% · AegisFi adapter",
+          "−5% · No adapter (source read directly)",
+          "−15% · AegisFi adapter",
+          "−15% · No adapter (source read directly)",
+          "−30% · AegisFi adapter",
+          "−30% · No adapter (source read directly)"
+        ],
+        "liquidatedPositions": [
+          1,
+          1,
+          7,
+          7,
+          20,
+          20
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0,
+          0,
+          521.19,
+          521.19
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "stale-oracle",
+      "title": "Oracle not updated for 6 hours",
+      "description": "The source's last update is at t = 0 while the market falls 15% over 6 h; the feed resumes at t = 6 h. Compared with a source that keeps updating.",
+      "assumptions": [
+        "Adapter: older than max_age_secs (900 s) → None → Blend reverts: no liquidation, borrow or collateral withdrawal; supply and repay still work.",
+        "Without the adapter Blend accepts the stale price (< 24 h old): positions look healthy, nothing is liquidated, and borrowing stays open at the stale price.",
+        "Market depth recovers every hour; when the feed resumes all overdue liquidations hit one ladder."
+      ],
+      "variants": [
+        {
+          "id": "fresh",
+          "label": "Source keeps updating (baseline)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {},
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "aegis-stale",
+          "label": "Stale · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 5,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "secondsWithoutPrice": 20700
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "raw-stale",
+          "label": "Stale · No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "staleBorrowEdgeUsdPerToken": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "Source keeps updating (baseline)",
+          "Stale · AegisFi adapter",
+          "Stale · No adapter"
+        ],
+        "liquidatedPositions": [
+          7,
+          7,
+          7
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "hour": 0,
+          "marketPriceUsd": 1.08,
+          "freshOraclePriceUsd": 1.08,
+          "aegisStaleOraclePriceUsd": 1.08,
+          "rawStaleOraclePriceUsd": 1.08,
+          "liquidatedFresh": 0,
+          "liquidatedAegisStale": 0,
+          "liquidatedRawStale": 0,
+          "blockedAegisStale": 0
+        },
+        {
+          "hour": 1,
+          "marketPriceUsd": 1.053,
+          "freshOraclePriceUsd": 1.053,
+          "aegisStaleOraclePriceUsd": null,
+          "rawStaleOraclePriceUsd": 1.08,
+          "liquidatedFresh": 0,
+          "liquidatedAegisStale": 0,
+          "liquidatedRawStale": 0,
+          "blockedAegisStale": 0
+        },
+        {
+          "hour": 2,
+          "marketPriceUsd": 1.026,
+          "freshOraclePriceUsd": 1.026,
+          "aegisStaleOraclePriceUsd": null,
+          "rawStaleOraclePriceUsd": 1.08,
+          "liquidatedFresh": 1,
+          "liquidatedAegisStale": 0,
+          "liquidatedRawStale": 0,
+          "blockedAegisStale": 1
+        },
+        {
+          "hour": 3,
+          "marketPriceUsd": 0.999,
+          "freshOraclePriceUsd": 0.999,
+          "aegisStaleOraclePriceUsd": null,
+          "rawStaleOraclePriceUsd": 1.08,
+          "liquidatedFresh": 2,
+          "liquidatedAegisStale": 0,
+          "liquidatedRawStale": 0,
+          "blockedAegisStale": 2
+        },
+        {
+          "hour": 4,
+          "marketPriceUsd": 0.972,
+          "freshOraclePriceUsd": 0.972,
+          "aegisStaleOraclePriceUsd": null,
+          "rawStaleOraclePriceUsd": 1.08,
+          "liquidatedFresh": 4,
+          "liquidatedAegisStale": 0,
+          "liquidatedRawStale": 0,
+          "blockedAegisStale": 4
+        },
+        {
+          "hour": 5,
+          "marketPriceUsd": 0.945,
+          "freshOraclePriceUsd": 0.945,
+          "aegisStaleOraclePriceUsd": null,
+          "rawStaleOraclePriceUsd": 1.08,
+          "liquidatedFresh": 5,
+          "liquidatedAegisStale": 0,
+          "liquidatedRawStale": 0,
+          "blockedAegisStale": 5
+        },
+        {
+          "hour": 6,
+          "marketPriceUsd": 0.918,
+          "freshOraclePriceUsd": 0.918,
+          "aegisStaleOraclePriceUsd": 0.918,
+          "rawStaleOraclePriceUsd": 0.918,
+          "liquidatedFresh": 7,
+          "liquidatedAegisStale": 7,
+          "liquidatedRawStale": 7,
+          "blockedAegisStale": 0
+        }
+      ]
+    },
+    {
+      "id": "pump",
+      "title": "Price pushed 10× and 100× in one transaction",
+      "description": "An attacker fills the room left under the supply cap with collateral, pushes the source price, borrows the maximum USDC and abandons the position once the price returns; the position is then liquidated at the market.",
+      "assumptions": [
+        "The supply cap limits the attacker to supply_cap − the portfolio's collateral.",
+        "Borrowing is limited by max_util of the USDC reserve: pool size × max_util − existing debt.",
+        "Push cost: cheapest single venue from the risk engine's order-book and AMM model, net of the tokens bought.",
+        "Above the hard band the adapter never returns None (D15): it answers with the last good price or, with none stored (the worst case modelled here), the cap. Either way the attacker borrows at most room × cap price × c_factor, as at the band edge."
+      ],
+      "variants": [
+        {
+          "id": "pump10-aegis",
+          "label": "10× · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1016,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "attackerCollateralTokens": 8000,
+            "poolLiquidityUsd": 463467.21,
+            "attackerBorrowUsd": 7314.62,
+            "pushCostUsd": 3.86,
+            "attackerProfitUsd": -3.86
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "pump10-raw",
+          "label": "10× · No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 10.8,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 63152.45,
+          "extra": {
+            "attackerCollateralTokens": 8000,
+            "poolLiquidityUsd": 463467.21,
+            "attackerBorrowUsd": 71712,
+            "pushCostUsd": 3.86,
+            "attackerProfitUsd": 63068.14
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 0.9897,
+          "uncoveredBadDebtUsd": 651.2
+        },
+        {
+          "id": "pump100-aegis",
+          "label": "100× · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1016,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "attackerCollateralTokens": 8000,
+            "poolLiquidityUsd": 463467.21,
+            "attackerBorrowUsd": 7314.62,
+            "pushCostUsd": 21.12,
+            "attackerProfitUsd": -21.12
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "pump100-raw",
+          "label": "100× · No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 108,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 454907.66,
+          "extra": {
+            "attackerCollateralTokens": 8000,
+            "poolLiquidityUsd": 463467.21,
+            "attackerBorrowUsd": 463467.21,
+            "pushCostUsd": 21.12,
+            "attackerProfitUsd": 454806.09
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 0.1374,
+          "uncoveredBadDebtUsd": 392406.41
+        },
+        {
+          "id": "pump-band-edge-aegis",
+          "label": "Pushed to the hard band edge (1.2×) · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1016,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "attackerCollateralTokens": 8000,
+            "poolLiquidityUsd": 463467.21,
+            "attackerBorrowUsd": 7314.62,
+            "pushCostUsd": 0,
+            "attackerProfitUsd": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "10× · AegisFi adapter",
+          "10× · No adapter",
+          "100× · AegisFi adapter",
+          "100× · No adapter",
+          "Pushed to the hard band edge (1.2×) · AegisFi adapter"
+        ],
+        "liquidatedPositions": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "badDebtUsd": [
+          0,
+          63152.45,
+          0,
+          454907.66,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          0.9897,
+          1,
+          0.1374,
+          1
+        ]
+      }
+    },
+    {
+      "id": "liquidity-cut",
+      "title": "Market liquidity falls 80%",
+      "description": "Every order-book level and AMM step keeps 20% of its size; price drops of 15% and 30% trigger liquidations into the thinner market, compared with full depth.",
+      "assumptions": [
+        "Same gap move as the price-drop scenario, so the only difference is depth.",
+        "Unsold collateral fetches nothing.",
+        "The measured book has a deep bid wall next to the reference price; small liquidations fit inside it even at reduced depth."
+      ],
+      "variants": [
+        {
+          "id": "drop15-full-aegis",
+          "label": "−15%, full liquidity · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "depthFactor": 1,
+            "proceedsUsd": 7715.53,
+            "repaidUsd": 6803.15
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop15-full-raw",
+          "label": "−15%, full liquidity · No adapter (source read directly)",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "depthFactor": 1,
+            "proceedsUsd": 7715.53,
+            "repaidUsd": 6803.15
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop15-cut-aegis",
+          "label": "−15%, liquidity −80% · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "depthFactor": 0.2,
+            "proceedsUsd": 7711.27,
+            "repaidUsd": 6803.15
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop15-cut-raw",
+          "label": "−15%, liquidity −80% · No adapter (source read directly)",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "depthFactor": 0.2,
+            "proceedsUsd": 7711.27,
+            "repaidUsd": 6803.15
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop30-full-aegis",
+          "label": "−30%, full liquidity · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 521.19,
+          "extra": {
+            "depthFactor": 1,
+            "proceedsUsd": 18146.04,
+            "repaidUsd": 17055.42
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop30-full-raw",
+          "label": "−30%, full liquidity · No adapter (source read directly)",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 521.19,
+          "extra": {
+            "depthFactor": 1,
+            "proceedsUsd": 18146.04,
+            "repaidUsd": 17055.42
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop30-cut-aegis",
+          "label": "−30%, liquidity −80% · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 524.67,
+          "extra": {
+            "depthFactor": 0.2,
+            "proceedsUsd": 18095.73,
+            "repaidUsd": 17051.94
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "drop30-cut-raw",
+          "label": "−30%, liquidity −80% · No adapter (source read directly)",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 524.67,
+          "extra": {
+            "depthFactor": 0.2,
+            "proceedsUsd": 18095.73,
+            "repaidUsd": 17051.94
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "−15%, full liquidity · AegisFi adapter",
+          "−15%, full liquidity · No adapter (source read directly)",
+          "−15%, liquidity −80% · AegisFi adapter",
+          "−15%, liquidity −80% · No adapter (source read directly)",
+          "−30%, full liquidity · AegisFi adapter",
+          "−30%, full liquidity · No adapter (source read directly)",
+          "−30%, liquidity −80% · AegisFi adapter",
+          "−30%, liquidity −80% · No adapter (source read directly)"
+        ],
+        "liquidatedPositions": [
+          7,
+          7,
+          7,
+          7,
+          20,
+          20,
+          20,
+          20
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0,
+          0,
+          521.19,
+          521.19,
+          524.67,
+          524.67
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "issuer-freeze",
+      "title": "The issuer freezes the token",
+      "description": "The SAC admin de-authorizes the pool contract (set_authorized(pool, false)): RWA can neither enter nor leave the pool. Liquidators would receive collateral they cannot withdraw or sell, so no auction is filled; borrowers cannot withdraw collateral either.",
+      "assumptions": [
+        "Prices are unaffected, so the adapter changes nothing here: the risk is priced by the h_iss haircut in c_factor, not by the oracle.",
+        "Temporary: no bad debt, but every RWA position is stuck until the freeze ends.",
+        "Permanent freeze or clawback of the pool's balance: the collateral is worth nothing to the pool, every borrower keeps the USDC, so all RWA-backed debt is bad debt."
+      ],
+      "variants": [
+        {
+          "id": "temporary-aegis",
+          "label": "Freeze, lifted later · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "debtAtRiskUsd": 36532.79,
+            "collateralLockedTokens": 60000
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "temporary-raw",
+          "label": "Freeze, lifted later · No adapter (source read directly)",
+          "oracle": "raw",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "debtAtRiskUsd": 36532.79,
+            "collateralLockedTokens": 60000
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "permanent-aegis",
+          "label": "Freeze kept / clawback from the pool · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 36532.79,
+          "extra": {
+            "debtAtRiskUsd": 36532.79,
+            "collateralLockedTokens": 60000
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "permanent-raw",
+          "label": "Freeze kept / clawback from the pool · No adapter (source read directly)",
+          "oracle": "raw",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 36532.79,
+          "extra": {
+            "debtAtRiskUsd": 36532.79,
+            "collateralLockedTokens": 60000
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "Freeze, lifted later · AegisFi adapter",
+          "Freeze, lifted later · No adapter (source read directly)",
+          "Freeze kept / clawback from the pool · AegisFi adapter",
+          "Freeze kept / clawback from the pool · No adapter (source read directly)"
+        ],
+        "liquidatedPositions": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          36532.79,
+          36532.79
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "yieldblox",
+      "title": "YieldBlox replay (22 Feb 2026)",
+      "description": "13,003 USTRY supplied at a source price 100× the reference (1.05 USD); the attacker borrows the maximum and abandons the position. Reported loss: 1,000,196.7 USDC borrowed.",
+      "assumptions": [
+        "Pool liquidity capped at the reported borrow (1,000,196.7 USDC).",
+        "c_factor 0.8, cap 2% (cap price 1.071 USD), 14 oracle decimals: the adapter contract tests' numbers.",
+        "Backstop coverage is measured against the Phase 4 testnet backstop, not YieldBlox's.",
+        "The abandoned collateral is sold into the measured order book and AMMs, moved so their price matches the reference.",
+        "D15: a price above the hard band is answered with the last good price or the cap, never None, so the typical band gives the same bound as the cap alone. Modelled with nothing stored (the worst case): had Blend read the honest 1.05 before, the adapter would answer 1.05."
+      ],
+      "variants": [
+        {
+          "id": "yieldblox-raw",
+          "label": "No adapter (YieldBlox)",
+          "oracle": "raw",
+          "oraclePriceUsd": 105,
+          "marketPriceUsd": 1.05,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 986674.45,
+          "extra": {
+            "theoreticalBorrowUsd": 1092252,
+            "borrowUsd": 1000196.7,
+            "liquidationProceedsUsd": 13657.47,
+            "attackerProfitUsd": 986543.55,
+            "capPriceUsd": 1.071
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 0.0633,
+          "uncoveredBadDebtUsd": 924173.2
+        },
+        {
+          "id": "yieldblox-aegis-typical-band",
+          "label": "AegisFi adapter, hard band 50%",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.071,
+          "marketPriceUsd": 1.05,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "theoreticalBorrowUsd": 11140.97,
+            "borrowUsd": 11140.97,
+            "liquidationProceedsUsd": 13657.47,
+            "attackerProfitUsd": 0,
+            "capPriceUsd": 1.071
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "yieldblox-aegis-wide-band",
+          "label": "AegisFi adapter, hard band 10,000% (cap only)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.071,
+          "marketPriceUsd": 1.05,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "theoreticalBorrowUsd": 11140.97,
+            "borrowUsd": 11140.97,
+            "liquidationProceedsUsd": 13657.47,
+            "attackerProfitUsd": 0,
+            "capPriceUsd": 1.071
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "No adapter (YieldBlox)",
+          "AegisFi adapter, hard band 50%",
+          "AegisFi adapter, hard band 10,000% (cap only)"
+        ],
+        "liquidatedPositions": [
+          1,
+          1,
+          1
+        ],
+        "badDebtUsd": [
+          986674.45,
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          0.0633,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "breaker-attack",
+      "title": "Breaker attack: the source pumped 2× to stop liquidations",
+      "description": "The market and an honest source have fallen 8% (inside the lower band), so some borrowers are liquidatable. One of them pushes the source above the hard band to stop their own liquidation (audit finding: the upper breaker as a griefing tool).",
+      "assumptions": [
+        "A price above the hard band never returns None (D15). The adapter answers with the last good price: the newest record at or below the band of the last 3600 s (D11) or the price the keeper last stored with poke (D16), up to 24 h old; with neither, the cap. Liquidations go on at the honest price.",
+        "Without the window the stored last good price alone gives the same answer; the keeper poked the honest record before the push.",
+        "Without the adapter the pumped price makes every position look healthy, and borrowing stays open at it.",
+        "Holding the push costs one push per source record (300 s); arbitrage reverting the price in between is not modelled.",
+        "Halt timeline: the push is held for 6 h (72 records). liquidationsStoppedSecs counts the records at which the oracle returns None or no borrower who is underwater at the market can be liquidated at the oracle price; liquidationsStoppedAfterSecs is when that starts. The honest price was read once before the push (normal operation); the hold-above-band scenario also shows an adapter nobody read."
+      ],
+      "variants": [
+        {
+          "id": "breaker-honest",
+          "label": "No attack (baseline)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.9936,
+          "marketPriceUsd": 0.9936000000000001,
+          "liquidatablePositions": 2,
+          "liquidatedPositions": 2,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "underwaterAtMarket": 2,
+            "escapedLiquidation": 0,
+            "pushCostPerRecordUsd": null,
+            "holdCostPerHourUsd": null
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "breaker-attack-aegis-window",
+          "label": "Source pumped 2× · AegisFi adapter, confirmation window (D11)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.9936,
+          "marketPriceUsd": 0.9936000000000001,
+          "liquidatablePositions": 2,
+          "liquidatedPositions": 2,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "underwaterAtMarket": 2,
+            "escapedLiquidation": 0,
+            "pushCostPerRecordUsd": 0,
+            "holdCostPerHourUsd": 0,
+            "holdSecs": 21600,
+            "liquidationsStoppedSecs": 0,
+            "liquidationsStoppedAfterSecs": null
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "breaker-attack-aegis-d1",
+          "label": "Source pumped 2× · AegisFi adapter, no window (D1)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.9936,
+          "marketPriceUsd": 0.9936000000000001,
+          "liquidatablePositions": 2,
+          "liquidatedPositions": 2,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "underwaterAtMarket": 2,
+            "escapedLiquidation": 0,
+            "pushCostPerRecordUsd": 0,
+            "holdCostPerHourUsd": 0,
+            "holdSecs": 21600,
+            "liquidationsStoppedSecs": 0,
+            "liquidationsStoppedAfterSecs": null
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "breaker-attack-raw",
+          "label": "Source pumped 2× · No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 2.16,
+          "marketPriceUsd": 0.9936000000000001,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "underwaterAtMarket": 2,
+            "escapedLiquidation": 2,
+            "pushCostPerRecordUsd": 0,
+            "holdCostPerHourUsd": 0,
+            "holdSecs": 21600,
+            "liquidationsStoppedSecs": 21600,
+            "liquidationsStoppedAfterSecs": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "No attack (baseline)",
+          "Source pumped 2× · AegisFi adapter, confirmation window (D11)",
+          "Source pumped 2× · AegisFi adapter, no window (D1)",
+          "Source pumped 2× · No adapter"
+        ],
+        "liquidatedPositions": [
+          2,
+          2,
+          2,
+          0
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "hold-above-band",
+      "title": "Price held 2× above the band for 3 h",
+      "description": "The market and an honest source have fallen 8%, so 2 borrowers are underwater. One of them holds the source at 2× the reference, above the hard band, for 3 hours to escape liquidation.",
+      "assumptions": [
+        "D15: above the hard band the adapter never returns None. It answers with the last good price: the newest record at or below the band in the confirmation window (D11), or the price the keeper last stored with poke (up to 24 h old, clamped to the cap); with neither, the cap.",
+        "Poked before the push: the keeper stores the honest price with `poke` every record (D16: `lastprice` itself stores nothing), so this is normal operation. Nobody poked it: the window covers the first hour, then the cap, at which underwater borrowers can look healthy.",
+        "One record every 300 s; the series shows the first record and one per hour.",
+        "Holding the push costs one push per record; arbitrage reverting it is not modelled."
+      ],
+      "variants": [
+        {
+          "id": "hold-aegis-read",
+          "label": "AegisFi adapter · honest price poked before the push",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.9936,
+          "marketPriceUsd": 0.9936000000000001,
+          "liquidatablePositions": 2,
+          "liquidatedPositions": 2,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "holdSecs": 10800,
+            "underwaterAtMarket": 2,
+            "recordsWithoutPrice": 0,
+            "minLiquidatableDuringHold": 2,
+            "maxLiquidatableDuringHold": 2,
+            "liquidationsStoppedSecs": 0,
+            "liquidationsStoppedAfterSecs": null,
+            "maxOracleUsd": 0.9936
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "hold-aegis-unread",
+          "label": "AegisFi adapter · nobody poked it before the push",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1016,
+          "marketPriceUsd": 0.9936000000000001,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "holdSecs": 10800,
+            "underwaterAtMarket": 2,
+            "recordsWithoutPrice": 0,
+            "minLiquidatableDuringHold": 0,
+            "maxLiquidatableDuringHold": 2,
+            "liquidationsStoppedSecs": 7500,
+            "liquidationsStoppedAfterSecs": 3300,
+            "maxOracleUsd": 1.1016
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "hold-raw",
+          "label": "No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 2.16,
+          "marketPriceUsd": 0.9936000000000001,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "holdSecs": 10800,
+            "underwaterAtMarket": 2,
+            "recordsWithoutPrice": 0,
+            "minLiquidatableDuringHold": 0,
+            "maxLiquidatableDuringHold": 0,
+            "liquidationsStoppedSecs": 10800,
+            "liquidationsStoppedAfterSecs": 0,
+            "maxOracleUsd": 2.16
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "AegisFi adapter · honest price poked before the push",
+          "AegisFi adapter · nobody poked it before the push",
+          "No adapter"
+        ],
+        "liquidatedPositions": [
+          2,
+          0,
+          0
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "secondsIntoHold": 300,
+          "aegis-readOracleUsd": 0.9936,
+          "aegis-readLiquidatable": 2,
+          "aegis-unreadOracleUsd": 0.9936,
+          "aegis-unreadLiquidatable": 2,
+          "rawOracleUsd": 2.16,
+          "rawLiquidatable": 0
+        },
+        {
+          "secondsIntoHold": 3600,
+          "aegis-readOracleUsd": 0.9936,
+          "aegis-readLiquidatable": 2,
+          "aegis-unreadOracleUsd": 1.1016,
+          "aegis-unreadLiquidatable": 0,
+          "rawOracleUsd": 2.16,
+          "rawLiquidatable": 0
+        },
+        {
+          "secondsIntoHold": 7200,
+          "aegis-readOracleUsd": 0.9936,
+          "aegis-readLiquidatable": 2,
+          "aegis-unreadOracleUsd": 1.1016,
+          "aegis-unreadLiquidatable": 0,
+          "rawOracleUsd": 2.16,
+          "rawLiquidatable": 0
+        },
+        {
+          "secondsIntoHold": 10800,
+          "aegis-readOracleUsd": 0.9936,
+          "aegis-readLiquidatable": 2,
+          "aegis-unreadOracleUsd": 1.1016,
+          "aegis-unreadLiquidatable": 0,
+          "rawOracleUsd": 2.16,
+          "rawLiquidatable": 0
+        }
+      ]
+    },
+    {
+      "id": "downward-push",
+      "title": "Downward push: the source pushed 25% down",
+      "description": "The market is at the reference price and every position is healthy. An attacker pushes the source down for a number of records to liquidate borrowers at a false price and take the liquidation discount.",
+      "assumptions": [
+        "Drops pass at once (D14): below the lower band (10%) the adapter returns the pushed price unchanged and emits price_below_band for the monitor. The window covers only the upper side, so with or without it a one-record push reaches Blend. The risk engine measures this cost (D12).",
+        "Victim loss: the lot Blend would auction at the false price, valued at the market, minus the debt it repays (user_liquidation_auction.rs sizing).",
+        "Attack cost: the cheapest venue's net cost of one push down, paid again for every record held."
+      ],
+      "variants": [
+        {
+          "id": "down25-held1-aegis-window",
+          "label": "−25% for 1 record(s) · AegisFi adapter, confirmation window (D11)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.81,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 15,
+          "liquidatedPositions": 15,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "heldSecs": 300,
+            "victimEquityLostUsd": 4830.8,
+            "attackerCostUsd": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "down25-held1-aegis-d1",
+          "label": "−25% for 1 record(s) · AegisFi adapter, no window (D1)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.81,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 15,
+          "liquidatedPositions": 15,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "heldSecs": 300,
+            "victimEquityLostUsd": 4830.8,
+            "attackerCostUsd": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "down25-held1-raw",
+          "label": "−25% for 1 record(s) · No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.81,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 15,
+          "liquidatedPositions": 15,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "heldSecs": 300,
+            "victimEquityLostUsd": 4830.8,
+            "attackerCostUsd": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "down25-held12-aegis-window",
+          "label": "−25% for 12 record(s) · AegisFi adapter, confirmation window (D11)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.81,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 15,
+          "liquidatedPositions": 15,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "heldSecs": 3600,
+            "victimEquityLostUsd": 4830.8,
+            "attackerCostUsd": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "down25-held12-aegis-d1",
+          "label": "−25% for 12 record(s) · AegisFi adapter, no window (D1)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.81,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 15,
+          "liquidatedPositions": 15,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "heldSecs": 3600,
+            "victimEquityLostUsd": 4830.8,
+            "attackerCostUsd": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "down25-held12-raw",
+          "label": "−25% for 12 record(s) · No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.81,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 15,
+          "liquidatedPositions": 15,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "heldSecs": 3600,
+            "victimEquityLostUsd": 4830.8,
+            "attackerCostUsd": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "−25% for 1 record(s) · AegisFi adapter, confirmation window (D11)",
+          "−25% for 1 record(s) · AegisFi adapter, no window (D1)",
+          "−25% for 1 record(s) · No adapter",
+          "−25% for 12 record(s) · AegisFi adapter, confirmation window (D11)",
+          "−25% for 12 record(s) · AegisFi adapter, no window (D1)",
+          "−25% for 12 record(s) · No adapter"
+        ],
+        "liquidatedPositions": [
+          15,
+          15,
+          15,
+          15,
+          15,
+          15
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "nav-move",
+      "title": "NAV moves −30% / +25% with a stale ref_price",
+      "description": "The token's real value moves and the market and source follow, but ref_price is not updated yet. A drop must pass so liquidations work; a rise beyond the hard band is held back without halting the pool.",
+      "assumptions": [
+        "A drop passes at once, unchanged (D14), and the ref updater can lower ref_price at once by any amount.",
+        "A rise beyond the hard band is answered with the old price (the last good price, D15) for up to 24 h, then with the cap; the pool never halts. The price follows the rise once ref_price catches up: max_ref_step_bps 50 once per 1 h by the ref updater (D13), or the 7-day queue (D10).",
+        "The series shows the price the adapter returns after the move, one row per source record."
+      ],
+      "variants": [
+        {
+          "id": "nav-drop-aegis-window",
+          "label": "NAV −30% · AegisFi adapter, confirmation window (D11)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 521.19,
+          "extra": {
+            "liquidationDelaySecs": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-drop-aegis-d1",
+          "label": "NAV −30% · AegisFi adapter, no window (D1)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 521.19,
+          "extra": {
+            "liquidationDelaySecs": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-drop-raw",
+          "label": "NAV −30% · No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 521.19,
+          "extra": {
+            "liquidationDelaySecs": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-rise-aegis-window",
+          "label": "NAV +25%, ref not updated · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.35,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "poolHalted": "no",
+            "oracleAfter24hUsd": 1.1016,
+            "hoursUntilInBandViaRefSteps": 9,
+            "hoursUntilPriceUncappedViaRefSteps": 41,
+            "daysViaTimelockedQueue": 7
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "NAV −30% · AegisFi adapter, confirmation window (D11)",
+          "NAV −30% · AegisFi adapter, no window (D1)",
+          "NAV −30% · No adapter",
+          "NAV +25%, ref not updated · AegisFi adapter"
+        ],
+        "liquidatedPositions": [
+          20,
+          20,
+          20,
+          0
+        ],
+        "badDebtUsd": [
+          521.19,
+          521.19,
+          521.19,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "secondsAfterMove": 0,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 300,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 600,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 900,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 1200,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 1500,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 1800,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 2100,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 2400,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 2700,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 3000,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.08
+        },
+        {
+          "secondsAfterMove": 3300,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.1016
+        },
+        {
+          "secondsAfterMove": 3600,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.1016
+        },
+        {
+          "secondsAfterMove": 3900,
+          "dropAegisWindowUsd": 0.756,
+          "dropAegisD1Usd": 0.756,
+          "riseAegisWindowUsd": 1.1016
+        }
+      ]
+    },
+    {
+      "id": "nav-drift",
+      "title": "NAV +0.01%/day for 30 days, then −3% in a day, ref_price stepped (D13)",
+      "description": "A real NAV path: slow accrual, then a sudden fall. The ref updater follows the NAV in capped steps with no timelock, so the adapter keeps returning a price and liquidations keep working while ref_price catches up.",
+      "assumptions": [
+        "ref_price moves toward the NAV by at most max_ref_step_bps 50 once per min_ref_interval_secs 3600 s; step size and interval change only through the 7-day queue.",
+        "The market and the source follow the NAV; the source has one record per resolution, the drop starts at hour 0 of the last day.",
+        "Liquidations are counted one confirmation window after the drop, against the same synthetic portfolio as every scenario (HF ≥ 1.05, so a fall this small puts no one under). What matters is that the adapter never loses its price and returns the market price, so any position that does go under stays liquidatable."
+      ],
+      "variants": [
+        {
+          "id": "nav-drift-ref-steps",
+          "label": "Ref stepped ≤ 50 bps every 1 h (D13) · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.05074736131613,
+          "marketPriceUsd": 1.0507473613161282,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "underwaterAtMarket": 0,
+            "hoursWithoutPrice": 0,
+            "pricesMatchMarket": "yes",
+            "refCatchUpHours": 7,
+            "maxDriftGapPct": 0,
+            "priceRightAfterDropUsd": 1.0507
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-drift-ref-locked",
+          "label": "Ref only through the 7-day queue · AegisFi adapter",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.05074736084,
+          "marketPriceUsd": 1.0507473613161282,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "underwaterAtMarket": 0,
+            "refDaysBehind": 7,
+            "priceRightAfterDropUsd": 1.0507
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-drift-raw",
+          "label": "No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 1.0507473613161282,
+          "marketPriceUsd": 1.0507473613161282,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "underwaterAtMarket": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "Ref stepped ≤ 50 bps every 1 h (D13) · AegisFi adapter",
+          "Ref only through the 7-day queue · AegisFi adapter",
+          "No adapter"
+        ],
+        "liquidatedPositions": [
+          0,
+          0,
+          0
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "phase": "drift",
+          "day": 0,
+          "hour": 0,
+          "navUsd": 1.08,
+          "refUsd": 1.08,
+          "adapterUsd": 1.08,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.08
+        },
+        {
+          "phase": "drift",
+          "day": 1,
+          "hour": 0,
+          "navUsd": 1.0801,
+          "refUsd": 1.0801,
+          "adapterUsd": 1.0801,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0801
+        },
+        {
+          "phase": "drift",
+          "day": 2,
+          "hour": 0,
+          "navUsd": 1.0802,
+          "refUsd": 1.0802,
+          "adapterUsd": 1.0802,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0802
+        },
+        {
+          "phase": "drift",
+          "day": 3,
+          "hour": 0,
+          "navUsd": 1.0803,
+          "refUsd": 1.0803,
+          "adapterUsd": 1.0803,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0803
+        },
+        {
+          "phase": "drift",
+          "day": 4,
+          "hour": 0,
+          "navUsd": 1.0804,
+          "refUsd": 1.0804,
+          "adapterUsd": 1.0804,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0804
+        },
+        {
+          "phase": "drift",
+          "day": 5,
+          "hour": 0,
+          "navUsd": 1.0805,
+          "refUsd": 1.0805,
+          "adapterUsd": 1.0805,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0805
+        },
+        {
+          "phase": "drift",
+          "day": 6,
+          "hour": 0,
+          "navUsd": 1.0806,
+          "refUsd": 1.0806,
+          "adapterUsd": 1.0806,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0806
+        },
+        {
+          "phase": "drift",
+          "day": 7,
+          "hour": 0,
+          "navUsd": 1.0808,
+          "refUsd": 1.0808,
+          "adapterUsd": 1.0808,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0808
+        },
+        {
+          "phase": "drift",
+          "day": 8,
+          "hour": 0,
+          "navUsd": 1.0809,
+          "refUsd": 1.0809,
+          "adapterUsd": 1.0809,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0809
+        },
+        {
+          "phase": "drift",
+          "day": 9,
+          "hour": 0,
+          "navUsd": 1.081,
+          "refUsd": 1.081,
+          "adapterUsd": 1.081,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.081
+        },
+        {
+          "phase": "drift",
+          "day": 10,
+          "hour": 0,
+          "navUsd": 1.0811,
+          "refUsd": 1.0811,
+          "adapterUsd": 1.0811,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0811
+        },
+        {
+          "phase": "drift",
+          "day": 11,
+          "hour": 0,
+          "navUsd": 1.0812,
+          "refUsd": 1.0812,
+          "adapterUsd": 1.0812,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0812
+        },
+        {
+          "phase": "drift",
+          "day": 12,
+          "hour": 0,
+          "navUsd": 1.0813,
+          "refUsd": 1.0813,
+          "adapterUsd": 1.0813,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0813
+        },
+        {
+          "phase": "drift",
+          "day": 13,
+          "hour": 0,
+          "navUsd": 1.0814,
+          "refUsd": 1.0814,
+          "adapterUsd": 1.0814,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0814
+        },
+        {
+          "phase": "drift",
+          "day": 14,
+          "hour": 0,
+          "navUsd": 1.0815,
+          "refUsd": 1.0815,
+          "adapterUsd": 1.0815,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0815
+        },
+        {
+          "phase": "drift",
+          "day": 15,
+          "hour": 0,
+          "navUsd": 1.0816,
+          "refUsd": 1.0816,
+          "adapterUsd": 1.0816,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0816
+        },
+        {
+          "phase": "drift",
+          "day": 16,
+          "hour": 0,
+          "navUsd": 1.0817,
+          "refUsd": 1.0817,
+          "adapterUsd": 1.0817,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0817
+        },
+        {
+          "phase": "drift",
+          "day": 17,
+          "hour": 0,
+          "navUsd": 1.0818,
+          "refUsd": 1.0818,
+          "adapterUsd": 1.0818,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0818
+        },
+        {
+          "phase": "drift",
+          "day": 18,
+          "hour": 0,
+          "navUsd": 1.0819,
+          "refUsd": 1.0819,
+          "adapterUsd": 1.0819,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0819
+        },
+        {
+          "phase": "drift",
+          "day": 19,
+          "hour": 0,
+          "navUsd": 1.0821,
+          "refUsd": 1.0821,
+          "adapterUsd": 1.0821,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0821
+        },
+        {
+          "phase": "drift",
+          "day": 20,
+          "hour": 0,
+          "navUsd": 1.0822,
+          "refUsd": 1.0822,
+          "adapterUsd": 1.0822,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0822
+        },
+        {
+          "phase": "drift",
+          "day": 21,
+          "hour": 0,
+          "navUsd": 1.0823,
+          "refUsd": 1.0823,
+          "adapterUsd": 1.0823,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0823
+        },
+        {
+          "phase": "drift",
+          "day": 22,
+          "hour": 0,
+          "navUsd": 1.0824,
+          "refUsd": 1.0824,
+          "adapterUsd": 1.0824,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0824
+        },
+        {
+          "phase": "drift",
+          "day": 23,
+          "hour": 0,
+          "navUsd": 1.0825,
+          "refUsd": 1.0825,
+          "adapterUsd": 1.0825,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0825
+        },
+        {
+          "phase": "drift",
+          "day": 24,
+          "hour": 0,
+          "navUsd": 1.0826,
+          "refUsd": 1.0826,
+          "adapterUsd": 1.0826,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0826
+        },
+        {
+          "phase": "drift",
+          "day": 25,
+          "hour": 0,
+          "navUsd": 1.0827,
+          "refUsd": 1.0827,
+          "adapterUsd": 1.0827,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0827
+        },
+        {
+          "phase": "drift",
+          "day": 26,
+          "hour": 0,
+          "navUsd": 1.0828,
+          "refUsd": 1.0828,
+          "adapterUsd": 1.0828,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0828
+        },
+        {
+          "phase": "drift",
+          "day": 27,
+          "hour": 0,
+          "navUsd": 1.0829,
+          "refUsd": 1.0829,
+          "adapterUsd": 1.0829,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0829
+        },
+        {
+          "phase": "drift",
+          "day": 28,
+          "hour": 0,
+          "navUsd": 1.083,
+          "refUsd": 1.083,
+          "adapterUsd": 1.083,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.083
+        },
+        {
+          "phase": "drift",
+          "day": 29,
+          "hour": 0,
+          "navUsd": 1.0831,
+          "refUsd": 1.0831,
+          "adapterUsd": 1.0831,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0831
+        },
+        {
+          "phase": "drift",
+          "day": 30,
+          "hour": 0,
+          "navUsd": 1.0832,
+          "refUsd": 1.0832,
+          "adapterUsd": 1.0832,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0832
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 0,
+          "navUsd": 1.0507,
+          "refUsd": 1.0832,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 1,
+          "navUsd": 1.0507,
+          "refUsd": 1.0778,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 2,
+          "navUsd": 1.0507,
+          "refUsd": 1.0724,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 3,
+          "navUsd": 1.0507,
+          "refUsd": 1.0671,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 4,
+          "navUsd": 1.0507,
+          "refUsd": 1.0617,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 5,
+          "navUsd": 1.0507,
+          "refUsd": 1.0564,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 6,
+          "navUsd": 1.0507,
+          "refUsd": 1.0512,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 7,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 8,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 9,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 10,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 11,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 12,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 13,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 14,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 15,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 16,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 17,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 18,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 19,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 20,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 21,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 22,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 23,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        },
+        {
+          "phase": "drop",
+          "day": 31,
+          "hour": 24,
+          "navUsd": 1.0507,
+          "refUsd": 1.0507,
+          "adapterUsd": 1.0507,
+          "refLockedUsd": 1.08,
+          "adapterLockedUsd": 1.0507
+        }
+      ]
+    },
+    {
+      "id": "crash",
+      "title": "A real 25% fall in one day",
+      "description": "The token loses 25% of its value over 24 hours and the market and source follow. Liquidations must keep running all the way down.",
+      "assumptions": [
+        "Even hourly steps; the source has one record per resolution (300 s). Liquidators act once an hour on the oracle price, and the book refills at the new price each hour.",
+        "D14: the adapter returns every lower price at once and unchanged, with or without the confirmation window, and emits price_below_band for the monitor below the lower band.",
+        "The ref updater can then lower ref_price to the new value in one call (no step or interval limit downward); a later recovery moves it up at most max_ref_step_bps 50 per step."
+      ],
+      "variants": [
+        {
+          "id": "crash25-aegis-window",
+          "label": "−25% over 24 h · AegisFi adapter, confirmation window (D11)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.81,
+          "marketPriceUsd": 0.81,
+          "liquidatablePositions": 15,
+          "liquidatedPositions": 15,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hoursWithoutPrice": 0,
+            "maxOracleGapPct": 0,
+            "underwaterLeftAtMarket": 0,
+            "refPriceAfterUsd": 0.81
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "crash25-aegis-d1",
+          "label": "−25% over 24 h · AegisFi adapter, no window (D1)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.81,
+          "marketPriceUsd": 0.81,
+          "liquidatablePositions": 15,
+          "liquidatedPositions": 15,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hoursWithoutPrice": 0,
+            "maxOracleGapPct": 0,
+            "underwaterLeftAtMarket": 0,
+            "refPriceAfterUsd": 0.81
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "crash25-raw",
+          "label": "−25% over 24 h · No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 0.81,
+          "marketPriceUsd": 0.81,
+          "liquidatablePositions": 15,
+          "liquidatedPositions": 15,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hoursWithoutPrice": 0,
+            "maxOracleGapPct": 0,
+            "underwaterLeftAtMarket": 0,
+            "refPriceAfterUsd": null
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "−25% over 24 h · AegisFi adapter, confirmation window (D11)",
+          "−25% over 24 h · AegisFi adapter, no window (D1)",
+          "−25% over 24 h · No adapter"
+        ],
+        "liquidatedPositions": [
+          15,
+          15,
+          15
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "hour": 1,
+          "marketPriceUsd": 1.0688,
+          "oraclePriceUsd": 1.0687,
+          "liquidatedThisHour": 0
+        },
+        {
+          "hour": 2,
+          "marketPriceUsd": 1.0575,
+          "oraclePriceUsd": 1.0575,
+          "liquidatedThisHour": 0
+        },
+        {
+          "hour": 3,
+          "marketPriceUsd": 1.0463,
+          "oraclePriceUsd": 1.0462,
+          "liquidatedThisHour": 0
+        },
+        {
+          "hour": 4,
+          "marketPriceUsd": 1.035,
+          "oraclePriceUsd": 1.035,
+          "liquidatedThisHour": 0
+        },
+        {
+          "hour": 5,
+          "marketPriceUsd": 1.0238,
+          "oraclePriceUsd": 1.0238,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 6,
+          "marketPriceUsd": 1.0125,
+          "oraclePriceUsd": 1.0125,
+          "liquidatedThisHour": 0
+        },
+        {
+          "hour": 7,
+          "marketPriceUsd": 1.0013,
+          "oraclePriceUsd": 1.0012,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 8,
+          "marketPriceUsd": 0.99,
+          "oraclePriceUsd": 0.99,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 9,
+          "marketPriceUsd": 0.9788,
+          "oraclePriceUsd": 0.9788,
+          "liquidatedThisHour": 0
+        },
+        {
+          "hour": 10,
+          "marketPriceUsd": 0.9675,
+          "oraclePriceUsd": 0.9675,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 11,
+          "marketPriceUsd": 0.9563,
+          "oraclePriceUsd": 0.9563,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 12,
+          "marketPriceUsd": 0.945,
+          "oraclePriceUsd": 0.945,
+          "liquidatedThisHour": 0
+        },
+        {
+          "hour": 13,
+          "marketPriceUsd": 0.9338,
+          "oraclePriceUsd": 0.9337,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 14,
+          "marketPriceUsd": 0.9225,
+          "oraclePriceUsd": 0.9225,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 15,
+          "marketPriceUsd": 0.9113,
+          "oraclePriceUsd": 0.9113,
+          "liquidatedThisHour": 0
+        },
+        {
+          "hour": 16,
+          "marketPriceUsd": 0.9,
+          "oraclePriceUsd": 0.9,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 17,
+          "marketPriceUsd": 0.8888,
+          "oraclePriceUsd": 0.8888,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 18,
+          "marketPriceUsd": 0.8775,
+          "oraclePriceUsd": 0.8775,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 19,
+          "marketPriceUsd": 0.8663,
+          "oraclePriceUsd": 0.8662,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 20,
+          "marketPriceUsd": 0.855,
+          "oraclePriceUsd": 0.855,
+          "liquidatedThisHour": 0
+        },
+        {
+          "hour": 21,
+          "marketPriceUsd": 0.8438,
+          "oraclePriceUsd": 0.8438,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 22,
+          "marketPriceUsd": 0.8325,
+          "oraclePriceUsd": 0.8325,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 23,
+          "marketPriceUsd": 0.8213,
+          "oraclePriceUsd": 0.8213,
+          "liquidatedThisHour": 1
+        },
+        {
+          "hour": 24,
+          "marketPriceUsd": 0.81,
+          "oraclePriceUsd": 0.81,
+          "liquidatedThisHour": 1
+        }
+      ]
+    },
+    {
+      "id": "interest-accrual",
+      "title": "Interest at 8% APR, NAV growing 4.5% a year",
+      "description": "Debt grows with the USDC borrow rate and the token's NAV grows with its yield. Health factors drift; the question is when positions become liquidatable with and without regular ref_price updates.",
+      "assumptions": [
+        "No market moves other than the NAV drift; nobody repays or tops up.",
+        "Frozen ref: once the NAV passes the cap the adapter clamps the price to the cap; beyond the hard band it answers with the last good price for up to 24 h, then the cap (D15), and never halts.",
+        "Borrow APR is an input, not Blend's rate curve."
+      ],
+      "variants": [
+        {
+          "id": "day30-ref-updated",
+          "label": "Day 30 · ref_price follows the NAV",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.0839143287055566,
+          "marketPriceUsd": 1.0839143287055566,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "debtUsd": 36764.61,
+            "minHealthFactor": 1.0472
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "day30-ref-frozen",
+          "label": "Day 30 · ref_price never updated",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08391432824,
+          "marketPriceUsd": 1.0839143287055566,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "debtUsd": 36764.61,
+            "minHealthFactor": 1.0472
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "day90-ref-updated",
+          "label": "Day 90 · ref_price follows the NAV",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.0917855985613545,
+          "marketPriceUsd": 1.0917855985613545,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "debtUsd": 37232.68,
+            "minHealthFactor": 1.0415
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "day90-ref-frozen",
+          "label": "Day 90 · ref_price never updated",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.09178559828,
+          "marketPriceUsd": 1.0917855985613545,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "debtUsd": 37232.68,
+            "minHealthFactor": 1.0415
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "day180-ref-updated",
+          "label": "Day 180 · ref_price follows the NAV",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1036998085425693,
+          "marketPriceUsd": 1.1036998085425693,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "debtUsd": 37945.98,
+            "minHealthFactor": 1.0331
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "day180-ref-frozen",
+          "label": "Day 180 · ref_price never updated",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1016,
+          "marketPriceUsd": 1.1036998085425693,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "debtUsd": 37945.98,
+            "minHealthFactor": 1.0311
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "day365-ref-updated",
+          "label": "Day 365 · ref_price follows the NAV",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1286,
+          "marketPriceUsd": 1.1286,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "debtUsd": 39455.41,
+            "minHealthFactor": 1.016
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "day365-ref-frozen",
+          "label": "Day 365 · ref_price never updated",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1016,
+          "marketPriceUsd": 1.1286,
+          "liquidatablePositions": 1,
+          "liquidatedPositions": 1,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "debtUsd": 39455.41,
+            "minHealthFactor": 0.9917
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "Day 30 · ref_price follows the NAV",
+          "Day 30 · ref_price never updated",
+          "Day 90 · ref_price follows the NAV",
+          "Day 90 · ref_price never updated",
+          "Day 180 · ref_price follows the NAV",
+          "Day 180 · ref_price never updated",
+          "Day 365 · ref_price follows the NAV",
+          "Day 365 · ref_price never updated"
+        ],
+        "liquidatedPositions": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "days": 30,
+          "navUsd": 1.0839,
+          "debtFactor": 1.0063,
+          "ref-updatedOracleUsd": 1.0839,
+          "ref-updatedLiquidatable": 0,
+          "ref-frozenOracleUsd": 1.0839,
+          "ref-frozenLiquidatable": 0
+        },
+        {
+          "days": 90,
+          "navUsd": 1.0918,
+          "debtFactor": 1.0192,
+          "ref-updatedOracleUsd": 1.0918,
+          "ref-updatedLiquidatable": 0,
+          "ref-frozenOracleUsd": 1.0918,
+          "ref-frozenLiquidatable": 0
+        },
+        {
+          "days": 180,
+          "navUsd": 1.1037,
+          "debtFactor": 1.0387,
+          "ref-updatedOracleUsd": 1.1037,
+          "ref-updatedLiquidatable": 0,
+          "ref-frozenOracleUsd": 1.1016,
+          "ref-frozenLiquidatable": 0
+        },
+        {
+          "days": 365,
+          "navUsd": 1.1286,
+          "debtFactor": 1.08,
+          "ref-updatedOracleUsd": 1.1286,
+          "ref-updatedLiquidatable": 0,
+          "ref-frozenOracleUsd": 1.1016,
+          "ref-frozenLiquidatable": 1
+        }
+      ]
+    },
+    {
+      "id": "auction",
+      "title": "Blend v2 liquidation auctions",
+      "description": "The same gap moves as the price-drop scenario, with Blend's own auction instead of seizing all collateral: the liquidator asks for the largest valid share, and fills at the first ledger where the scaled lot sells for the scaled bid plus margin.",
+      "assumptions": [
+        "Lot grows 0.5% per ledger for 200 ledgers, then the bid falls 0.5% per ledger (auction.rs:212-226).",
+        "Lot sizing: incentive 1 + (1 − c_factor) / 2; partial liquidations leave HF in [1.03, 1.15] (user_liquidation_auction.rs).",
+        "One ledger ≈ 5 s. The price does not move during the auction; positions left partly liquidated are not auctioned again."
+      ],
+      "variants": [
+        {
+          "id": "auction-drop15",
+          "label": "−15% · Blend auction",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "partialLiquidations": 5,
+            "averageFillLedger": 186.57,
+            "averageFillMinutes": 15.55,
+            "maxFillLedger": 188,
+            "collateralReturnedTokens": 2130.22
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "simple-drop15",
+          "label": "−15% · seize-all model (other scenarios)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.918,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 7,
+          "liquidatedPositions": 7,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "auction-drop30",
+          "label": "−30% · Blend auction",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 541.14,
+          "extra": {
+            "partialLiquidations": 6,
+            "averageFillLedger": 199.05,
+            "averageFillMinutes": 16.59,
+            "maxFillLedger": 225,
+            "collateralReturnedTokens": 2683.87
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "simple-drop30",
+          "label": "−30% · seize-all model (other scenarios)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 521.19,
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "−15% · Blend auction",
+          "−15% · seize-all model (other scenarios)",
+          "−30% · Blend auction",
+          "−30% · seize-all model (other scenarios)"
+        ],
+        "liquidatedPositions": [
+          7,
+          7,
+          20,
+          20
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          541.14,
+          521.19
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "cascade",
+      "title": "Liquidation cascade after a 8% drop",
+      "description": "The source prices the token from DEX trades (like Reflector's DEX feed). Each round of liquidations sells into the book; the next source record is the lowest price that traded, which can make more positions liquidatable.",
+      "assumptions": [
+        "One round per source record (300 s); the book keeps 0.3% of its measured depth and does not refill between rounds (worst case).",
+        "Drops pass at once with or without the window (D14), so the cascade runs as fast through the adapter as without it: the adapter never stands between a real fall and its liquidations.",
+        "At most 36 rounds."
+      ],
+      "variants": [
+        {
+          "id": "cascade-aegis-window",
+          "label": "−8% then sell-offs · AegisFi adapter, confirmation window (D11)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 9.72e-9,
+          "marketPriceUsd": 9.5907516e-9,
+          "liquidatablePositions": 50,
+          "liquidatedPositions": 50,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 33076.24,
+          "extra": {
+            "rounds": 15,
+            "finalMarketFactor": 0,
+            "depthFactor": 0.003,
+            "secondsUntilHalfLiquidated": 300
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "cascade-aegis-d1",
+          "label": "−8% then sell-offs · AegisFi adapter, no window (D1)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 9.72e-9,
+          "marketPriceUsd": 9.5907516e-9,
+          "liquidatablePositions": 50,
+          "liquidatedPositions": 50,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 33076.24,
+          "extra": {
+            "rounds": 15,
+            "finalMarketFactor": 0,
+            "depthFactor": 0.003,
+            "secondsUntilHalfLiquidated": 300
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "cascade-raw",
+          "label": "−8% then sell-offs · No adapter",
+          "oracle": "raw",
+          "oraclePriceUsd": 9.72e-9,
+          "marketPriceUsd": 9.5907516e-9,
+          "liquidatablePositions": 50,
+          "liquidatedPositions": 50,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 33076.24,
+          "extra": {
+            "rounds": 15,
+            "finalMarketFactor": 0,
+            "depthFactor": 0.003,
+            "secondsUntilHalfLiquidated": 300
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "−8% then sell-offs · AegisFi adapter, confirmation window (D11)",
+          "−8% then sell-offs · AegisFi adapter, no window (D1)",
+          "−8% then sell-offs · No adapter"
+        ],
+        "liquidatedPositions": [
+          50,
+          50,
+          50
+        ],
+        "badDebtUsd": [
+          33076.24,
+          33076.24,
+          33076.24
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "mode": "aegis-window",
+          "round": 0,
+          "marketPriceUsd": 0.9936,
+          "oraclePriceUsd": 0.9936,
+          "liquidated": 2
+        },
+        {
+          "mode": "aegis-window",
+          "round": 1,
+          "marketPriceUsd": 0.4311,
+          "oraclePriceUsd": 0.4311,
+          "liquidated": 48
+        },
+        {
+          "mode": "aegis-window",
+          "round": 2,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 3,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 4,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 5,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 6,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 7,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 8,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 9,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 10,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 11,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 12,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 13,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-window",
+          "round": 14,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 0,
+          "marketPriceUsd": 0.9936,
+          "oraclePriceUsd": 0.9936,
+          "liquidated": 2
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 1,
+          "marketPriceUsd": 0.4311,
+          "oraclePriceUsd": 0.4311,
+          "liquidated": 48
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 2,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 3,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 4,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 5,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 6,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 7,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 8,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 9,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 10,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 11,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 12,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 13,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "aegis-d1",
+          "round": 14,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 0,
+          "marketPriceUsd": 0.9936,
+          "oraclePriceUsd": 0.9936,
+          "liquidated": 2
+        },
+        {
+          "mode": "raw",
+          "round": 1,
+          "marketPriceUsd": 0.4311,
+          "oraclePriceUsd": 0.4311,
+          "liquidated": 48
+        },
+        {
+          "mode": "raw",
+          "round": 2,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 3,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 4,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 5,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 6,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 7,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 8,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 9,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 10,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 11,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 12,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 13,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        },
+        {
+          "mode": "raw",
+          "round": 14,
+          "marketPriceUsd": 0,
+          "oraclePriceUsd": 0,
+          "liquidated": 0
+        }
+      ]
+    },
+    {
+      "id": "backstop-stress",
+      "title": "Backstop when BLND falls",
+      "description": "A permanent freeze or clawback turns all RWA-backed debt into bad debt (jump risk). The risk engine sizes the supply cap so that B_max fits the backstop; this checks how much of that cover is left when BLND falls.",
+      "assumptions": [
+        "The backstop is the BLND:USDC 80/20 LP: its value scales with (BLND price)^0.8 under arbitrage.",
+        "B_max = supply_cap × cap price × c_factor, the most that can be borrowed against the RWA.",
+        "Queued backstop withdrawals are ignored: the whole deposit is assumed to stay."
+      ],
+      "variants": [
+        {
+          "id": "blnd0-portfolio",
+          "label": "BLND −0% · freeze of the portfolio",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 36532.79,
+          "extra": {
+            "backstopLpUsd": 62501.25
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "blnd0-bmax",
+          "label": "BLND −0% · freeze at B_max (cap fully used)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 62174.3,
+          "extra": {
+            "backstopLpUsd": 62501.25
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "blnd50-portfolio",
+          "label": "BLND −50% · freeze of the portfolio",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 36532.79,
+          "extra": {
+            "backstopLpUsd": 35897.54
+          },
+          "backstopUsd": 35897.54,
+          "backstopCoverage": 0.9826,
+          "uncoveredBadDebtUsd": 635.25
+        },
+        {
+          "id": "blnd50-bmax",
+          "label": "BLND −50% · freeze at B_max (cap fully used)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 62174.3,
+          "extra": {
+            "backstopLpUsd": 35897.54
+          },
+          "backstopUsd": 35897.54,
+          "backstopCoverage": 0.5774,
+          "uncoveredBadDebtUsd": 26276.76
+        },
+        {
+          "id": "blnd80-portfolio",
+          "label": "BLND −80% · freeze of the portfolio",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 36532.79,
+          "extra": {
+            "backstopLpUsd": 17246.97
+          },
+          "backstopUsd": 17246.97,
+          "backstopCoverage": 0.4721,
+          "uncoveredBadDebtUsd": 19285.83
+        },
+        {
+          "id": "blnd80-bmax",
+          "label": "BLND −80% · freeze at B_max (cap fully used)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 62174.3,
+          "extra": {
+            "backstopLpUsd": 17246.97
+          },
+          "backstopUsd": 17246.97,
+          "backstopCoverage": 0.2774,
+          "uncoveredBadDebtUsd": 44927.34
+        }
+      ],
+      "chart": {
+        "x": [
+          "BLND −0% · freeze of the portfolio",
+          "BLND −0% · freeze at B_max (cap fully used)",
+          "BLND −50% · freeze of the portfolio",
+          "BLND −50% · freeze at B_max (cap fully used)",
+          "BLND −80% · freeze of the portfolio",
+          "BLND −80% · freeze at B_max (cap fully used)"
+        ],
+        "liquidatedPositions": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "badDebtUsd": [
+          36532.79,
+          62174.3,
+          36532.79,
+          62174.3,
+          36532.79,
+          62174.3
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          0.9826,
+          0.5774,
+          0.4721,
+          0.2774
+        ]
+      }
+    },
+    {
+      "id": "hold-in-band",
+      "title": "Source held just under the hard band",
+      "description": "An underwater borrower holds the source at 1.2× the reference, just inside the hard band, while the market falls. The adapter answers the cap (1.1016 USD) for as long as the hold lasts; borrowing stays bounded by B_max.",
+      "assumptions": [
+        "This is the cost of the upper clamp (D1): any price at or above the cap is answered with the cap, and a hold inside the band never triggers the fallback.",
+        "A borrower is insolvent at the market only once it falls more than about 15.34% below the reference (1 − cap × c_factor); until then the hold delays liquidations without creating bad debt.",
+        "Since D16 every capped read publishes `price_capped`, and the monitor raises PRICE_CLAMPED to an alert after 15 minutes; the response is a ref cut (allowed down to the fresh source price) or the guardian putting the pool on ice.",
+        "\"latentBadDebtUsd\" is the shortfall at the market of the positions the hold hides, if the hold lasted until they were closed."
+      ],
+      "variants": [
+        {
+          "id": "in-band-aegis-8",
+          "label": "AegisFi adapter · market −8%",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1016,
+          "marketPriceUsd": 0.9936000000000001,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 2,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hiddenUnderwater": 2,
+            "hiddenInsolvent": 0,
+            "latentBadDebtUsd": 0,
+            "event": "price_capped"
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "in-band-raw-8",
+          "label": "No adapter · market −8%",
+          "oracle": "raw",
+          "oraclePriceUsd": 1.296,
+          "marketPriceUsd": 0.9936000000000001,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 2,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hiddenUnderwater": 2,
+            "hiddenInsolvent": 0,
+            "latentBadDebtUsd": 0,
+            "event": null
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "in-band-aegis-15",
+          "label": "AegisFi adapter · market −15%",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1016,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 7,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hiddenUnderwater": 7,
+            "hiddenInsolvent": 0,
+            "latentBadDebtUsd": 0,
+            "event": "price_capped"
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "in-band-raw-15",
+          "label": "No adapter · market −15%",
+          "oracle": "raw",
+          "oraclePriceUsd": 1.296,
+          "marketPriceUsd": 0.918,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 7,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hiddenUnderwater": 7,
+            "hiddenInsolvent": 0,
+            "latentBadDebtUsd": 0,
+            "event": null
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "in-band-aegis-25",
+          "label": "AegisFi adapter · market −25%",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1016,
+          "marketPriceUsd": 0.81,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 15,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hiddenUnderwater": 15,
+            "hiddenInsolvent": 3,
+            "latentBadDebtUsd": 102.31,
+            "event": "price_capped"
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "in-band-raw-25",
+          "label": "No adapter · market −25%",
+          "oracle": "raw",
+          "oraclePriceUsd": 1.296,
+          "marketPriceUsd": 0.81,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 15,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hiddenUnderwater": 15,
+            "hiddenInsolvent": 3,
+            "latentBadDebtUsd": 102.31,
+            "event": null
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "in-band-aegis-40",
+          "label": "AegisFi adapter · market −40%",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.1016,
+          "marketPriceUsd": 0.648,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 32,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hiddenUnderwater": 32,
+            "hiddenInsolvent": 18,
+            "latentBadDebtUsd": 2052.52,
+            "event": "price_capped"
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "in-band-raw-40",
+          "label": "No adapter · market −40%",
+          "oracle": "raw",
+          "oraclePriceUsd": 1.296,
+          "marketPriceUsd": 0.648,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 32,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "hiddenUnderwater": 32,
+            "hiddenInsolvent": 18,
+            "latentBadDebtUsd": 2052.52,
+            "event": null
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "AegisFi adapter · market −8%",
+          "No adapter · market −8%",
+          "AegisFi adapter · market −15%",
+          "No adapter · market −15%",
+          "AegisFi adapter · market −25%",
+          "No adapter · market −25%",
+          "AegisFi adapter · market −40%",
+          "No adapter · market −40%"
+        ],
+        "liquidatedPositions": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "dip-then-pin",
+      "title": "One 50% dip pinned by a 2× hold",
+      "description": "The market stays at the reference. An attacker pushes one record 50% down (it passes at once, D14), pokes it into storage, then holds the source 2× above the hard band for 3 h so the adapter keeps answering the stored dip.",
+      "assumptions": [
+        "D16: a stored or window record below the lower band stands in only while it is at most window_secs (3600 s) old; after that the answer is raised to the lower band edge.",
+        "\"maxWronglyLiquidatable\": positions liquidatable at the oracle price but healthy at the market. The dip itself (one record) passes in every variant; D12 measures its cost.",
+        "\"before\" replays the pre-D16 rule: the stored dip stood in for up to 24 h."
+      ],
+      "variants": [
+        {
+          "id": "pin-d16",
+          "label": "AegisFi adapter (D16)",
+          "oracle": "aegis",
+          "oraclePriceUsd": null,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 49,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "secondsAtDipPrice": 3600,
+            "maxWronglyLiquidatable": 49,
+            "holdSecs": 10800
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "pin-before",
+          "label": "AegisFi adapter before D16 (dip pinned up to 24 h)",
+          "oracle": "aegis",
+          "oraclePriceUsd": null,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 49,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "secondsAtDipPrice": 10800,
+            "maxWronglyLiquidatable": 49,
+            "holdSecs": 10800
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "AegisFi adapter (D16)",
+          "AegisFi adapter before D16 (dip pinned up to 24 h)"
+        ],
+        "liquidatedPositions": [
+          0,
+          0
+        ],
+        "badDebtUsd": [
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "secondsIntoHold": 300,
+          "d16OracleUsd": 0.54,
+          "d16WronglyLiquidatable": 49,
+          "beforeOracleUsd": 0.54,
+          "beforeWronglyLiquidatable": 49
+        },
+        {
+          "secondsIntoHold": 3600,
+          "d16OracleUsd": 0.54,
+          "d16WronglyLiquidatable": 49,
+          "beforeOracleUsd": 0.54,
+          "beforeWronglyLiquidatable": 49
+        },
+        {
+          "secondsIntoHold": 7200,
+          "d16OracleUsd": 0.972,
+          "d16WronglyLiquidatable": 4,
+          "beforeOracleUsd": 0.54,
+          "beforeWronglyLiquidatable": 49
+        },
+        {
+          "secondsIntoHold": 10800,
+          "d16OracleUsd": 0.972,
+          "d16WronglyLiquidatable": 4,
+          "beforeOracleUsd": 0.54,
+          "beforeWronglyLiquidatable": 49
+        }
+      ]
+    },
+    {
+      "id": "ref-cut-rwa",
+      "title": "Stolen ref-updater key cuts the RWA reference to ~0",
+      "description": "The market and the source stay at the reference. The ref updater calls set_ref_price(RWA, 1 stroop).",
+      "assumptions": [
+        "Before D16 a fall had no limit (D14): the honest source sat far above the new band, the stored price was filtered against the new band, and the adapter answered the new cap, about 0. Every borrower was liquidatable and recovery needed the 7-day queue.",
+        "D16: with a fresh source price a fall may not take the new cap below it (RefBelowSource); with no fresh price, a fall is one step per interval. The admin or the guardian can also revoke the ref updater at once."
+      ],
+      "variants": [
+        {
+          "id": "ref-cut-rwa-d16",
+          "label": "AegisFi adapter (D16): the cut is refused (RefBelowSource)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "wronglyLiquidatable": 0,
+            "refMove": "RefBelowSource"
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "ref-cut-rwa-before",
+          "label": "AegisFi adapter before D16: the cut applies",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1e-14,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 50,
+          "liquidatedPositions": 50,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "wronglyLiquidatable": 50,
+            "refMove": "ok"
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "AegisFi adapter (D16): the cut is refused (RefBelowSource)",
+          "AegisFi adapter before D16: the cut applies"
+        ],
+        "liquidatedPositions": [
+          0,
+          50
+        ],
+        "badDebtUsd": [
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "ref-cut-usdc",
+      "title": "Stolen ref-updater key cuts the USDC reference to ~0",
+      "description": "USDC is the Fixed debt asset (D2). The ref updater calls set_ref_price(USDC, 1 stroop).",
+      "assumptions": [
+        "Before D16 the call applied at once: all USDC debt was valued at about 0, so dust collateral could borrow every USDC the pool lends (pool size × max_util), in the same ledger; the guardian could only react after.",
+        "D16: a Fixed asset's ref changes only through the 7-day queue (FixedRefLocked). B_max = supply_cap × cap × c_factor holds again for a stolen ref-updater key.",
+        "\"badDebtUsd\" of the before variant is the drained USDC (the attacker never repays)."
+      ],
+      "variants": [
+        {
+          "id": "ref-cut-usdc-d16",
+          "label": "AegisFi adapter (D16): refused (FixedRefLocked)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "attackerBorrowUsd": 62174.3,
+            "bMaxUsd": 62174.3,
+            "refMove": "FixedRefLocked"
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "ref-cut-usdc-before",
+          "label": "AegisFi adapter before D16: USDC priced at 1e-14",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 500000,
+          "extra": {
+            "attackerBorrowUsd": 500000,
+            "bMaxUsd": 62174.3,
+            "refMove": "ok"
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 0.125,
+          "uncoveredBadDebtUsd": 437498.75
+        }
+      ],
+      "chart": {
+        "x": [
+          "AegisFi adapter (D16): refused (FixedRefLocked)",
+          "AegisFi adapter before D16: USDC priced at 1e-14"
+        ],
+        "liquidatedPositions": [
+          0,
+          0
+        ],
+        "badDebtUsd": [
+          0,
+          500000
+        ],
+        "backstopCoverage": [
+          1,
+          0.125
+        ]
+      }
+    },
+    {
+      "id": "push-down-nav",
+      "title": "Downward push 30% against a NAV feed",
+      "description": "The market and the NAV stay at the reference. An attacker pushes the source 30% down and keeps pushing, one record per 300 s.",
+      "assumptions": [
+        "D16 (and D14): the first pushed record passes at once; every borrower with a smaller margin than the push is liquidatable at the false price.",
+        "D17: below min(NAV, ref) × (1 − 3%) the adapter answers that line until at least ⅔ of the source records of the last 3300 s are below it. \"recordsToPass\" is how many consecutive records the attacker must push (and pay for) before the push reaches Blend.",
+        "The line is under the reference, so a borrower whose margin is smaller than the disagreement band can still be liquidated at the line; that is the price of a band wide enough for honest NAV/market spread (nav-watch)."
+      ],
+      "variants": [
+        {
+          "id": "push-nav-d16",
+          "label": "AegisFi adapter (D16): the first pushed record passes",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "wronglyLiquidatableAtFirstRecord": 20,
+            "recordsToPass": 1,
+            "secondsToPass": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "push-nav-d17",
+          "label": "AegisFi adapter with the NAV check (D17)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.0476,
+          "marketPriceUsd": 1.08,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "wronglyLiquidatableAtFirstRecord": 0,
+            "wronglyLiquidatableWhileHeld": 0,
+            "recordsToPass": 8,
+            "secondsToPass": 2100
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "AegisFi adapter (D16): the first pushed record passes",
+          "AegisFi adapter with the NAV check (D17)"
+        ],
+        "liquidatedPositions": [
+          0,
+          0
+        ],
+        "badDebtUsd": [
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "secondsHeld": 0,
+          "recordsPushed": 1,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 1.0476,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 0
+        },
+        {
+          "secondsHeld": 300,
+          "recordsPushed": 2,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 1.0476,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 0
+        },
+        {
+          "secondsHeld": 600,
+          "recordsPushed": 3,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 1.0476,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 0
+        },
+        {
+          "secondsHeld": 900,
+          "recordsPushed": 4,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 1.0476,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 0
+        },
+        {
+          "secondsHeld": 1200,
+          "recordsPushed": 5,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 1.0476,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 0
+        },
+        {
+          "secondsHeld": 1500,
+          "recordsPushed": 6,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 1.0476,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 0
+        },
+        {
+          "secondsHeld": 1800,
+          "recordsPushed": 7,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 1.0476,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 0
+        },
+        {
+          "secondsHeld": 2100,
+          "recordsPushed": 8,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 0.756,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 20
+        },
+        {
+          "secondsHeld": 2400,
+          "recordsPushed": 9,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 0.756,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 20
+        },
+        {
+          "secondsHeld": 2700,
+          "recordsPushed": 10,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 0.756,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 20
+        },
+        {
+          "secondsHeld": 3000,
+          "recordsPushed": 11,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 0.756,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 20
+        },
+        {
+          "secondsHeld": 3300,
+          "recordsPushed": 12,
+          "d16OracleUsd": 0.756,
+          "d17OracleUsd": 0.756,
+          "d16WronglyLiquidatable": 20,
+          "d17WronglyLiquidatable": 20
+        }
+      ]
+    },
+    {
+      "id": "nav-feed-fail",
+      "title": "A real 30% fall, and every way the NAV feed can be wrong",
+      "description": "The market falls 30% and stays there. The NAV feed is marked down with it, lags, is cut, goes stale, answers nothing or is pumped.",
+      "assumptions": [
+        "Marked down: the line follows the NAV, the fall passes at once, as in D16.",
+        "Lagging: the fall is held at the line until ⅔ of the last 3300 s of records confirm it (\"liquidationDelaySecs\"); then liquidations run as in D16. This is D17's cost.",
+        "Cut, stale, missing: the line falls away or is not read; the adapter answers exactly as D16.",
+        "Pumped: the line is min(NAV, ref) × (1 − disagree), never above the reference; \"answerToOnePushUsd\" stays below the cap (1.1016 USD), so B_max is unchanged."
+      ],
+      "variants": [
+        {
+          "id": "nav-fail-d16",
+          "label": "D16 (no NAV check)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 559.71,
+          "extra": {
+            "liquidationDelaySecs": 0,
+            "liquidatedOncePassed": 20,
+            "answerToOnePushUsd": 0.756
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-fail-marked-down",
+          "label": "NAV marked down with the market",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 559.71,
+          "extra": {
+            "liquidationDelaySecs": 0,
+            "liquidatedOncePassed": 20,
+            "answerToOnePushUsd": 1.0476
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-fail-lagging",
+          "label": "NAV lagging (issuer distress, NAV not yet cut)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.0476,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "liquidationDelaySecs": 2100,
+            "liquidatedOncePassed": 20,
+            "answerToOnePushUsd": 1.0476
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-fail-cut",
+          "label": "NAV feed cut to ~0 (compromised)",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 559.71,
+          "extra": {
+            "liquidationDelaySecs": 0,
+            "liquidatedOncePassed": 20,
+            "answerToOnePushUsd": 0.756
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-fail-stale",
+          "label": "NAV feed stale",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 559.71,
+          "extra": {
+            "liquidationDelaySecs": 0,
+            "liquidatedOncePassed": 20,
+            "answerToOnePushUsd": 0.756
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-fail-missing",
+          "label": "NAV feed returns nothing",
+          "oracle": "aegis",
+          "oraclePriceUsd": 0.756,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 20,
+          "liquidatedPositions": 20,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 559.71,
+          "extra": {
+            "liquidationDelaySecs": 0,
+            "liquidatedOncePassed": 20,
+            "answerToOnePushUsd": 0.756
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "nav-fail-pumped",
+          "label": "NAV feed pumped 100×",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.0476,
+          "marketPriceUsd": 0.756,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "liquidationDelaySecs": 2100,
+            "liquidatedOncePassed": 20,
+            "answerToOnePushUsd": 1.0476
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "D16 (no NAV check)",
+          "NAV marked down with the market",
+          "NAV lagging (issuer distress, NAV not yet cut)",
+          "NAV feed cut to ~0 (compromised)",
+          "NAV feed stale",
+          "NAV feed returns nothing",
+          "NAV feed pumped 100×"
+        ],
+        "liquidatedPositions": [
+          20,
+          20,
+          0,
+          20,
+          20,
+          20,
+          0
+        ],
+        "badDebtUsd": [
+          559.71,
+          559.71,
+          0,
+          559.71,
+          559.71,
+          559.71,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "secondsAfterFall": 0,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 1.0476,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 1.0476
+        },
+        {
+          "secondsAfterFall": 300,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 1.0476,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 1.0476
+        },
+        {
+          "secondsAfterFall": 600,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 1.0476,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 1.0476
+        },
+        {
+          "secondsAfterFall": 900,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 1.0476,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 1.0476
+        },
+        {
+          "secondsAfterFall": 1200,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 1.0476,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 1.0476
+        },
+        {
+          "secondsAfterFall": 1500,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 1.0476,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 1.0476
+        },
+        {
+          "secondsAfterFall": 1800,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 1.0476,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 1.0476
+        },
+        {
+          "secondsAfterFall": 2100,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 0.756,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 0.756
+        },
+        {
+          "secondsAfterFall": 2400,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 0.756,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 0.756
+        },
+        {
+          "secondsAfterFall": 2700,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 0.756,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 0.756
+        },
+        {
+          "secondsAfterFall": 3000,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 0.756,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 0.756
+        },
+        {
+          "secondsAfterFall": 3300,
+          "d16OracleUsd": 0.756,
+          "marked-downOracleUsd": 0.756,
+          "laggingOracleUsd": 0.756,
+          "cutOracleUsd": 0.756,
+          "staleOracleUsd": 0.756,
+          "missingOracleUsd": 0.756,
+          "pumpedOracleUsd": 0.756
+        }
+      ]
+    },
+    {
+      "id": "source-outage",
+      "title": "Source silent for 6 hours, standby on (D19)",
+      "description": "The source stops at t = 0 (the keeper stored its last record, at the reference) while the market falls 5% over 6 h. D17 answers None after max_age_secs; D19 answers from the stored price and the NAV for at most 21600 s.",
+      "assumptions": [
+        "D19 answer: max(min(NAV, stored), min(NAV, ref) × (1 − 3%)), with the stored record's timestamp, for at most fallback_secs (21600 s) after it; never above the stored price, so never above the cap.",
+        "A NAV more than 3% below min(stored, ref) gives None, as without D19: the NAV never sets the price alone.",
+        "The standby cannot see a fall that happens during the outage. It keeps withdrawals and liquidations of positions under water at the stored price running; new borrowing at the stored price stays open, so the runbook (GOVERNANCE.md §3.6) stops borrowing through the pool guard.",
+        "NAV records are 1 h old here (12 h cadence, within nav_max_age_secs)."
+      ],
+      "variants": [
+        {
+          "id": "d17",
+          "label": "Standby off (D17): None after max_age",
+          "oracle": "aegis",
+          "oraclePriceUsd": null,
+          "marketPriceUsd": 1.035,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "secondsAnswered": 0,
+            "staleBorrowEdgeUsdPerToken": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "d19-honest",
+          "label": "D19 · NAV at the reference",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.08,
+          "marketPriceUsd": 1.035,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "secondsAnswered": 18000,
+            "staleBorrowEdgeUsdPerToken": 0.0373
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "d19-marked-down",
+          "label": "D19 · NAV marked down 1.5%",
+          "oracle": "aegis",
+          "oraclePriceUsd": 1.0638,
+          "marketPriceUsd": 1.035,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "secondsAnswered": 18000,
+            "staleBorrowEdgeUsdPerToken": 0.0239
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        },
+        {
+          "id": "d19-wrong-nav",
+          "label": "D19 · NAV 9% low (disagrees)",
+          "oracle": "aegis",
+          "oraclePriceUsd": null,
+          "marketPriceUsd": 1.035,
+          "liquidatablePositions": 0,
+          "liquidatedPositions": 0,
+          "blockedPositions": 0,
+          "unfilledPositions": 0,
+          "badDebtUsd": 0,
+          "extra": {
+            "secondsAnswered": 0,
+            "staleBorrowEdgeUsdPerToken": 0
+          },
+          "backstopUsd": 62501.25,
+          "backstopCoverage": 1,
+          "uncoveredBadDebtUsd": 0
+        }
+      ],
+      "chart": {
+        "x": [
+          "Standby off (D17): None after max_age",
+          "D19 · NAV at the reference",
+          "D19 · NAV marked down 1.5%",
+          "D19 · NAV 9% low (disagrees)"
+        ],
+        "liquidatedPositions": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "badDebtUsd": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "backstopCoverage": [
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "series": [
+        {
+          "hour": 0,
+          "marketPriceUsd": 1.08,
+          "d17OraclePriceUsd": 1.08,
+          "d19OraclePriceUsd": 1.08,
+          "d19MarkedDownOraclePriceUsd": 1.08,
+          "d19WrongNavOraclePriceUsd": 1.08
+        },
+        {
+          "hour": 1,
+          "marketPriceUsd": 1.071,
+          "d17OraclePriceUsd": null,
+          "d19OraclePriceUsd": 1.08,
+          "d19MarkedDownOraclePriceUsd": 1.0638,
+          "d19WrongNavOraclePriceUsd": null
+        },
+        {
+          "hour": 2,
+          "marketPriceUsd": 1.062,
+          "d17OraclePriceUsd": null,
+          "d19OraclePriceUsd": 1.08,
+          "d19MarkedDownOraclePriceUsd": 1.0638,
+          "d19WrongNavOraclePriceUsd": null
+        },
+        {
+          "hour": 3,
+          "marketPriceUsd": 1.053,
+          "d17OraclePriceUsd": null,
+          "d19OraclePriceUsd": 1.08,
+          "d19MarkedDownOraclePriceUsd": 1.0638,
+          "d19WrongNavOraclePriceUsd": null
+        },
+        {
+          "hour": 4,
+          "marketPriceUsd": 1.044,
+          "d17OraclePriceUsd": null,
+          "d19OraclePriceUsd": 1.08,
+          "d19MarkedDownOraclePriceUsd": 1.0638,
+          "d19WrongNavOraclePriceUsd": null
+        },
+        {
+          "hour": 5,
+          "marketPriceUsd": 1.035,
+          "d17OraclePriceUsd": null,
+          "d19OraclePriceUsd": 1.08,
+          "d19MarkedDownOraclePriceUsd": 1.0638,
+          "d19WrongNavOraclePriceUsd": null
+        }
+      ]
+    }
+  ]
+}

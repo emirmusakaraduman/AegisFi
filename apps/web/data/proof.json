@@ -1,0 +1,405 @@
+{
+  "schema": "aegisfi.proof",
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-10T11:13:03.844Z",
+  "environment": "local",
+  "commit": null,
+  "repoUrl": null,
+  "runUrl": null,
+  "claims": [
+    {
+      "id": "crash-passes",
+      "statement": "The source price falls 25% in one step. The adapter returns it unchanged at once and emits price_below_band; ref_price can follow it down in one call (no further than the market), and back up only in small steps.",
+      "source": "Contract test · 25% crash",
+      "suite": "contracts/aegis-adapter",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "cargo",
+          "name": "a_25_percent_crash_passes_at_once_and_is_reported",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 1392,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::a_25_percent_crash_passes_at_once_and_is_reported"
+        },
+        {
+          "runner": "cargo",
+          "name": "ref_price_falls_25_percent_at_once_but_cannot_rise_25_percent",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 1434,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::ref_price_falls_25_percent_at_once_but_cannot_rise_25_percent"
+        }
+      ]
+    },
+    {
+      "id": "yieldblox",
+      "statement": "Same 13,003 USTRY: 1,000,196.70 USDC borrowed without the adapter; at most 11,140.97 USDC with it (Feb 22 parameters), however far the price is pushed, because the answer is never above the cap.",
+      "source": "Simulator · YieldBlox replay",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "YieldBlox replay > reproduces 1,000,196.70 USDC without the adapter and ~11,141 with it",
+          "file": "packages/simulator/test/scenarios.test.ts",
+          "line": 204,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"reproduces 1,000,196.70 USDC without the adapter and ~11,141 with it\""
+        },
+        {
+          "runner": "cargo",
+          "name": "yieldblox_100x_without_adapter_borrows_about_one_million",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 496,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::yieldblox_100x_without_adapter_borrows_about_one_million"
+        },
+        {
+          "runner": "cargo",
+          "name": "yieldblox_100x_with_a_typical_band_is_answered_with_the_cap",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 506,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::yieldblox_100x_with_a_typical_band_is_answered_with_the_cap"
+        },
+        {
+          "runner": "cargo",
+          "name": "yieldblox_100x_inside_a_wide_band_is_capped_at_1_071",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 522,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::yieldblox_100x_inside_a_wide_band_is_capped_at_1_071"
+        }
+      ]
+    },
+    {
+      "id": "one-day-crash",
+      "statement": "A real 25% fall over one day: the adapter never loses the price, and the same positions are liquidated hour by hour as without it.",
+      "source": "Simulator · one-day crash",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "a real 25% fall in one day (D14) > the adapter never loses the price and liquidations run hour by hour, as with no adapter",
+          "file": "packages/simulator/test/scenarios.test.ts",
+          "line": 415,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"the adapter never loses the price and liquidations run hour by hour, as with no adapter\""
+        }
+      ]
+    },
+    {
+      "id": "hold-above-band",
+      "statement": "The price is pushed above the band and held there for 3 hours. With a keeper poking the adapter, it keeps answering with the last good price, so an underwater position stays liquidatable the whole time. Without the adapter it escapes liquidation for all 3 hours.",
+      "source": "Contract test + simulator · pump held 3 h",
+      "suite": "contracts/aegis-adapter",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "cargo",
+          "name": "a_pump_held_above_the_band_for_three_hours_never_halts_liquidations",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 1941,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::a_pump_held_above_the_band_for_three_hours_never_halts_liquidations"
+        },
+        {
+          "runner": "vitest",
+          "name": "hold above the band (D15) > a pump held above the band for 3 h never halts liquidations: a position stays liquidatable throughout",
+          "file": "packages/simulator/test/scenarios.test.ts",
+          "line": 311,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"a pump held above the band for 3 h never halts liquidations: a position stays liquidatable throughout\""
+        },
+        {
+          "runner": "vitest",
+          "name": "hold above the band (D15) > never returns None even if nobody read the adapter; without it the positions escape",
+          "file": "packages/simulator/test/scenarios.test.ts",
+          "line": 319,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"never returns None even if nobody read the adapter; without it the positions escape\""
+        }
+      ]
+    },
+    {
+      "id": "ref-key-limits",
+      "statement": "A stolen reference-price key tries to value USDC debt at zero and to cut the RWA's reference: both are refused. It can move the reference down only as far as the live market, and the guardian can revoke it at once.",
+      "source": "Contract tests + simulator · ref key limits",
+      "suite": "contracts/aegis-adapter",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "cargo",
+          "name": "a_fixed_ref_changes_only_through_the_queue_and_stays_fixed",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 1083,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::a_fixed_ref_changes_only_through_the_queue_and_stays_fixed"
+        },
+        {
+          "runner": "cargo",
+          "name": "a_ref_drop_cannot_drag_the_answer_below_the_live_market",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 2144,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::a_ref_drop_cannot_drag_the_answer_below_the_live_market"
+        },
+        {
+          "runner": "cargo",
+          "name": "the_admin_or_the_guardian_can_revoke_the_ref_updater_at_once",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 2182,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::the_admin_or_the_guardian_can_revoke_the_ref_updater_at_once"
+        },
+        {
+          "runner": "vitest",
+          "name": "panel review scenarios (D16) > ref-cut-usdc: a stolen ref-updater key can no longer value USDC debt at ~0",
+          "file": "packages/simulator/test/scenarios.test.ts",
+          "line": 449,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"ref-cut-usdc: a stolen ref-updater key can no longer value USDC debt at ~0\""
+        },
+        {
+          "runner": "vitest",
+          "name": "panel review scenarios (D16) > ref-cut-rwa: the cut is refused and nobody healthy becomes liquidatable",
+          "file": "packages/simulator/test/scenarios.test.ts",
+          "line": 455,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"ref-cut-rwa: the cut is refused and nobody healthy becomes liquidatable\""
+        }
+      ]
+    },
+    {
+      "id": "guardian-limits",
+      "statement": "The guardian key tries to cancel its own replacement and the admin handover: both are rejected. It can stop new borrowing through the pool guard, but liquidations keep running and only the multisig can lift the stop.",
+      "source": "Contract tests · guardian limits",
+      "suite": "contracts/pool-guard",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "cargo",
+          "name": "the_guardian_cannot_cancel_its_own_replacement_or_the_admin_transfer",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 1776,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::the_guardian_cannot_cancel_its_own_replacement_or_the_admin_transfer"
+        },
+        {
+          "runner": "cargo",
+          "name": "the_guardian_stops_new_borrowing_and_liquidations_keep_running",
+          "file": "contracts/pool-guard/src/test.rs",
+          "line": 289,
+          "status": "passed",
+          "command": "cargo test -p pool-guard --lib -- --exact test::the_guardian_stops_new_borrowing_and_liquidations_keep_running"
+        },
+        {
+          "runner": "cargo",
+          "name": "a_stranger_cannot_pause_and_the_guardian_cannot_unpause",
+          "file": "contracts/pool-guard/src/test.rs",
+          "line": 306,
+          "status": "passed",
+          "command": "cargo test -p pool-guard --lib -- --exact test::a_stranger_cannot_pause_and_the_guardian_cannot_unpause"
+        }
+      ]
+    },
+    {
+      "id": "pool-admin-queue",
+      "statement": "The pool's admin cannot be handed over in one transaction: it moves only through a 7-day queue the guardian can cancel, and the guard refuses a pool priced by any oracle other than the adapter.",
+      "source": "Contract tests · pool admin queue",
+      "suite": "contracts/pool-guard",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "cargo",
+          "name": "the_pool_admin_moves_only_through_the_seven_day_queue",
+          "file": "contracts/pool-guard/src/test.rs",
+          "line": 376,
+          "status": "passed",
+          "command": "cargo test -p pool-guard --lib -- --exact test::the_pool_admin_moves_only_through_the_seven_day_queue"
+        },
+        {
+          "runner": "cargo",
+          "name": "the_guard_refuses_a_pool_priced_by_another_oracle",
+          "file": "contracts/pool-guard/src/test.rs",
+          "line": 435,
+          "status": "passed",
+          "command": "cargo test -p pool-guard --lib -- --exact test::the_guard_refuses_a_pool_priced_by_another_oracle"
+        },
+        {
+          "runner": "cargo",
+          "name": "a_queued_pool_admin_move_can_be_cancelled_and_expires",
+          "file": "contracts/pool-guard/src/test.rs",
+          "line": 408,
+          "status": "passed",
+          "command": "cargo test -p pool-guard --lib -- --exact test::a_queued_pool_admin_move_can_be_cancelled_and_expires"
+        }
+      ]
+    },
+    {
+      "id": "nav-confirm",
+      "statement": "With a NAV feed (D17), one record pushed 30% down is answered at the NAV line instead: no healthy position becomes liquidatable until two thirds of the last hour's records agree (8 records). A NAV marked down with the market lets the fall through at once; a cut, stale or missing NAV feed gives the D16 answer, and a pumped one never lifts an answer above ref × (1 − disagree).",
+      "source": "Contract tests + simulator · NAV confirmation",
+      "suite": "contracts/aegis-adapter",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "cargo",
+          "name": "d17_a_one_record_push_is_held_at_the_nav_line",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 2514,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_a_one_record_push_is_held_at_the_nav_line"
+        },
+        {
+          "runner": "cargo",
+          "name": "d17_a_fall_confirmed_by_two_thirds_of_the_records_passes",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 2546,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_a_fall_confirmed_by_two_thirds_of_the_records_passes"
+        },
+        {
+          "runner": "cargo",
+          "name": "d17_a_nav_markdown_passes_at_once",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 2559,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_a_nav_markdown_passes_at_once"
+        },
+        {
+          "runner": "cargo",
+          "name": "d17_a_missing_stale_or_cut_nav_gives_d16",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 2593,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_a_missing_stale_or_cut_nav_gives_d16"
+        },
+        {
+          "runner": "cargo",
+          "name": "d17_a_pumped_nav_never_lifts_the_line_above_the_ref",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 2579,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_a_pumped_nav_never_lifts_the_line_above_the_ref"
+        },
+        {
+          "runner": "cargo",
+          "name": "d17_never_lowers_an_answer_and_never_exceeds_ref_less_disagree_when_holding",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 3026,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_never_lowers_an_answer_and_never_exceeds_ref_less_disagree_when_holding"
+        },
+        {
+          "runner": "vitest",
+          "name": "NAV confirmation (D17) > push-down-nav (D17): a pushed record is held at the NAV line until two thirds of the records confirm it",
+          "file": "packages/simulator/test/scenarios.test.ts",
+          "line": 481,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"push-down-nav (D17): a pushed record is held at the NAV line until two thirds of the records confirm it\""
+        },
+        {
+          "runner": "vitest",
+          "name": "NAV confirmation (D17) > nav-feed-fail (D17): only a lagging NAV delays a real fall; a wrong NAV feed gives D16 or a bounded line",
+          "file": "packages/simulator/test/scenarios.test.ts",
+          "line": 494,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"nav-feed-fail (D17): only a lagging NAV delays a real fall; a wrong NAV feed gives D16 or a bounded line\""
+        }
+      ]
+    },
+    {
+      "id": "pool-admin-limits",
+      "statement": "The pool admin cannot raise the RWA reserve above its limits: the pool guard refuses a c_factor, l_factor or supply_cap above them, a looser limit waits 7 days and the guardian can cancel it, so B_max = supply_cap × cap price × c_factor binds the pool's own parameters too.",
+      "source": "Contract tests · pool guard limits (D18)",
+      "suite": "contracts/pool-guard",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "cargo",
+          "name": "d18_a_reserve_change_above_its_limit_is_refused",
+          "file": "contracts/pool-guard/src/test.rs",
+          "line": 500,
+          "status": "passed",
+          "command": "cargo test -p pool-guard --lib -- --exact test::d18_a_reserve_change_above_its_limit_is_refused"
+        },
+        {
+          "runner": "cargo",
+          "name": "d18_a_limit_tightens_at_once_and_loosens_only_through_the_queue",
+          "file": "contracts/pool-guard/src/test.rs",
+          "line": 606,
+          "status": "passed",
+          "command": "cargo test -p pool-guard --lib -- --exact test::d18_a_limit_tightens_at_once_and_loosens_only_through_the_queue"
+        },
+        {
+          "runner": "cargo",
+          "name": "d18_the_guardian_vetoes_a_looser_limit_and_a_queued_reserve_change",
+          "file": "contracts/pool-guard/src/test.rs",
+          "line": 661,
+          "status": "passed",
+          "command": "cargo test -p pool-guard --lib -- --exact test::d18_the_guardian_vetoes_a_looser_limit_and_a_queued_reserve_change"
+        },
+        {
+          "runner": "cargo",
+          "name": "d18_the_constructor_refuses_reserves_without_a_limit_or_above_it",
+          "file": "contracts/pool-guard/src/test.rs",
+          "line": 576,
+          "status": "passed",
+          "command": "cargo test -p pool-guard --lib -- --exact test::d18_the_constructor_refuses_reserves_without_a_limit_or_above_it"
+        }
+      ]
+    },
+    {
+      "id": "source-outage",
+      "statement": "The source goes silent for 6 hours. Instead of None after 15 minutes, the adapter answers from the last price the keeper stored and the NAV, never above the stored price and never from the NAV alone: a NAV more than 3% off gives None, as before. After 6 hours it stops.",
+      "source": "Contract tests + simulator · source outage (D19)",
+      "suite": "contracts/aegis-adapter",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "cargo",
+          "name": "d19_a_source_outage_is_bridged_by_the_last_good_price_and_the_nav",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 3142,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_a_source_outage_is_bridged_by_the_last_good_price_and_the_nav"
+        },
+        {
+          "runner": "cargo",
+          "name": "d19_the_nav_alone_never_decides",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 3167,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_the_nav_alone_never_decides"
+        },
+        {
+          "runner": "cargo",
+          "name": "d19_the_standby_ends_after_fallback_secs_and_needs_a_keeper",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 3189,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_the_standby_ends_after_fallback_secs_and_needs_a_keeper"
+        },
+        {
+          "runner": "cargo",
+          "name": "d19_property_the_standby_stays_between_the_nav_line_and_the_cap",
+          "file": "contracts/aegis-adapter/src/test.rs",
+          "line": 3253,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_property_the_standby_stays_between_the_nav_line_and_the_cap"
+        },
+        {
+          "runner": "vitest",
+          "name": "NAV confirmation (D17) > source-outage (D19): the standby answers through the outage, the NAV never decides alone",
+          "file": "packages/simulator/test/scenarios.test.ts",
+          "line": 511,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"source-outage (D19): the standby answers through the outage, the NAV never decides alone\""
+        }
+      ]
+    }
+  ]
+}

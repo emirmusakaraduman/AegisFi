@@ -1,0 +1,5 @@
+[toolchain]
+# soroban-sdk 30 requires Rust >= 1.91. Contracts build for wasm32v1-none.
+channel = "1.100.1"
+targets = ["wasm32v1-none"]
+components = ["rustfmt", "clippy"]

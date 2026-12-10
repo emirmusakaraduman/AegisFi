@@ -1,0 +1,34 @@
+{
+  "name": "@aegisfi/simulator",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Stress tests that reuse the adapter's exact price logic, plus the YieldBlox replay.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "aegisfi-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./scenario-list": {
+      "aegisfi-source": "./src/scenario-list.ts",
+      "types": "./dist/scenario-list.d.ts",
+      "import": "./dist/scenario-list.js"
+    }
+  },
+  "files": [
+    "dist",
+    "config"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "simulate": "node --conditions=aegisfi-source src/cli.ts"
+  },
+  "dependencies": {
+    "@aegisfi/analyzer": "workspace:*",
+    "@aegisfi/risk-engine": "workspace:*"
+  }
+}

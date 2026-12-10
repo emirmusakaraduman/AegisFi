@@ -1,0 +1,378 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import type { RiskCard } from '@aegisfi/analyzer';
+import type { RiskReport } from '@aegisfi/risk-engine';
+import type { Applied, EDIT_KEYS } from '../lib/server/params.ts';
+import { errorText, post } from './api.ts';
+import { costRatio, num, pct, price, usd } from './format.ts';
+import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
+
+export type EditKey = (typeof EDIT_KEYS)[number];
+export type EditStrings = Partial<Record<EditKey, string>>;
+export interface Assumptions {
+  liquidationDays: number;
+  targetPoolSizeUsd: number;
+  /** Issuer NAV in USD (the adapter's ref_price); null = not given. */
+  referenceNavUsd: number | null;
+  /** USD value of the pool's backstop; null = not given. */
+  backstopUsd: number | null;
+}
+export interface Request {
+  card: RiskCard;
+  liquidationDays: number;
+  targetPoolSizeUsd: number;
+  referenceNavUsd: number | null;
+  backstopUsd: number | null;
+  usesAegisAdapter: boolean;
+  /** null = not declared (the box was left unchecked). */
+  liquidatorAuthorizationPlanned: boolean | null;
+  edits: EditStrings;
+}
+
+export interface Row {
+  key: EditKey;
+  label: string;
+  unit: string;
+  recommended: (r: NonNullable<RiskReport['recommendations']>, report: RiskReport) => number;
+  rationale: (r: NonNullable<RiskReport['recommendations']>) => string;
+  step: string;
+}
+
+export const GROUPS: { title: string; note: string; rows: Row[] }[] = [
+  {
+    title: 'RWA reserve (Blend)',
+    note: 'The collateral. l_factor stays 0: the RWA cannot be borrowed, and Blend never lets it go back to 0 later.',
+    rows: [
+      { key: 'cFactor', label: 'c_factor', unit: 'ratio', step: '0.01', recommended: (r) => r.rwaReserve.c_factor.value, rationale: (r) => r.rwaReserve.c_factor.rationale },
+      { key: 'supplyCapTokens', label: 'supply_cap', unit: 'tokens', step: '1000', recommended: (r) => r.rwaReserve.supply_cap.value, rationale: (r) => r.rwaReserve.supply_cap.rationale },
+    ],
+  },
+  {
+    title: 'USDC reserve (Blend)',
+    note: 'The borrowed asset. max_util caps how much of the pool can be lent out, so it also caps an oracle attack.',
+    rows: [
+      { key: 'util', label: 'util (target)', unit: 'ratio', step: '0.05', recommended: (r) => r.debtReserve.util.value, rationale: (r) => r.debtReserve.util.rationale },
+      { key: 'maxUtil', label: 'max_util', unit: 'ratio', step: '0.05', recommended: (r) => r.debtReserve.max_util.value, rationale: (r) => r.debtReserve.max_util.rationale },
+    ],
+  },
+  {
+    title: 'Pool',
+    note: '',
+    rows: [{ key: 'minCollateralUsd', label: 'min_collateral', unit: 'USD', step: '10', recommended: (r) => r.pool.min_collateral.value, rationale: (r) => r.pool.min_collateral.rationale }],
+  },
+  {
+    title: 'AegisFi adapter',
+    note: 'Set on chain by the adapter admin (a 2-of-3 multisig), not by the pool deployment; changes to a configured asset wait out a 7-day timelock. The stress test uses what you enter here.',
+    rows: [
+      { key: 'capBps', label: 'cap', unit: 'bps', step: '50', recommended: (r) => r.adapter.rwa.cap_bps.value, rationale: (r) => r.adapter.rwa.cap_bps.rationale },
+      { key: 'hardBandBps', label: 'hard band (last good price above it)', unit: 'bps', step: '100', recommended: (r) => r.adapter.rwa.hard_band_bps.value, rationale: (r) => r.adapter.rwa.hard_band_bps.rationale },
+      { key: 'lowBandBps', label: 'low band (alert line; drops pass at once)', unit: 'bps', step: '100', recommended: (r) => r.adapter.rwa.low_band_bps.value, rationale: (r) => r.adapter.rwa.low_band_bps.rationale },
+      { key: 'windowSecs', label: 'confirmation window', unit: 's', step: '300', recommended: (r) => r.adapter.rwa.window_secs.value, rationale: (r) => r.adapter.rwa.window_secs.rationale },
+      { key: 'maxAgeSecs', label: 'max price age', unit: 's', step: '60', recommended: (r) => r.adapter.rwa.max_age_secs.value, rationale: (r) => r.adapter.rwa.max_age_secs.rationale },
+      { key: 'maxRefStepBps', label: 'max upward ref_price step (per interval)', unit: 'bps', step: '25', recommended: (r) => r.adapter.rwa.max_ref_step_bps.value, rationale: (r) => r.adapter.rwa.max_ref_step_bps.rationale },
+    ],
+  },
+];
+
+export function ParamsScreen(props: {
+  request: Request;
+  assumptions: Assumptions;
+  setAssumptions: (a: Assumptions) => void;
+  report: RiskReport | null;
+  setReport: (r: RiskReport | null) => void;
+  edits: EditStrings;
+  setEdits: (e: EditStrings) => void;
+  setValid: (ok: boolean) => void;
+  onNext: () => void;
+  /** The server-checked parameters (with the user's edits), for the summary and the report. */
+  onApplied?: (a: Applied | null) => void;
+}) {
+  const { request, assumptions, setAssumptions, report, setReport, edits, setEdits, setValid, onNext, onApplied } = props;
+  const announce = useAnnounce();
+  const [applied, setApplied] = useState<Applied | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState(assumptions);
+  const seq = useRef(0);
+
+  // The recommendation (no edits) for the "recommended" column.
+  useEffect(() => {
+    let live = true;
+    setBusy(true);
+    post<RiskReport>('/api/recommend', { ...request, edits: {} })
+      .then((r) => live && setReport(r))
+      .catch((e) => live && setError(errorText(e)))
+      .finally(() => live && setBusy(false));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request.card, request.liquidationDays, request.targetPoolSizeUsd, request.referenceNavUsd, request.backstopUsd]);
+
+  // Edits applied and validated on the server (same checks as the contracts), debounced.
+  useEffect(() => {
+    // Anything shown or allowed so far belongs to the old verdict or the old edits.
+    const n = ++seq.current;
+    setApplied(null);
+    onApplied?.(null);
+    setValid(false);
+    if (!report || report.verdict.status !== 'RECOMMENDED') return;
+    const t = setTimeout(() => {
+      post<Applied>('/api/params', request)
+        .then((a) => {
+          if (n !== seq.current) return;
+          setApplied(a);
+          onApplied?.(a);
+          announce(a.errors.length ? 'The parameters have errors' : `Parameters checked: B_max ${usd(a.derived.maxBorrowUsd)}`);
+          setError(null);
+          setValid(a.errors.length === 0);
+        })
+        .catch((e) => {
+          if (n !== seq.current) return;
+          setError(errorText(e));
+          setValid(false);
+        });
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report, JSON.stringify(request.edits)]);
+
+  const rec = report?.recommendations ?? null;
+  // Next needs a recommendation and edits the server accepted for it.
+  const paramsOk = report?.verdict.status === 'RECOMMENDED' && applied !== null && applied.errors.length === 0;
+  const ok = paramsOk;
+
+  return (
+    <section>
+      <div className="panel">
+        <h2>2 · Parameters</h2>
+        <p className="muted">The risk engine turns the card into Blend and adapter parameters, each with its reason. Change any value; it is re-checked with the same rules the contracts enforce.</p>
+        <div className="form-grid">
+          <label>
+            Liquidation time (days)
+            <input type="number" min="0.05" max="30" step="0.5" value={draft.liquidationDays} onChange={(e) => setDraft({ ...draft, liquidationDays: Number(e.target.value) })} />
+          </label>
+          <label>
+            Pool size (USDC lenders supply)
+            <input type="number" min="1000" step="100000" value={draft.targetPoolSizeUsd} onChange={(e) => setDraft({ ...draft, targetPoolSizeUsd: Number(e.target.value) })} />
+          </label>
+          <label>
+            Issuer NAV (USD), becomes ref_price
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="from the issuer"
+              value={draft.referenceNavUsd ?? ''}
+              onChange={(e) => setDraft({ ...draft, referenceNavUsd: e.target.value === '' ? null : Number(e.target.value) })}
+            />
+          </label>
+          <label>
+            Pool backstop (USD)
+            <input
+              type="number"
+              min="0"
+              step="10000"
+              placeholder="covers a freeze or clawback"
+              value={draft.backstopUsd ?? ''}
+              onChange={(e) => setDraft({ ...draft, backstopUsd: e.target.value === '' ? null : Number(e.target.value) })}
+            />
+          </label>
+          <div className="align-end">
+            <button disabled={busy || JSON.stringify(draft) === JSON.stringify(assumptions)} onClick={() => setAssumptions(draft)}>
+              Recompute
+            </button>
+          </div>
+        </div>
+        {error && <ErrorState error={error} onRetry={() => setAssumptions({ ...assumptions })} retryLabel="Recompute" />}
+        {busy && !report && <Skeleton label="Computing the recommendation" lines={3} />}
+        {busy && report && <p className="muted" role="status">Computing the recommendation…</p>}
+        {report && (
+          <div className={`verdict ${report.verdict.status === 'RECOMMENDED' ? 'good' : 'bad'}`}>
+            <b>{report.verdict.status.replaceAll('_', ' ')}</b> · {report.verdict.summary}
+            {report.verdict.status !== 'RECOMMENDED' && (
+              <ul>
+                {report.verdict.reasons.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {report?.verdict.status === 'RECOMMENDED' && report.findings.some((f) => f.source === 'engine' && f.severity === 'warning') && (
+          <>
+            <h3>Risk engine warnings</h3>
+            <ul className="findings">
+              {report.findings
+                .filter((f) => f.source === 'engine' && f.severity === 'warning')
+                .map((f, i) => (
+                  <li key={`${f.code}-${i}`} className="warning">
+                    <b>{f.code.replaceAll('_', ' ').toLowerCase()}</b> · {f.message}
+                  </li>
+                ))}
+            </ul>
+          </>
+        )}
+      </div>
+
+      {rec && report && (
+        <div className="panel">
+          {GROUPS.map((g) => (
+            <div key={g.title} className="param-group">
+              <h3>{g.title}</h3>
+              {g.note && <p className="muted small">{g.note}</p>}
+              <table className="table params">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th>Recommended</th>
+                    <th>Your value</th>
+                    <th>Why</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {g.rows.map((row) => {
+                    const r = row.recommended(rec, report);
+                    const v = edits[row.key];
+                    const changed = applied?.changed.includes(row.key) ?? false;
+                    return (
+                      <tr key={row.key} className={changed ? 'changed' : ''}>
+                        <td>
+                          <b>{row.label}</b>
+                          <div className="muted small">{row.unit}</div>
+                        </td>
+                        <td className="mono">{num(r, row.unit === 'ratio' ? 2 : 0)}</td>
+                        <td>
+                          <input
+                            aria-label={row.label}
+                            type="number"
+                            step={row.step}
+                            placeholder={String(r)}
+                            value={v ?? ''}
+                            onChange={(e) => setEdits({ ...edits, [row.key]: e.target.value })}
+                          />
+                        </td>
+                        <td>
+                          <details>
+                            <summary>Reason</summary>
+                            <p className="small">{row.rationale(rec)}</p>
+                          </details>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ))}
+          <div className="row">
+            <button onClick={() => setEdits({})} disabled={Object.values(edits).every((v) => !v)}>
+              Reset to recommended
+            </button>
+          </div>
+        </div>
+      )}
+
+      {applied && (
+        <div className="panel">
+          <h3>What these parameters guarantee</h3>
+          <div className="tiles">
+            <div className="tile">
+              <div className="tile-label">Reference price</div>
+              <div className="tile-value">{price(applied.derived.refPriceUsd)}</div>
+            </div>
+            <div className="tile">
+              <div className="tile-label">Cap price (prices above are clamped)</div>
+              <div className="tile-value">{price(applied.derived.capPriceUsd)}</div>
+            </div>
+            <div className="tile">
+              <div className="tile-label">Upper band (above: last good price, else the cap; never halts)</div>
+              <div className="tile-value">{price(applied.derived.hardBandPriceUsd)}</div>
+            </div>
+            <div className="tile">
+              <div className="tile-label">Lower alert line (below: passes at once, monitor alerted)</div>
+              <div className="tile-value">{applied.derived.lowBandPriceUsd === null ? 'off' : price(applied.derived.lowBandPriceUsd)}</div>
+            </div>
+            <div className="tile hero">
+              <div className="tile-label">B_max: the most anyone can borrow against this token</div>
+              <div className="tile-value">{usd(applied.derived.maxBorrowUsd)}</div>
+              <div className="tile-sub">supply_cap × cap price × c_factor · {pct(applied.derived.maxBorrowShareOfPool)} of the pool</div>
+            </div>
+          </div>
+          {report?.analysis && <AttackEconomics m={report.analysis.manipulation} />}
+          {applied.errors.length > 0 && (
+            <ul className="findings" role="alert">
+              {applied.errors.map((e) => (
+                <li key={e} className="critical">
+                  {e}
+                </li>
+              ))}
+            </ul>
+          )}
+          {applied.warnings.length > 0 && (
+            <ul className="findings">
+              {applied.warnings.map((w) => (
+                <li key={w} className="warning">
+                  {w}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="row actions">
+            <button className="primary" disabled={!ok} onClick={onNext}>
+              Next: stress test →
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * What a price attack costs against what it can take, at the recommended
+ * parameters (the risk report; edits on this screen are not re-costed).
+ */
+function AttackEconomics({ m }: { m: NonNullable<RiskReport['analysis']>['manipulation'] }) {
+  const capCost = Math.max(0, m.toCap.cheapest?.netUsd ?? 0);
+  const worstRaw = m.withoutAdapter[m.withoutAdapter.length - 1];
+  const rawCost = Math.max(0, worstRaw?.cheapest?.netUsd ?? 0);
+  const down = m.downwardRule.worst;
+  return (
+    <>
+      <h3>Attack cost vs. what it can take</h3>
+      <p className="muted small">
+        At the recommended parameters, through the cheapest measured venue. The rule asks the cost to be at least {m.toCap.k} × the gain. A ratio below ×{m.toCap.k} means the attack pays.
+      </p>
+      <div className="tiles">
+        <div className={`tile ${m.toCap.ruleHolds ? 'good-edge' : 'bad-edge'}`}>
+          <div className="tile-label">Push the price to the cap (with AegisFi)</div>
+          <div className="tile-value">{costRatio(capCost, m.toCap.gainUsd)}</div>
+          <div className="tile-sub">
+            costs {usd(capCost)}, gains {usd(m.toCap.gainUsd)}
+            {m.toCap.gainUsd === 0 ? ': borrowing at the cap is worth less than the collateral' : ''}
+          </div>
+        </div>
+        {worstRaw && (
+          <div className={`tile ${worstRaw.ruleHolds ? 'good-edge' : 'bad-edge'}`}>
+            <div className="tile-label">Push the price {worstRaw.multiple}× (no adapter)</div>
+            <div className="tile-value">{costRatio(rawCost, worstRaw.gainUsd)}</div>
+            <div className="tile-sub">
+              costs {usd(rawCost)}, gains {usd(worstRaw.gainUsd)} of {usd(worstRaw.maxBorrowUsd)} borrowed
+            </div>
+          </div>
+        )}
+        {down && (
+          <div className={`tile ${m.downwardRule.ruleHolds ? 'good-edge' : 'bad-edge'}`}>
+            <div className="tile-label">Push the price down {num(down.movePct)}% for one record (D12)</div>
+            <div className="tile-value">{costRatio(down.costUsd, down.gainUsd)}</div>
+            <div className="tile-sub">
+              costs {usd(down.costUsd)}, takes up to {usd(down.gainUsd)} from borrowers it pushes under · drops pass at once (D14)
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+

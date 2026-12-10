@@ -1,0 +1,20 @@
+[package]
+name = "aegis-adapter"
+description = "AegisFi oracle adapter: SEP-40 oracle for Blend v2 pools that checks and caps a source oracle's prices"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+# The tests load the mock oracle from its built wasm (contractimport!), not as a
+# crate dependency: a native cdylib dependency fails to link on Windows GNU
+# ("export ordinal too large"). Run `stellar contract build` before `cargo test`.

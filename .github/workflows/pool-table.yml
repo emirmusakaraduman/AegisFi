@@ -1,0 +1,36 @@
+# Weekly Blend pool safety table: scans the mainnet pools listed in
+# packages/risk-engine/config/pool-table.json, read-only (public RPC and
+# Horizon; no keys, nothing signed). The table is uploaded as an artifact;
+# publishing it is a manual step: copy it to apps/web/data/pool-table.json and
+# commit, so a person looks at every table before the site shows it.
+name: pool-table
+
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: pnpm
+        run: corepack enable && pnpm install --frozen-lockfile
+      - name: Scan
+        # Starts from the committed table, so last week's grades and the history carry over.
+        run: |
+          set -o pipefail
+          cp apps/web/data/pool-table.json "$RUNNER_TEMP/pool-table.json"
+          pnpm pool-table --out "$RUNNER_TEMP/pool-table.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pool-table
+          path: ${{ runner.temp }}/pool-table.json

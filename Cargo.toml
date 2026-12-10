@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = [
+    "contracts/aegis-adapter",
+    "contracts/mock-oracle",
+    "contracts/pool-guard",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+
+# Testnet runs protocol 30 (checked 2026-12-04 via RPC getVersionInfo).
+# SEP-40 types are defined locally in each contract instead of using the
+# `sep-40-oracle` crate, because sep-40-oracle 1.4.0 pins soroban-sdk 25 and
+# would pull a second, incompatible soroban-sdk into the build. See docs/INTERFACES.md.
+[workspace.dependencies]
+soroban-sdk = "30.0.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true # do not remove: unchecked overflow in price math is a vulnerability
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+[profile.release-with-logs]
+inherits = "release"
+debug-assertions = true

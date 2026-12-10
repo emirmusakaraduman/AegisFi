@@ -1,0 +1,53 @@
+{
+  "inputs": {
+    "card": "../../analyzer/examples/ustry-mainnet.json",
+    "riskReport": "../../risk-engine/examples/ustry-mainnet-report.json"
+  },
+  "portfolio": {
+    "positions": 50,
+    "minHealthFactor": 1.05,
+    "maxHealthFactor": 2.0,
+    "collateralTokensPerPosition": 1200
+  },
+  "liquidation": {
+    "liquidatorMarginRate": 0.01
+  },
+  "backstop": {
+    "blnd": 500010,
+    "usdc": 12500.25,
+    "blndPriceUsd": 0.1
+  },
+  "scenarios": {
+    "priceDropsPct": [5, 15, 30],
+    "staleOracle": { "hours": 6, "marketDropPct": 15 },
+    "pumpMultiples": [10, 100],
+    "liquidityCut": { "cutPct": 80, "marketDropsPct": [15, 30] },
+    "issuerFreeze": {},
+    "breakerAttack": { "marketDropPct": 8, "pushMultiple": 2, "holdHours": 6 },
+    "holdAboveBand": { "marketDropPct": 8, "pushMultiple": 2, "hours": 3 },
+    "downwardPush": { "pushDownPct": 25, "heldRecords": [1, 12] },
+    "navMove": { "dropPct": 30, "risePct": 25 },
+    "navDrift": { "days": 30, "dailyGrowthPct": 0.01, "dropPct": 3 },
+    "crash": { "dropPct": 25, "hours": 24 },
+    "interest": { "borrowAprPct": 8, "navAprPct": 4.5, "days": [30, 90, 180, 365] },
+    "auction": { "dropsPct": [15, 30], "ledgerSecs": 5 },
+    "cascade": { "dropPct": 8, "maxRounds": 36, "depthFactor": 0.003 },
+    "backstopStress": { "blndDropsPct": [50, 80] },
+    "holdInBand": { "marketDropsPct": [8, 15, 25, 40] },
+    "dipThenPin": { "dipPct": 50, "pushMultiple": 2, "hours": 3 },
+    "navConfirm": { "disagreeBps": 300, "confirmSecs": 3300, "navMaxAgeSecs": 46800, "pushDownPct": 30, "fallPct": 30 },
+    "sourceOutage": { "hours": 6, "marketDropPct": 5, "fallbackSecs": 21600 }
+  },
+  "yieldblox": {
+    "suppliedTokens": 13003,
+    "refPriceUsd": 1.05,
+    "cFactor": 0.8,
+    "capBps": 200,
+    "typicalHardBandBps": 5000,
+    "wideHardBandBps": 1000000,
+    "maxAgeSecs": 900,
+    "sourceMultiple": 100,
+    "availableUsdc": 1000196.7,
+    "reportedBorrowUsdc": 1000196.7
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "@aegisfi/testnet-scripts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Testnet setup scripts. Phase 2: deploy mock-oracle and aegis-adapter. Phase 4: mock RWA, Blend pool, backstop, authorizations, sample borrow.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "deploy:oracles": "node src/deploy-oracles.ts",
+    "multisig:admin": "node src/multisig-admin.ts",
+    "setup:pool": "node --conditions=aegisfi-source src/setup-pool.ts",
+    "status": "node --env-file-if-exists=../../.env src/status.ts",
+    "monitor": "node --env-file-if-exists=../../.env src/monitor.ts",
+    "keeper": "node --env-file-if-exists=../../.env src/keeper.ts",
+    "nav-watch": "node --env-file-if-exists=../../.env src/nav-watch.ts"
+  },
+  "dependencies": {
+    "@aegisfi/analyzer": "workspace:*",
+    "@aegisfi/risk-engine": "workspace:*",
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "exports": {
+    ".": {
+      "aegisfi-source": "./src/lib.ts",
+      "types": "./dist/lib.d.ts",
+      "import": "./dist/lib.js"
+    }
+  },
+  "files": [
+    "dist",
+    "wasm"
+  ]
+}

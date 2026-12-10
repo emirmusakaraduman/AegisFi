@@ -1,0 +1,43 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.secret
+*.key
+
+# Node / pnpm
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.pnpm-store/
+.turbo/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Rust / Soroban
+target/
+.soroban/
+.stellar/
+test_snapshots/
+*.wasm
+
+# Testnet deployment outputs (contract IDs only; regenerate with scripts/testnet)
+scripts/testnet/deployments/*.local.json
+scripts/testnet/deployments/*.local.jsonl
+scripts/testnet/deployments/*.local.json.tmp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Vendored Blend v2 wasm (blend-utils b05242d, hashes checked by setup-pool.ts)
+!scripts/testnet/wasm/blend/*.wasm
+
+# Windows reserved device name created by stray "> nul" redirects
+nul

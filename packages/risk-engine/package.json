@@ -1,0 +1,30 @@
+{
+  "name": "@aegisfi/risk-engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Blend v2 parameter recommendations and manipulation-cost estimates.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "aegisfi-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "config"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "recommend": "node --conditions=aegisfi-source src/cli.ts",
+    "scan-pool": "node --conditions=aegisfi-source src/scan-cli.ts",
+    "pool-table": "node --conditions=aegisfi-source src/table-cli.ts"
+  },
+  "dependencies": {
+    "@aegisfi/analyzer": "workspace:*"
+  }
+}

@@ -1,0 +1,3209 @@
+{
+  "schemaVersion": "1.4.0",
+  "generatedAt": "2026-12-05T00:25:38.749Z",
+  "network": "mainnet",
+  "input": "USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+  "token": {
+    "type": "classic_sac",
+    "asset": "USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+    "code": "USTRY",
+    "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+    "contractId": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+    "sac": {
+      "derivedAddress": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+      "deployed": true,
+      "matchesInput": null,
+      "admin": "CDK6R5M46U5ZRCLCOGFJ2V3KG34OXB5LAROWQIPOU6A5IYCTGA6VCXQ6",
+      "adminIsIssuer": false,
+      "adminIsContract": true
+    },
+    "wasmHash": null,
+    "decimals": 7,
+    "name": "USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+    "symbol": "USTRY",
+    "sameCodeOtherIssuers": 10,
+    "largestIssuerForCode": true
+  },
+  "issuer": {
+    "accountId": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+    "homeDomain": "etherfuse.com",
+    "flags": {
+      "authRequired": false,
+      "authRevocable": true,
+      "authClawbackEnabled": true,
+      "authImmutable": false
+    },
+    "powers": {
+      "requiresAuthorization": false,
+      "canFreeze": true,
+      "canClawback": true,
+      "flagsLocked": false
+    },
+    "masterKeyWeight": 0,
+    "signerCount": 5,
+    "thresholds": {
+      "low": 3,
+      "medium": 3,
+      "high": 3
+    },
+    "control": {
+      "keysForLow": 3,
+      "keysForMedium": 3,
+      "keysForHigh": 3
+    }
+  },
+  "supply": {
+    "circulating": 10102526.1271696,
+    "holders": {
+      "authorized": 1177,
+      "authorizedToMaintainLiabilities": 0,
+      "unauthorized": 0
+    },
+    "inLiquidityPools": 752.7766339,
+    "inContracts": 1065673.8181367,
+    "inClaimableBalances": 0.0954426,
+    "liquidityPoolCount": 45,
+    "contractCount": 78,
+    "totalOutstanding": 11168952.8173828,
+    "contractShare": 0.09541394216279064,
+    "concentration": {
+      "scannedAccounts": 1177,
+      "complete": true,
+      "topHolders": [
+        {
+          "account": "GA727XJUNMXMB4SSU3D4CIXZ5A4XK35WJAFNNSDHY3O5462WILRYCSAS",
+          "balance": 9549864.663,
+          "share": 0.855036709272965
+        },
+        {
+          "account": "GABFRFPYM2BXM4OM2ZA4YDBWY4CMPVESHQMKXSM47MWWJD4TW2KQDWWN",
+          "balance": 508936.3908166,
+          "share": 0.04556706426626826
+        },
+        {
+          "account": "GA6PLM43TPTJLPCCW5YX3VH6U43JKCFTDETPDZVHCMOHOTV23EOIFIFO",
+          "balance": 14045.3769581,
+          "share": 0.0012575374959271452
+        },
+        {
+          "account": "GBSYZQFWRQYATCRHREJ5HE55DK6DQU26QSPCBSOHM2YILGOLFYZNNQSV",
+          "balance": 11722.4860302,
+          "share": 0.0010495599920482884
+        },
+        {
+          "account": "GB5F2BYPFRSCMQPPR226EDCMZDVAVYNN5JIEDLPIN2AV3QMYKUFNXHNB",
+          "balance": 8494.139819,
+          "share": 0.0007605135376505616
+        },
+        {
+          "account": "GDQQBII7E3LJJALSQ2YMOVKV3SJ57XO4YWBDWIPRWEV3HN4P36V642VN",
+          "balance": 1391.79554,
+          "share": 0.0001246128945798642
+        },
+        {
+          "account": "GB526LHGOEWPCJ46XJO7BYYZY53OKK3HA4XZO4YFARZUQ7KX5BP6SXFZ",
+          "balance": 964.1415519,
+          "share": 0.00008632336152405069
+        },
+        {
+          "account": "GAIN2HU2ITUZPLGNWSH7JXXROL7MYIWDYXCUQDMQVJXFBEBPETSZYHNF",
+          "balance": 915.9913951,
+          "share": 0.00008201228978910152
+        },
+        {
+          "account": "GBLKUBEVO32TVGPMCOVD4YC3CYXRSAELNHFUZNBDKC2UAMMCKPACRYFJ",
+          "balance": 676.9668798,
+          "share": 0.00006061149069825084
+        },
+        {
+          "account": "GCTSFIICPYZW2R6HWA25IWDHQYSFBJJUAXVYHGUQ7K64G54ZQ6OOJUF6",
+          "balance": 559,
+          "share": 0.00005004945487190172
+        }
+      ],
+      "top1Share": 0.855036709272965,
+      "top10Share": 0.9040749940563224
+    }
+  },
+  "sep1": {
+    "homeDomain": "etherfuse.com",
+    "url": "https://etherfuse.com/.well-known/stellar.toml",
+    "error": null,
+    "status": "ok",
+    "issuerInAccounts": true,
+    "orgName": "Etherfuse",
+    "orgUrl": "https://etherfuse.com",
+    "currency": {
+      "code": "USTRY",
+      "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+      "name": "Etherfuse USTRY",
+      "status": "live",
+      "isAssetAnchored": true,
+      "anchorAssetType": "bond",
+      "anchorAsset": "US Treasury Notes",
+      "attestationOfReserve": "https://etherfuse.com/resources/proof-of-reserves#ustry",
+      "redemptionInstructions": "Go to app.etherfuse.com and offramp to a bank account or exchange for the equivelent USDC of the underlying assets",
+      "regulated": null,
+      "approvalServer": null
+    }
+  },
+  "assetClass": {
+    "value": "tokenized_treasury",
+    "source": "manual"
+  },
+  "plannedSetup": {
+    "usesAegisAdapter": null,
+    "liquidatorAuthorizationPlanned": null,
+    "customContractReviewed": null,
+    "referenceNavUsd": null
+  },
+  "markets": {
+    "window": {
+      "startMs": 1795825538749,
+      "endMs": 1796430338749,
+      "resolutionMs": 3600000
+    },
+    "pairs": [
+      {
+        "quote": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+        "quoteUsd": 1,
+        "orderBook": {
+          "bestBid": 1.0812118,
+          "bestAsk": 1.0839182,
+          "mid": 1.082565,
+          "spreadPct": 0.2499988453349322,
+          "referencePrice": 1.082565,
+          "bidLevels": 15,
+          "askLevels": 10,
+          "bidsTruncated": false,
+          "asksTruncated": false,
+          "totalBidBase": 544441.7328781635,
+          "totalBidQuote": 271855.2638495,
+          "totalAskBase": 250422.55880869998,
+          "totalAskQuote": 273775.2548896696,
+          "bidDepth": [
+            {
+              "bandPct": 1,
+              "baseAmount": 252511.55380783632,
+              "quoteAmount": 271668.6455157,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 2,
+              "baseAmount": 252564.92442526837,
+              "quoteAmount": 271725.59196449997,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 5,
+              "baseAmount": 252579.07536857025,
+              "quoteAmount": 271740.59196439997,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 10,
+              "baseAmount": 252579.07536857025,
+              "quoteAmount": 271740.59196439997,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 25,
+              "baseAmount": 252676.5400175018,
+              "quoteAmount": 271822.36384969996,
+              "lowerBound": false
+            }
+          ],
+          "askDepth": [
+            {
+              "bandPct": 1,
+              "baseAmount": 250249.0506539,
+              "quoteAmount": 272578.9317115229,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 2,
+              "baseAmount": 250249.0506539,
+              "quoteAmount": 272578.9317115229,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 5,
+              "baseAmount": 250321.39037739998,
+              "quoteAmount": 272658.931711464,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 10,
+              "baseAmount": 250321.39037739998,
+              "quoteAmount": 272658.931711464,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 100,
+              "baseAmount": 250421.39037739998,
+              "quoteAmount": 272791.546291464,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 900,
+              "baseAmount": 250421.39037739998,
+              "quoteAmount": 272791.546291464,
+              "lowerBound": false
+            }
+          ]
+        },
+        "levels": {
+          "bids": [
+            {
+              "price": 1.0812118,
+              "amount": 4633.578545017729
+            },
+            {
+              "price": 1.0798603,
+              "amount": 50280.94768591826
+            },
+            {
+              "price": 1.0747245,
+              "amount": 197596.62257099376
+            },
+            {
+              "price": 1.074231,
+              "amount": 0.4050059065508257
+            },
+            {
+              "price": 1.067,
+              "amount": 53.370617432052484
+            },
+            {
+              "price": 1.06,
+              "amount": 14.150943301886793
+            },
+            {
+              "price": 0.8389902,
+              "amount": 97.46464893153697
+            },
+            {
+              "price": 0.0236,
+              "amount": 805.0847457627119
+            },
+            {
+              "price": 0.0189,
+              "amount": 264.55026455026456
+            },
+            {
+              "price": 0.0053,
+              "amount": 566.0377169811321
+            },
+            {
+              "price": 0.0004,
+              "amount": 5000
+            },
+            {
+              "price": 0.0003899,
+              "amount": 5129.52013336753
+            },
+            {
+              "price": 0.00028,
+              "amount": 5000
+            },
+            {
+              "price": 0.00001,
+              "amount": 24999.999999999996
+            },
+            {
+              "price": 0.000001,
+              "amount": 250000
+            }
+          ],
+          "asks": [
+            {
+              "price": 1.0839182,
+              "amount": 4817.8543502
+            },
+            {
+              "price": 1.085,
+              "amount": 177.3335309
+            },
+            {
+              "price": 1.0852731,
+              "amount": 51705.4457363
+            },
+            {
+              "price": 1.0904217,
+              "amount": 192958.4170364
+            },
+            {
+              "price": 1.09117,
+              "amount": 590.0000001
+            },
+            {
+              "price": 1.105,
+              "amount": 18.0995475
+            },
+            {
+              "price": 1.1061911,
+              "amount": 54.240176
+            },
+            {
+              "price": 1.3261458,
+              "amount": 100
+            },
+            {
+              "price": 106.7372828,
+              "amount": 1.1684309
+            },
+            {
+              "price": 2147483647,
+              "amount": 4e-7
+            }
+          ]
+        },
+        "volume7d": {
+          "activeBuckets": 163,
+          "tradeCount": 9764,
+          "baseVolume": 5514.937832600002,
+          "counterVolume": 5967.899272100001,
+          "firstBucketMs": 1795827600000,
+          "lastBucketMs": 1796425200000
+        },
+        "hourly": [
+          {
+            "t": 1795827600000,
+            "avg": 1.0820931,
+            "close": 1.0820905,
+            "baseVolume": 0.051064,
+            "tradeCount": 3
+          },
+          {
+            "t": 1795831200000,
+            "avg": 1.0815482,
+            "close": 1.0815499,
+            "baseVolume": 0.091319,
+            "tradeCount": 7
+          },
+          {
+            "t": 1795834800000,
+            "avg": 1.0815518,
+            "close": 1.0815605,
+            "baseVolume": 0.6182796,
+            "tradeCount": 34
+          },
+          {
+            "t": 1795838400000,
+            "avg": 1.0815583,
+            "close": 1.0815605,
+            "baseVolume": 0.370372,
+            "tradeCount": 26
+          },
+          {
+            "t": 1795842000000,
+            "avg": 1.0815606,
+            "close": 1.0815715,
+            "baseVolume": 254.9795022,
+            "tradeCount": 188
+          },
+          {
+            "t": 1795845600000,
+            "avg": 1.0815667,
+            "close": 1.0815715,
+            "baseVolume": 0.0321369,
+            "tradeCount": 8
+          },
+          {
+            "t": 1795849200000,
+            "avg": 1.081569,
+            "close": 1.0815715,
+            "baseVolume": 0.1316015,
+            "tradeCount": 10
+          },
+          {
+            "t": 1795852800000,
+            "avg": 1.0815818,
+            "close": 1.0815825,
+            "baseVolume": 2.292445,
+            "tradeCount": 51
+          },
+          {
+            "t": 1795856400000,
+            "avg": 1.0815805,
+            "close": 1.0815825,
+            "baseVolume": 0.5431408,
+            "tradeCount": 41
+          },
+          {
+            "t": 1795860000000,
+            "avg": 1.0815826,
+            "close": 1.0815935,
+            "baseVolume": 29.7891013,
+            "tradeCount": 25
+          },
+          {
+            "t": 1795863600000,
+            "avg": 1.0815935,
+            "close": 1.0815935,
+            "baseVolume": 24.3766231,
+            "tradeCount": 14
+          },
+          {
+            "t": 1795867200000,
+            "avg": 1.081586,
+            "close": 1.0815935,
+            "baseVolume": 0.0333881,
+            "tradeCount": 8
+          },
+          {
+            "t": 1795870800000,
+            "avg": 1.0816041,
+            "close": 1.0816045,
+            "baseVolume": 3.2953904,
+            "tradeCount": 52
+          },
+          {
+            "t": 1795874400000,
+            "avg": 1.0816008,
+            "close": 1.0816045,
+            "baseVolume": 0.1773329,
+            "tradeCount": 13
+          },
+          {
+            "t": 1795878000000,
+            "avg": 1.0816147,
+            "close": 1.0816155,
+            "baseVolume": 0.5643777,
+            "tradeCount": 24
+          },
+          {
+            "t": 1795881600000,
+            "avg": 1.0816151,
+            "close": 1.0816155,
+            "baseVolume": 1.4620684,
+            "tradeCount": 16
+          },
+          {
+            "t": 1795885200000,
+            "avg": 1.0816161,
+            "close": 1.0816155,
+            "baseVolume": 14.5181208,
+            "tradeCount": 29
+          },
+          {
+            "t": 1795888800000,
+            "avg": 1.0816381,
+            "close": 1.0821675,
+            "baseVolume": 0.8099095,
+            "tradeCount": 7
+          },
+          {
+            "t": 1795892400000,
+            "avg": 1.0816071,
+            "close": 1.0816265,
+            "baseVolume": 0.0082358,
+            "tradeCount": 2
+          },
+          {
+            "t": 1795896000000,
+            "avg": 1.0816324,
+            "close": 1.0816355,
+            "baseVolume": 0.024614,
+            "tradeCount": 4
+          },
+          {
+            "t": 1795899600000,
+            "avg": 1.0816298,
+            "close": 1.0816355,
+            "baseVolume": 0.1622703,
+            "tradeCount": 20
+          },
+          {
+            "t": 1795903200000,
+            "avg": 1.081783,
+            "close": 1.0821875,
+            "baseVolume": 0.2514777,
+            "tradeCount": 23
+          },
+          {
+            "t": 1795906800000,
+            "avg": 1.0821806,
+            "close": 1.0816465,
+            "baseVolume": 0.393082,
+            "tradeCount": 8
+          },
+          {
+            "t": 1795910400000,
+            "avg": 1.0816437,
+            "close": 1.0816465,
+            "baseVolume": 0.0736444,
+            "tradeCount": 6
+          },
+          {
+            "t": 1795914000000,
+            "avg": 1.0821055,
+            "close": 1.0821985,
+            "baseVolume": 0.0369549,
+            "tradeCount": 8
+          },
+          {
+            "t": 1795917600000,
+            "avg": 1.0816986,
+            "close": 1.0816575,
+            "baseVolume": 0.417903,
+            "tradeCount": 7
+          },
+          {
+            "t": 1795921200000,
+            "avg": 1.0820569,
+            "close": 1.0816685,
+            "baseVolume": 0.0417259,
+            "tradeCount": 4
+          },
+          {
+            "t": 1795924800000,
+            "avg": 1.0817448,
+            "close": 1.0816685,
+            "baseVolume": 1.0378048,
+            "tradeCount": 28
+          },
+          {
+            "t": 1795928400000,
+            "avg": 1.0816723,
+            "close": 1.0822205,
+            "baseVolume": 1.0123609,
+            "tradeCount": 15
+          },
+          {
+            "t": 1795932000000,
+            "avg": 1.0816777,
+            "close": 1.0816795,
+            "baseVolume": 0.0767358,
+            "tradeCount": 6
+          },
+          {
+            "t": 1795935600000,
+            "avg": 1.0816779,
+            "close": 1.0816795,
+            "baseVolume": 0.1928661,
+            "tradeCount": 10
+          },
+          {
+            "t": 1795939200000,
+            "avg": 1.0816883,
+            "close": 1.0816905,
+            "baseVolume": 2.5083201,
+            "tradeCount": 90
+          },
+          {
+            "t": 1795942800000,
+            "avg": 1.0816905,
+            "close": 1.0816905,
+            "baseVolume": 85.4769381,
+            "tradeCount": 115
+          },
+          {
+            "t": 1795946400000,
+            "avg": 1.0816905,
+            "close": 1.0817015,
+            "baseVolume": 56.9973424,
+            "tradeCount": 74
+          },
+          {
+            "t": 1795950000000,
+            "avg": 1.0822185,
+            "close": 1.0822425,
+            "baseVolume": 0.2524299,
+            "tradeCount": 17
+          },
+          {
+            "t": 1795953600000,
+            "avg": 1.0822424,
+            "close": 1.0822425,
+            "baseVolume": 0.1278635,
+            "tradeCount": 10
+          },
+          {
+            "t": 1795957200000,
+            "avg": 1.0822523,
+            "close": 1.0822525,
+            "baseVolume": 162.4692369,
+            "tradeCount": 80
+          },
+          {
+            "t": 1795960800000,
+            "avg": 1.0818449,
+            "close": 1.0817115,
+            "baseVolume": 0.1403068,
+            "tradeCount": 7
+          },
+          {
+            "t": 1795964400000,
+            "avg": 1.0822527,
+            "close": 1.0822635,
+            "baseVolume": 0.3367878,
+            "tradeCount": 23
+          },
+          {
+            "t": 1795968000000,
+            "avg": 1.0817538,
+            "close": 1.0822635,
+            "baseVolume": 3.6420129,
+            "tradeCount": 7
+          },
+          {
+            "t": 1795971600000,
+            "avg": 1.0819401,
+            "close": 1.0817227,
+            "baseVolume": 0.0300671,
+            "tradeCount": 3
+          },
+          {
+            "t": 1795975200000,
+            "avg": 1.0820833,
+            "close": 1.0822745,
+            "baseVolume": 48.5694608,
+            "tradeCount": 18
+          },
+          {
+            "t": 1795978800000,
+            "avg": 1.0822759,
+            "close": 1.0822745,
+            "baseVolume": 0.0841461,
+            "tradeCount": 7
+          },
+          {
+            "t": 1795982400000,
+            "avg": 1.0819849,
+            "close": 1.0822845,
+            "baseVolume": 0.1301289,
+            "tradeCount": 13
+          },
+          {
+            "t": 1795986000000,
+            "avg": 1.0817435,
+            "close": 1.0817435,
+            "baseVolume": 71.4499458,
+            "tradeCount": 116
+          },
+          {
+            "t": 1795989600000,
+            "avg": 1.0817524,
+            "close": 1.0817545,
+            "baseVolume": 75.1645174,
+            "tradeCount": 124
+          },
+          {
+            "t": 1795993200000,
+            "avg": 1.0822484,
+            "close": 1.0822955,
+            "baseVolume": 2.0572261,
+            "tradeCount": 86
+          },
+          {
+            "t": 1795996800000,
+            "avg": 1.0822984,
+            "close": 1.0822955,
+            "baseVolume": 0.4125682,
+            "tradeCount": 29
+          },
+          {
+            "t": 1796000400000,
+            "avg": 1.0821002,
+            "close": 1.0817655,
+            "baseVolume": 0.5170231,
+            "tradeCount": 34
+          },
+          {
+            "t": 1796004000000,
+            "avg": 1.0822841,
+            "close": 1.0823065,
+            "baseVolume": 0.4353893,
+            "tradeCount": 24
+          },
+          {
+            "t": 1796007600000,
+            "avg": 1.082309,
+            "close": 1.0823175,
+            "baseVolume": 0.5074708,
+            "tradeCount": 32
+          },
+          {
+            "t": 1796011200000,
+            "avg": 1.0817748,
+            "close": 1.0817765,
+            "baseVolume": 0.0177573,
+            "tradeCount": 2
+          },
+          {
+            "t": 1796014800000,
+            "avg": 1.0818807,
+            "close": 1.0823175,
+            "baseVolume": 0.0831405,
+            "tradeCount": 10
+          },
+          {
+            "t": 1796018400000,
+            "avg": 1.0818149,
+            "close": 1.0823285,
+            "baseVolume": 0.1338021,
+            "tradeCount": 8
+          },
+          {
+            "t": 1796022000000,
+            "avg": 1.0820239,
+            "close": 1.0817879,
+            "baseVolume": 105.6474318,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796025600000,
+            "avg": 1.0820667,
+            "close": 1.0823275,
+            "baseVolume": 93.3253132,
+            "tradeCount": 12
+          },
+          {
+            "t": 1796029200000,
+            "avg": 1.0820669,
+            "close": 1.0817987,
+            "baseVolume": 193.802516,
+            "tradeCount": 8
+          },
+          {
+            "t": 1796032800000,
+            "avg": 1.0820701,
+            "close": 1.0823385,
+            "baseVolume": 222.1771445,
+            "tradeCount": 47
+          },
+          {
+            "t": 1796036400000,
+            "avg": 1.0820679,
+            "close": 1.0818095,
+            "baseVolume": 113.9817815,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796040000000,
+            "avg": 1.0822372,
+            "close": 1.0823505,
+            "baseVolume": 0.2127857,
+            "tradeCount": 11
+          },
+          {
+            "t": 1796043600000,
+            "avg": 1.0818217,
+            "close": 1.0818195,
+            "baseVolume": 2.9628775,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796047200000,
+            "avg": 1.0821019,
+            "close": 1.0823595,
+            "baseVolume": 325.4903311,
+            "tradeCount": 46
+          },
+          {
+            "t": 1796050800000,
+            "avg": 1.0818277,
+            "close": 1.0818305,
+            "baseVolume": 0.5158134,
+            "tradeCount": 25
+          },
+          {
+            "t": 1796054400000,
+            "avg": 1.081828,
+            "close": 1.0818305,
+            "baseVolume": 0.1778829,
+            "tradeCount": 17
+          },
+          {
+            "t": 1796058000000,
+            "avg": 1.0823458,
+            "close": 1.0818305,
+            "baseVolume": 0.6216526,
+            "tradeCount": 9
+          },
+          {
+            "t": 1796061600000,
+            "avg": 1.0818444,
+            "close": 1.0818415,
+            "baseVolume": 0.1453905,
+            "tradeCount": 21
+          },
+          {
+            "t": 1796065200000,
+            "avg": 1.0818411,
+            "close": 1.0818415,
+            "baseVolume": 3.9821859,
+            "tradeCount": 43
+          },
+          {
+            "t": 1796068800000,
+            "avg": 1.0821334,
+            "close": 1.0818515,
+            "baseVolume": 2.1065497,
+            "tradeCount": 34
+          },
+          {
+            "t": 1796072400000,
+            "avg": 1.0823923,
+            "close": 1.0823925,
+            "baseVolume": 0.3302625,
+            "tradeCount": 16
+          },
+          {
+            "t": 1796076000000,
+            "avg": 1.0858289,
+            "close": 1.0878331,
+            "baseVolume": 0.0361079,
+            "tradeCount": 5
+          },
+          {
+            "t": 1796079600000,
+            "avg": 1.0886032,
+            "close": 1.0886032,
+            "baseVolume": 0.0026218,
+            "tradeCount": 1
+          },
+          {
+            "t": 1796083200000,
+            "avg": 1.0820581,
+            "close": 1.0820399,
+            "baseVolume": 0.0004509,
+            "tradeCount": 10
+          },
+          {
+            "t": 1796086800000,
+            "avg": 1.081739,
+            "close": 1.081739,
+            "baseVolume": 0.0061782,
+            "tradeCount": 1
+          },
+          {
+            "t": 1796090400000,
+            "avg": 1.0896688,
+            "close": 1.0914683,
+            "baseVolume": 0.0257782,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796097600000,
+            "avg": 1.0843011,
+            "close": 1.0837974,
+            "baseVolume": 0.0092739,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796101200000,
+            "avg": 1.0824172,
+            "close": 1.0807601,
+            "baseVolume": 0.0106968,
+            "tradeCount": 99
+          },
+          {
+            "t": 1796104800000,
+            "avg": 1.0816704,
+            "close": 1.0812994,
+            "baseVolume": 0.0064344,
+            "tradeCount": 2
+          },
+          {
+            "t": 1796115600000,
+            "avg": 1.0900751,
+            "close": 1.0913913,
+            "baseVolume": 0.0325606,
+            "tradeCount": 2
+          },
+          {
+            "t": 1796122800000,
+            "avg": 1.0857289,
+            "close": 1.0857289,
+            "baseVolume": 0.0007827,
+            "tradeCount": 1
+          },
+          {
+            "t": 1796126400000,
+            "avg": 1.085732,
+            "close": 1.0857288,
+            "baseVolume": 0.0764872,
+            "tradeCount": 8
+          },
+          {
+            "t": 1796130000000,
+            "avg": 1.085484,
+            "close": 1.0857288,
+            "baseVolume": 0.2412766,
+            "tradeCount": 25
+          },
+          {
+            "t": 1796133600000,
+            "avg": 1.0849854,
+            "close": 1.0849985,
+            "baseVolume": 29.6398707,
+            "tradeCount": 15
+          },
+          {
+            "t": 1796137200000,
+            "avg": 1.0824714,
+            "close": 1.0824786,
+            "baseVolume": 1.6509743,
+            "tradeCount": 76
+          },
+          {
+            "t": 1796140800000,
+            "avg": 1.0824336,
+            "close": 1.0819404,
+            "baseVolume": 3.2283348,
+            "tradeCount": 107
+          },
+          {
+            "t": 1796144400000,
+            "avg": 1.0822575,
+            "close": 1.0824815,
+            "baseVolume": 0.4372648,
+            "tradeCount": 47
+          },
+          {
+            "t": 1796148000000,
+            "avg": 1.0819641,
+            "close": 1.0819514,
+            "baseVolume": 13.5839649,
+            "tradeCount": 104
+          },
+          {
+            "t": 1796151600000,
+            "avg": 1.0820008,
+            "close": 1.0819514,
+            "baseVolume": 1.2078749,
+            "tradeCount": 183
+          },
+          {
+            "t": 1796155200000,
+            "avg": 1.0819417,
+            "close": 1.0819514,
+            "baseVolume": 0.0120903,
+            "tradeCount": 2
+          },
+          {
+            "t": 1796158800000,
+            "avg": 1.0819597,
+            "close": 1.0819594,
+            "baseVolume": 82.5961978,
+            "tradeCount": 42
+          },
+          {
+            "t": 1796162400000,
+            "avg": 1.0819604,
+            "close": 1.0819704,
+            "baseVolume": 17.4931879,
+            "tradeCount": 123
+          },
+          {
+            "t": 1796166000000,
+            "avg": 1.0825115,
+            "close": 1.0819704,
+            "baseVolume": 602.0127825,
+            "tradeCount": 5
+          },
+          {
+            "t": 1796169600000,
+            "avg": 1.0819705,
+            "close": 1.0819704,
+            "baseVolume": 47.9857938,
+            "tradeCount": 49
+          },
+          {
+            "t": 1796173200000,
+            "avg": 1.0823994,
+            "close": 1.0819815,
+            "baseVolume": 766.391102,
+            "tradeCount": 53
+          },
+          {
+            "t": 1796176800000,
+            "avg": 1.0821843,
+            "close": 1.0825226,
+            "baseVolume": 0.2024595,
+            "tradeCount": 13
+          },
+          {
+            "t": 1796180400000,
+            "avg": 1.0819879,
+            "close": 1.0819924,
+            "baseVolume": 0.0233693,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796184000000,
+            "avg": 1.0825298,
+            "close": 1.0819924,
+            "baseVolume": 1.5263845,
+            "tradeCount": 34
+          },
+          {
+            "t": 1796187600000,
+            "avg": 1.0822115,
+            "close": 1.0825446,
+            "baseVolume": 7.305189,
+            "tradeCount": 35
+          },
+          {
+            "t": 1796191200000,
+            "avg": 1.0825447,
+            "close": 1.0825446,
+            "baseVolume": 0.1764511,
+            "tradeCount": 39
+          },
+          {
+            "t": 1796194800000,
+            "avg": 1.082573,
+            "close": 1.0825446,
+            "baseVolume": 0.006335,
+            "tradeCount": 5
+          },
+          {
+            "t": 1796198400000,
+            "avg": 1.0825427,
+            "close": 1.0820034,
+            "baseVolume": 0.6490106,
+            "tradeCount": 27
+          },
+          {
+            "t": 1796202000000,
+            "avg": 1.0822425,
+            "close": 1.0820144,
+            "baseVolume": 0.1608693,
+            "tradeCount": 9
+          },
+          {
+            "t": 1796205600000,
+            "avg": 1.0822068,
+            "close": 1.0820254,
+            "baseVolume": 1.1106629,
+            "tradeCount": 94
+          },
+          {
+            "t": 1796209200000,
+            "avg": 1.082286,
+            "close": 1.0825666,
+            "baseVolume": 0.3537442,
+            "tradeCount": 69
+          },
+          {
+            "t": 1796212800000,
+            "avg": 1.0825516,
+            "close": 1.0825666,
+            "baseVolume": 0.1642537,
+            "tradeCount": 14
+          },
+          {
+            "t": 1796216400000,
+            "avg": 1.0823571,
+            "close": 1.0825766,
+            "baseVolume": 0.0574425,
+            "tradeCount": 5
+          },
+          {
+            "t": 1796220000000,
+            "avg": 1.082328,
+            "close": 1.0825766,
+            "baseVolume": 0.9160796,
+            "tradeCount": 37
+          },
+          {
+            "t": 1796223600000,
+            "avg": 1.0820352,
+            "close": 1.0820464,
+            "baseVolume": 0.5889895,
+            "tradeCount": 28
+          },
+          {
+            "t": 1796227200000,
+            "avg": 1.0825862,
+            "close": 1.0825876,
+            "baseVolume": 4.938681,
+            "tradeCount": 8
+          },
+          {
+            "t": 1796230800000,
+            "avg": 1.0823689,
+            "close": 1.0825986,
+            "baseVolume": 0.2046221,
+            "tradeCount": 16
+          },
+          {
+            "t": 1796234400000,
+            "avg": 1.0820737,
+            "close": 1.0820574,
+            "baseVolume": 0.4345399,
+            "tradeCount": 21
+          },
+          {
+            "t": 1796238000000,
+            "avg": 1.0826055,
+            "close": 1.0825986,
+            "baseVolume": 0.0390519,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796241600000,
+            "avg": 1.0821098,
+            "close": 1.0820674,
+            "baseVolume": 0.0030922,
+            "tradeCount": 2
+          },
+          {
+            "t": 1796245200000,
+            "avg": 1.0820691,
+            "close": 1.0820674,
+            "baseVolume": 47.3045064,
+            "tradeCount": 70
+          },
+          {
+            "t": 1796248800000,
+            "avg": 1.0820939,
+            "close": 1.0820784,
+            "baseVolume": 0.0990366,
+            "tradeCount": 12
+          },
+          {
+            "t": 1796252400000,
+            "avg": 1.0820784,
+            "close": 1.0820784,
+            "baseVolume": 71.8148267,
+            "tradeCount": 95
+          },
+          {
+            "t": 1796256000000,
+            "avg": 1.0821587,
+            "close": 1.0820784,
+            "baseVolume": 0.1820356,
+            "tradeCount": 19
+          },
+          {
+            "t": 1796259600000,
+            "avg": 1.0821853,
+            "close": 1.0820894,
+            "baseVolume": 0.0233594,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796263200000,
+            "avg": 1.0820894,
+            "close": 1.0820894,
+            "baseVolume": 30.7541188,
+            "tradeCount": 10
+          },
+          {
+            "t": 1796266800000,
+            "avg": 1.0820894,
+            "close": 1.0821004,
+            "baseVolume": 46.9787946,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796270400000,
+            "avg": 1.0821004,
+            "close": 1.0821004,
+            "baseVolume": 404.9780821,
+            "tradeCount": 70
+          },
+          {
+            "t": 1796274000000,
+            "avg": 1.0821004,
+            "close": 1.0821114,
+            "baseVolume": 582.9176733,
+            "tradeCount": 270
+          },
+          {
+            "t": 1796277600000,
+            "avg": 1.0821205,
+            "close": 1.0821114,
+            "baseVolume": 21.2679957,
+            "tradeCount": 127
+          },
+          {
+            "t": 1796281200000,
+            "avg": 1.0821107,
+            "close": 1.0821114,
+            "baseVolume": 3.4078005,
+            "tradeCount": 68
+          },
+          {
+            "t": 1796284800000,
+            "avg": 1.082343,
+            "close": 1.0821224,
+            "baseVolume": 0.1473082,
+            "tradeCount": 14
+          },
+          {
+            "t": 1796288400000,
+            "avg": 1.0821281,
+            "close": 1.0821224,
+            "baseVolume": 35.7238923,
+            "tradeCount": 258
+          },
+          {
+            "t": 1796292000000,
+            "avg": 1.0830348,
+            "close": 1.0818618,
+            "baseVolume": 0.8751792,
+            "tradeCount": 46
+          },
+          {
+            "t": 1796295600000,
+            "avg": 1.0818616,
+            "close": 1.0818618,
+            "baseVolume": 12.3356584,
+            "tradeCount": 63
+          },
+          {
+            "t": 1796299200000,
+            "avg": 1.081868,
+            "close": 1.0818618,
+            "baseVolume": 551.4428357,
+            "tradeCount": 118
+          },
+          {
+            "t": 1796302800000,
+            "avg": 1.0829002,
+            "close": 1.0829552,
+            "baseVolume": 4.3082689,
+            "tradeCount": 158
+          },
+          {
+            "t": 1796306400000,
+            "avg": 1.0829489,
+            "close": 1.0829542,
+            "baseVolume": 24.8614149,
+            "tradeCount": 236
+          },
+          {
+            "t": 1796310000000,
+            "avg": 1.082885,
+            "close": 1.0829661,
+            "baseVolume": 6.7373685,
+            "tradeCount": 203
+          },
+          {
+            "t": 1796313600000,
+            "avg": 1.0826554,
+            "close": 1.0818838,
+            "baseVolume": 1.2919231,
+            "tradeCount": 78
+          },
+          {
+            "t": 1796317200000,
+            "avg": 1.0818854,
+            "close": 1.0828409,
+            "baseVolume": 4.987478,
+            "tradeCount": 151
+          },
+          {
+            "t": 1796320800000,
+            "avg": 1.0820336,
+            "close": 1.0828409,
+            "baseVolume": 26.6091374,
+            "tradeCount": 174
+          },
+          {
+            "t": 1796324400000,
+            "avg": 1.0821589,
+            "close": 1.0828409,
+            "baseVolume": 0.5833538,
+            "tradeCount": 80
+          },
+          {
+            "t": 1796328000000,
+            "avg": 1.0824633,
+            "close": 1.0828509,
+            "baseVolume": 3.7119651,
+            "tradeCount": 132
+          },
+          {
+            "t": 1796331600000,
+            "avg": 1.0825138,
+            "close": 1.0828509,
+            "baseVolume": 28.8746935,
+            "tradeCount": 202
+          },
+          {
+            "t": 1796335200000,
+            "avg": 1.082292,
+            "close": 1.0828619,
+            "baseVolume": 0.785866,
+            "tradeCount": 170
+          },
+          {
+            "t": 1796338800000,
+            "avg": 1.0820561,
+            "close": 1.0820501,
+            "baseVolume": 7.6267518,
+            "tradeCount": 234
+          },
+          {
+            "t": 1796342400000,
+            "avg": 1.0821066,
+            "close": 1.0828729,
+            "baseVolume": 1.4590626,
+            "tradeCount": 174
+          },
+          {
+            "t": 1796346000000,
+            "avg": 1.0823045,
+            "close": 1.0828729,
+            "baseVolume": 1.0650602,
+            "tradeCount": 95
+          },
+          {
+            "t": 1796349600000,
+            "avg": 1.0820657,
+            "close": 1.0828729,
+            "baseVolume": 5.6646305,
+            "tradeCount": 200
+          },
+          {
+            "t": 1796353200000,
+            "avg": 1.0821761,
+            "close": 1.0820721,
+            "baseVolume": 1.126273,
+            "tradeCount": 120
+          },
+          {
+            "t": 1796356800000,
+            "avg": 1.0820748,
+            "close": 1.0820721,
+            "baseVolume": 5.1302641,
+            "tradeCount": 159
+          },
+          {
+            "t": 1796360400000,
+            "avg": 1.0821785,
+            "close": 1.0822174,
+            "baseVolume": 2.3320554,
+            "tradeCount": 147
+          },
+          {
+            "t": 1796364000000,
+            "avg": 1.0826214,
+            "close": 1.0816801,
+            "baseVolume": 0.9935277,
+            "tradeCount": 104
+          },
+          {
+            "t": 1796367600000,
+            "avg": 1.0822236,
+            "close": 1.0827656,
+            "baseVolume": 17.8349933,
+            "tradeCount": 97
+          },
+          {
+            "t": 1796371200000,
+            "avg": 1.0823784,
+            "close": 1.0822244,
+            "baseVolume": 1.4924551,
+            "tradeCount": 106
+          },
+          {
+            "t": 1796374800000,
+            "avg": 1.0822872,
+            "close": 1.0822354,
+            "baseVolume": 1.1025468,
+            "tradeCount": 96
+          },
+          {
+            "t": 1796378400000,
+            "avg": 1.0823081,
+            "close": 1.0827766,
+            "baseVolume": 4.4319655,
+            "tradeCount": 107
+          },
+          {
+            "t": 1796382000000,
+            "avg": 1.0823805,
+            "close": 1.0827761,
+            "baseVolume": 0.1282196,
+            "tradeCount": 75
+          },
+          {
+            "t": 1796385600000,
+            "avg": 1.082775,
+            "close": 1.0827876,
+            "baseVolume": 2.1493832,
+            "tradeCount": 196
+          },
+          {
+            "t": 1796389200000,
+            "avg": 1.0827495,
+            "close": 1.0827926,
+            "baseVolume": 0.9899139,
+            "tradeCount": 141
+          },
+          {
+            "t": 1796392800000,
+            "avg": 1.0822804,
+            "close": 1.0827925,
+            "baseVolume": 3.4095162,
+            "tradeCount": 187
+          },
+          {
+            "t": 1796396400000,
+            "avg": 1.0822774,
+            "close": 1.0827926,
+            "baseVolume": 2.3938497,
+            "tradeCount": 174
+          },
+          {
+            "t": 1796400000000,
+            "avg": 1.0825106,
+            "close": 1.0828036,
+            "baseVolume": 0.5163916,
+            "tradeCount": 116
+          },
+          {
+            "t": 1796403600000,
+            "avg": 1.0825534,
+            "close": 1.0828034,
+            "baseVolume": 4.0630506,
+            "tradeCount": 139
+          },
+          {
+            "t": 1796407200000,
+            "avg": 1.0824069,
+            "close": 1.0828034,
+            "baseVolume": 0.6995711,
+            "tradeCount": 136
+          },
+          {
+            "t": 1796410800000,
+            "avg": 1.0823737,
+            "close": 1.0828146,
+            "baseVolume": 0.4333302,
+            "tradeCount": 104
+          },
+          {
+            "t": 1796414400000,
+            "avg": 1.082449,
+            "close": 1.0828216,
+            "baseVolume": 3.6447014,
+            "tradeCount": 174
+          },
+          {
+            "t": 1796418000000,
+            "avg": 1.0824323,
+            "close": 1.0822804,
+            "baseVolume": 0.5351894,
+            "tradeCount": 62
+          },
+          {
+            "t": 1796421600000,
+            "avg": 1.0823016,
+            "close": 1.0822914,
+            "baseVolume": 15.2013305,
+            "tradeCount": 157
+          },
+          {
+            "t": 1796425200000,
+            "avg": 1.0825964,
+            "close": 1.0812118,
+            "baseVolume": 17.0702613,
+            "tradeCount": 261
+          }
+        ]
+      },
+      {
+        "quote": "native",
+        "quoteUsd": 0.1042473,
+        "orderBook": {
+          "bestBid": 5.1021031,
+          "bestAsk": 26.9998812,
+          "mid": 16.05099215,
+          "spreadPct": 136.42632116046485,
+          "referencePrice": 16.05099215,
+          "bidLevels": 30,
+          "askLevels": 9,
+          "bidsTruncated": false,
+          "asksTruncated": false,
+          "totalBidBase": 162213782.02997565,
+          "totalBidQuote": 810.3811543999998,
+          "totalAskBase": 13.8504888,
+          "totalAskQuote": 3276.8957973080287,
+          "bidDepth": [
+            {
+              "bandPct": 1,
+              "baseAmount": 0,
+              "quoteAmount": 0,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 2,
+              "baseAmount": 0,
+              "quoteAmount": 0,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 5,
+              "baseAmount": 0,
+              "quoteAmount": 0,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 10,
+              "baseAmount": 0,
+              "quoteAmount": 0,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 25,
+              "baseAmount": 0,
+              "quoteAmount": 0,
+              "lowerBound": false
+            }
+          ],
+          "askDepth": [
+            {
+              "bandPct": 1,
+              "baseAmount": 0,
+              "quoteAmount": 0,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 2,
+              "baseAmount": 0,
+              "quoteAmount": 0,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 5,
+              "baseAmount": 0,
+              "quoteAmount": 0,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 10,
+              "baseAmount": 0,
+              "quoteAmount": 0,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 100,
+              "baseAmount": 6.8059955,
+              "quoteAmount": 186.16173819742573,
+              "lowerBound": false
+            },
+            {
+              "bandPct": 900,
+              "baseAmount": 10.5523117,
+              "quoteAmount": 421.3541273080283,
+              "lowerBound": false
+            }
+          ]
+        },
+        "levels": {
+          "bids": [
+            {
+              "price": 5.1021031,
+              "amount": 8.921703385413752
+            },
+            {
+              "price": 5.1020929,
+              "amount": 2.939969987610379
+            },
+            {
+              "price": 5.1020668,
+              "amount": 0.3919980036325671
+            },
+            {
+              "price": 5.1020614,
+              "amount": 0.9799961051037135
+            },
+            {
+              "price": 5.0701311,
+              "amount": 67.05940990362161
+            },
+            {
+              "price": 5.067968,
+              "amount": 0.38731631691439256
+            },
+            {
+              "price": 4.22974,
+              "amount": 2.3642115118186937
+            },
+            {
+              "price": 3.7037407,
+              "amount": 6.14506447495096
+            },
+            {
+              "price": 3.7037037,
+              "amount": 13.5000000135
+            },
+            {
+              "price": 3.000003,
+              "amount": 16.666650000016666
+            },
+            {
+              "price": 3,
+              "amount": 1.6666667000000002
+            },
+            {
+              "price": 2.99001,
+              "amount": 0.3344184133163434
+            },
+            {
+              "price": 2.193,
+              "amount": 10.37835180118559
+            },
+            {
+              "price": 2.1929825,
+              "amount": 24.167999516640013
+            },
+            {
+              "price": 1,
+              "amount": 0.280803
+            },
+            {
+              "price": 0.5100051,
+              "amount": 89.25293315694294
+            },
+            {
+              "price": 0.51,
+              "amount": 5.88235294117647
+            },
+            {
+              "price": 0.5,
+              "amount": 200
+            },
+            {
+              "price": 0.25,
+              "amount": 50
+            },
+            {
+              "price": 0.1,
+              "amount": 10
+            },
+            {
+              "price": 0.00101,
+              "amount": 990.09900990099
+            },
+            {
+              "price": 0.001,
+              "amount": 1000
+            },
+            {
+              "price": 0.0001011,
+              "amount": 9891.196834817012
+            },
+            {
+              "price": 0.000021,
+              "amount": 51389.41428571429
+            },
+            {
+              "price": 0.00002,
+              "amount": 49999.99999999999
+            },
+            {
+              "price": 0.00001,
+              "amount": 99999.99999999999
+            },
+            {
+              "price": 0.000001,
+              "amount": 2000000
+            },
+            {
+              "price": 1e-7,
+              "amount": 50000000
+            },
+            {
+              "price": 1e-7,
+              "amount": 20000000
+            },
+            {
+              "price": 1e-7,
+              "amount": 90000000
+            }
+          ],
+          "asks": [
+            {
+              "price": 26.9998812,
+              "amount": 1.1809981
+            },
+            {
+              "price": 27,
+              "amount": 2.6249974
+            },
+            {
+              "price": 27.8,
+              "amount": 3
+            },
+            {
+              "price": 34.9999993,
+              "amount": 0.7485144
+            },
+            {
+              "price": 63.6537237,
+              "amount": 2.4978018
+            },
+            {
+              "price": 100,
+              "amount": 0.5
+            },
+            {
+              "price": 799,
+              "amount": 0.00001
+            },
+            {
+              "price": 800,
+              "amount": 2.2131671
+            },
+            {
+              "price": 1000,
+              "amount": 1.085
+            }
+          ]
+        },
+        "volume7d": {
+          "activeBuckets": 153,
+          "tradeCount": 3310,
+          "baseVolume": 35.9915677,
+          "counterVolume": 335.5353030999998,
+          "firstBucketMs": 1795831200000,
+          "lastBucketMs": 1796425200000
+        },
+        "hourly": [
+          {
+            "t": 1795831200000,
+            "avg": 8.9333457,
+            "close": 8.5639535,
+            "baseVolume": 0.0491266,
+            "tradeCount": 4
+          },
+          {
+            "t": 1795834800000,
+            "avg": 8.5795563,
+            "close": 8.5885859,
+            "baseVolume": 0.0618637,
+            "tradeCount": 4
+          },
+          {
+            "t": 1795838400000,
+            "avg": 8.6030893,
+            "close": 8.6106866,
+            "baseVolume": 0.0574633,
+            "tradeCount": 3
+          },
+          {
+            "t": 1795842000000,
+            "avg": 8.6664473,
+            "close": 8.6648649,
+            "baseVolume": 0.261058,
+            "tradeCount": 13
+          },
+          {
+            "t": 1795845600000,
+            "avg": 8.665897,
+            "close": 8.6648649,
+            "baseVolume": 0.0004331,
+            "tradeCount": 4
+          },
+          {
+            "t": 1795849200000,
+            "avg": 8.7228415,
+            "close": 8.672973,
+            "baseVolume": 0.0221137,
+            "tradeCount": 3
+          },
+          {
+            "t": 1795852800000,
+            "avg": 8.7372207,
+            "close": 8.7435845,
+            "baseVolume": 0.0484239,
+            "tradeCount": 3
+          },
+          {
+            "t": 1795856400000,
+            "avg": 8.7533181,
+            "close": 8.7584843,
+            "baseVolume": 0.0417477,
+            "tradeCount": 3
+          },
+          {
+            "t": 1795860000000,
+            "avg": 8.766129,
+            "close": 8.766129,
+            "baseVolume": 0.0147979,
+            "tradeCount": 1
+          },
+          {
+            "t": 1795863600000,
+            "avg": 8.7164089,
+            "close": 8.7164089,
+            "baseVolume": 0.0004979,
+            "tradeCount": 1
+          },
+          {
+            "t": 1795870800000,
+            "avg": 8.7856816,
+            "close": 8.7972565,
+            "baseVolume": 0.0822953,
+            "tradeCount": 4
+          },
+          {
+            "t": 1795874400000,
+            "avg": 8.7493679,
+            "close": 8.7492525,
+            "baseVolume": 0.001661,
+            "tradeCount": 2
+          },
+          {
+            "t": 1795878000000,
+            "avg": 8.7396772,
+            "close": 8.7722285,
+            "baseVolume": 0.0996167,
+            "tradeCount": 4
+          },
+          {
+            "t": 1795881600000,
+            "avg": 8.78872,
+            "close": 8.7987687,
+            "baseVolume": 0.063209,
+            "tradeCount": 2
+          },
+          {
+            "t": 1795885200000,
+            "avg": 8.8084291,
+            "close": 8.8118125,
+            "baseVolume": 0.0330781,
+            "tradeCount": 2
+          },
+          {
+            "t": 1795903200000,
+            "avg": 8.7541045,
+            "close": 8.7501835,
+            "baseVolume": 0.0407295,
+            "tradeCount": 3
+          },
+          {
+            "t": 1795906800000,
+            "avg": 8.745555,
+            "close": 8.745555,
+            "baseVolume": 0.0011586,
+            "tradeCount": 1
+          },
+          {
+            "t": 1795910400000,
+            "avg": 8.804772,
+            "close": 8.8087696,
+            "baseVolume": 0.0326951,
+            "tradeCount": 2
+          },
+          {
+            "t": 1795914000000,
+            "avg": 8.7585139,
+            "close": 8.7585139,
+            "baseVolume": 0.0005491,
+            "tradeCount": 1
+          },
+          {
+            "t": 1795917600000,
+            "avg": 8.7583622,
+            "close": 8.7583622,
+            "baseVolume": 0.0003468,
+            "tradeCount": 1
+          },
+          {
+            "t": 1795921200000,
+            "avg": 8.8100254,
+            "close": 8.7623355,
+            "baseVolume": 0.0120753,
+            "tradeCount": 5
+          },
+          {
+            "t": 1795924800000,
+            "avg": 8.8271483,
+            "close": 8.8381141,
+            "baseVolume": 0.0619832,
+            "tradeCount": 7
+          },
+          {
+            "t": 1795928400000,
+            "avg": 8.8132669,
+            "close": 8.787176,
+            "baseVolume": 0.0015648,
+            "tradeCount": 5
+          },
+          {
+            "t": 1795939200000,
+            "avg": 8.8776473,
+            "close": 8.9125683,
+            "baseVolume": 0.1807921,
+            "tradeCount": 7
+          },
+          {
+            "t": 1795942800000,
+            "avg": 8.9410365,
+            "close": 8.9642559,
+            "baseVolume": 0.1237105,
+            "tradeCount": 5
+          },
+          {
+            "t": 1795946400000,
+            "avg": 8.9850209,
+            "close": 8.9990577,
+            "baseVolume": 0.0883834,
+            "tradeCount": 4
+          },
+          {
+            "t": 1795950000000,
+            "avg": 8.927566,
+            "close": 8.9112236,
+            "baseVolume": 0.1060137,
+            "tradeCount": 6
+          },
+          {
+            "t": 1795953600000,
+            "avg": 8.8978402,
+            "close": 8.896,
+            "baseVolume": 0.036578,
+            "tradeCount": 3
+          },
+          {
+            "t": 1795957200000,
+            "avg": 8.8231007,
+            "close": 8.8132355,
+            "baseVolume": 0.383707,
+            "tradeCount": 9
+          },
+          {
+            "t": 1795960800000,
+            "avg": 8.8138859,
+            "close": 8.8138859,
+            "baseVolume": 0.0006539,
+            "tradeCount": 1
+          },
+          {
+            "t": 1795964400000,
+            "avg": 8.752852,
+            "close": 8.7482805,
+            "baseVolume": 0.0410155,
+            "tradeCount": 2
+          },
+          {
+            "t": 1795971600000,
+            "avg": 8.8008973,
+            "close": 8.8008973,
+            "baseVolume": 0.0179209,
+            "tradeCount": 1
+          },
+          {
+            "t": 1795975200000,
+            "avg": 8.733655,
+            "close": 8.7211087,
+            "baseVolume": 0.0898151,
+            "tradeCount": 3
+          },
+          {
+            "t": 1795978800000,
+            "avg": 8.749444,
+            "close": 8.7149009,
+            "baseVolume": 0.0005396,
+            "tradeCount": 3
+          },
+          {
+            "t": 1795982400000,
+            "avg": 8.7837153,
+            "close": 8.7984716,
+            "baseVolume": 0.0766351,
+            "tradeCount": 6
+          },
+          {
+            "t": 1795986000000,
+            "avg": 8.8729122,
+            "close": 8.9374536,
+            "baseVolume": 0.3726897,
+            "tradeCount": 209
+          },
+          {
+            "t": 1795989600000,
+            "avg": 8.9705103,
+            "close": 8.9961275,
+            "baseVolume": 0.1523142,
+            "tradeCount": 10
+          },
+          {
+            "t": 1795993200000,
+            "avg": 8.9051993,
+            "close": 8.865063,
+            "baseVolume": 0.2088064,
+            "tradeCount": 11
+          },
+          {
+            "t": 1795996800000,
+            "avg": 8.8549479,
+            "close": 8.8511365,
+            "baseVolume": 0.0334466,
+            "tradeCount": 2
+          },
+          {
+            "t": 1796000400000,
+            "avg": 8.8738508,
+            "close": 8.9165747,
+            "baseVolume": 0.1649832,
+            "tradeCount": 10
+          },
+          {
+            "t": 1796004000000,
+            "avg": 8.8507404,
+            "close": 8.8388485,
+            "baseVolume": 0.0694421,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796007600000,
+            "avg": 8.823255,
+            "close": 8.8158673,
+            "baseVolume": 0.0641857,
+            "tradeCount": 3
+          },
+          {
+            "t": 1796011200000,
+            "avg": 8.865634,
+            "close": 8.865634,
+            "baseVolume": 0.0118274,
+            "tradeCount": 1
+          },
+          {
+            "t": 1796014800000,
+            "avg": 8.8675408,
+            "close": 8.8355978,
+            "baseVolume": 0.0986047,
+            "tradeCount": 297
+          },
+          {
+            "t": 1796018400000,
+            "avg": 8.8847764,
+            "close": 8.8436658,
+            "baseVolume": 0.0375279,
+            "tradeCount": 100
+          },
+          {
+            "t": 1796022000000,
+            "avg": 8.8982286,
+            "close": 8.8982286,
+            "baseVolume": 0.0002879,
+            "tradeCount": 1
+          },
+          {
+            "t": 1796025600000,
+            "avg": 8.836873,
+            "close": 8.8291044,
+            "baseVolume": 0.0386331,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796029200000,
+            "avg": 8.8263925,
+            "close": 8.8263925,
+            "baseVolume": 0.0123929,
+            "tradeCount": 1
+          },
+          {
+            "t": 1796032800000,
+            "avg": 8.7936927,
+            "close": 8.766994,
+            "baseVolume": 0.1474548,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796040000000,
+            "avg": 8.8096315,
+            "close": 8.7788476,
+            "baseVolume": 0.1562638,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796043600000,
+            "avg": 8.8398643,
+            "close": 8.8552934,
+            "baseVolume": 0.0941164,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796047200000,
+            "avg": 8.8595051,
+            "close": 8.8137471,
+            "baseVolume": 0.2320105,
+            "tradeCount": 10
+          },
+          {
+            "t": 1796050800000,
+            "avg": 8.8914667,
+            "close": 8.9109644,
+            "baseVolume": 0.1370603,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796054400000,
+            "avg": 8.9250011,
+            "close": 8.9294415,
+            "baseVolume": 0.0298591,
+            "tradeCount": 3
+          },
+          {
+            "t": 1796058000000,
+            "avg": 8.861956,
+            "close": 8.8504429,
+            "baseVolume": 0.0802469,
+            "tradeCount": 3
+          },
+          {
+            "t": 1796061600000,
+            "avg": 8.9132805,
+            "close": 8.9283143,
+            "baseVolume": 0.0700085,
+            "tradeCount": 5
+          },
+          {
+            "t": 1796068800000,
+            "avg": 8.868057,
+            "close": 8.8620215,
+            "baseVolume": 0.030592,
+            "tradeCount": 3
+          },
+          {
+            "t": 1796072400000,
+            "avg": 8.8500057,
+            "close": 8.8408281,
+            "baseVolume": 0.0568295,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796076000000,
+            "avg": 8.8153625,
+            "close": 8.8021362,
+            "baseVolume": 0.1118489,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796079600000,
+            "avg": 8.7602137,
+            "close": 8.7392387,
+            "baseVolume": 0.1585829,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796083200000,
+            "avg": 8.7807772,
+            "close": 8.7807772,
+            "baseVolume": 0.0003371,
+            "tradeCount": 1
+          },
+          {
+            "t": 1796086800000,
+            "avg": 8.7831996,
+            "close": 8.7843061,
+            "baseVolume": 0.0115069,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796090400000,
+            "avg": 8.6780654,
+            "close": 8.6786082,
+            "baseVolume": 0.2775669,
+            "tradeCount": 13
+          },
+          {
+            "t": 1796094000000,
+            "avg": 8.6044494,
+            "close": 8.5971155,
+            "baseVolume": 0.1042026,
+            "tradeCount": 3
+          },
+          {
+            "t": 1796097600000,
+            "avg": 8.6360143,
+            "close": 8.6360143,
+            "baseVolume": 0.0018737,
+            "tradeCount": 1
+          },
+          {
+            "t": 1796101200000,
+            "avg": 8.6429741,
+            "close": 8.6485075,
+            "baseVolume": 0.0332158,
+            "tradeCount": 5
+          },
+          {
+            "t": 1796104800000,
+            "avg": 8.6691189,
+            "close": 8.68596,
+            "baseVolume": 0.097856,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796108400000,
+            "avg": 8.6956281,
+            "close": 8.7004311,
+            "baseVolume": 0.0345137,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796112000000,
+            "avg": 8.7152294,
+            "close": 8.7250745,
+            "baseVolume": 0.063036,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796115600000,
+            "avg": 8.7306743,
+            "close": 8.7306743,
+            "baseVolume": 0.0135687,
+            "tradeCount": 1
+          },
+          {
+            "t": 1796119200000,
+            "avg": 8.6688637,
+            "close": 8.6589192,
+            "baseVolume": 0.0611721,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796122800000,
+            "avg": 8.6499822,
+            "close": 8.6943912,
+            "baseVolume": 0.0388306,
+            "tradeCount": 3
+          },
+          {
+            "t": 1796126400000,
+            "avg": 8.6238852,
+            "close": 8.6062495,
+            "baseVolume": 0.0902751,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796130000000,
+            "avg": 8.621417,
+            "close": 8.6506545,
+            "baseVolume": 0.0489779,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796133600000,
+            "avg": 8.6502883,
+            "close": 8.6134389,
+            "baseVolume": 0.1587579,
+            "tradeCount": 14
+          },
+          {
+            "t": 1796137200000,
+            "avg": 8.5797116,
+            "close": 8.6016725,
+            "baseVolume": 0.151274,
+            "tradeCount": 9
+          },
+          {
+            "t": 1796140800000,
+            "avg": 8.6211141,
+            "close": 8.5623384,
+            "baseVolume": 4.6371097,
+            "tradeCount": 133
+          },
+          {
+            "t": 1796144400000,
+            "avg": 8.5539226,
+            "close": 8.5973558,
+            "baseVolume": 0.0421317,
+            "tradeCount": 5
+          },
+          {
+            "t": 1796148000000,
+            "avg": 8.5459513,
+            "close": 8.5645667,
+            "baseVolume": 0.3004039,
+            "tradeCount": 42
+          },
+          {
+            "t": 1796151600000,
+            "avg": 8.549357,
+            "close": 8.536128,
+            "baseVolume": 0.5864043,
+            "tradeCount": 144
+          },
+          {
+            "t": 1796155200000,
+            "avg": 8.5903466,
+            "close": 8.5903466,
+            "baseVolume": 0.011944,
+            "tradeCount": 1
+          },
+          {
+            "t": 1796158800000,
+            "avg": 8.6191693,
+            "close": 8.6435042,
+            "baseVolume": 0.1338096,
+            "tradeCount": 8
+          },
+          {
+            "t": 1796162400000,
+            "avg": 8.7113939,
+            "close": 8.7246175,
+            "baseVolume": 0.3288932,
+            "tradeCount": 13
+          },
+          {
+            "t": 1796166000000,
+            "avg": 8.7237748,
+            "close": 8.7239902,
+            "baseVolume": 0.0012059,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796169600000,
+            "avg": 8.7877097,
+            "close": 8.7458564,
+            "baseVolume": 0.0541141,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796173200000,
+            "avg": 8.8132882,
+            "close": 8.8232328,
+            "baseVolume": 0.0702896,
+            "tradeCount": 3
+          },
+          {
+            "t": 1796176800000,
+            "avg": 8.7617869,
+            "close": 8.7493334,
+            "baseVolume": 0.0640964,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796180400000,
+            "avg": 8.8054228,
+            "close": 8.8108108,
+            "baseVolume": 0.0191045,
+            "tradeCount": 2
+          },
+          {
+            "t": 1796184000000,
+            "avg": 8.7424696,
+            "close": 8.7284408,
+            "baseVolume": 0.0698869,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796187600000,
+            "avg": 8.8010755,
+            "close": 8.7689456,
+            "baseVolume": 0.5910006,
+            "tradeCount": 32
+          },
+          {
+            "t": 1796191200000,
+            "avg": 8.7596833,
+            "close": 8.7509736,
+            "baseVolume": 0.0437506,
+            "tradeCount": 10
+          },
+          {
+            "t": 1796198400000,
+            "avg": 8.7366964,
+            "close": 8.7230407,
+            "baseVolume": 0.0698004,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796202000000,
+            "avg": 8.7938989,
+            "close": 8.8063612,
+            "baseVolume": 0.0918986,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796205600000,
+            "avg": 8.8142926,
+            "close": 8.8394074,
+            "baseVolume": 0.2598287,
+            "tradeCount": 44
+          },
+          {
+            "t": 1796209200000,
+            "avg": 8.7928197,
+            "close": 8.7661017,
+            "baseVolume": 0.157,
+            "tradeCount": 45
+          },
+          {
+            "t": 1796212800000,
+            "avg": 8.7650514,
+            "close": 8.8106289,
+            "baseVolume": 0.0233583,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796220000000,
+            "avg": 8.8012104,
+            "close": 8.7674066,
+            "baseVolume": 0.1453547,
+            "tradeCount": 8
+          },
+          {
+            "t": 1796223600000,
+            "avg": 8.8362438,
+            "close": 8.8572643,
+            "baseVolume": 0.1134968,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796227200000,
+            "avg": 8.7906257,
+            "close": 8.780382,
+            "baseVolume": 0.0779408,
+            "tradeCount": 3
+          },
+          {
+            "t": 1796230800000,
+            "avg": 8.8305032,
+            "close": 8.834065,
+            "baseVolume": 0.0138746,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796234400000,
+            "avg": 8.8472134,
+            "close": 8.8580768,
+            "baseVolume": 0.0675236,
+            "tradeCount": 5
+          },
+          {
+            "t": 1796238000000,
+            "avg": 8.8055234,
+            "close": 8.8051377,
+            "baseVolume": 0.0122822,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796241600000,
+            "avg": 8.8519143,
+            "close": 8.8038943,
+            "baseVolume": 0.0025492,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796245200000,
+            "avg": 8.882348,
+            "close": 8.9024667,
+            "baseVolume": 0.1227586,
+            "tradeCount": 7
+          },
+          {
+            "t": 1796248800000,
+            "avg": 8.8535185,
+            "close": 8.8525383,
+            "baseVolume": 0.0042135,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796252400000,
+            "avg": 8.9291673,
+            "close": 8.9497765,
+            "baseVolume": 0.1107582,
+            "tradeCount": 6
+          },
+          {
+            "t": 1796256000000,
+            "avg": 8.9596525,
+            "close": 8.9654507,
+            "baseVolume": 0.0348844,
+            "tradeCount": 3
+          },
+          {
+            "t": 1796259600000,
+            "avg": 8.9127424,
+            "close": 8.9123747,
+            "baseVolume": 0.0022382,
+            "tradeCount": 2
+          },
+          {
+            "t": 1796263200000,
+            "avg": 8.9719318,
+            "close": 8.9780234,
+            "baseVolume": 0.0384634,
+            "tradeCount": 3
+          },
+          {
+            "t": 1796270400000,
+            "avg": 8.9898136,
+            "close": 9,
+            "baseVolume": 0.0570563,
+            "tradeCount": 5
+          },
+          {
+            "t": 1796274000000,
+            "avg": 9.1305335,
+            "close": 9.2011735,
+            "baseVolume": 0.6203373,
+            "tradeCount": 43
+          },
+          {
+            "t": 1796277600000,
+            "avg": 9.262971,
+            "close": 9.2602093,
+            "baseVolume": 0.3597431,
+            "tradeCount": 30
+          },
+          {
+            "t": 1796281200000,
+            "avg": 9.3010637,
+            "close": 9.2802902,
+            "baseVolume": 0.1620717,
+            "tradeCount": 11
+          },
+          {
+            "t": 1796284800000,
+            "avg": 9.2668323,
+            "close": 9.2574799,
+            "baseVolume": 0.0608397,
+            "tradeCount": 4
+          },
+          {
+            "t": 1796288400000,
+            "avg": 9.5182515,
+            "close": 9.5971397,
+            "baseVolume": 3.476957,
+            "tradeCount": 46
+          },
+          {
+            "t": 1796292000000,
+            "avg": 9.5404448,
+            "close": 9.5556617,
+            "baseVolume": 0.2901351,
+            "tradeCount": 24
+          },
+          {
+            "t": 1796295600000,
+            "avg": 9.6002976,
+            "close": 9.6303918,
+            "baseVolume": 0.1827307,
+            "tradeCount": 9
+          },
+          {
+            "t": 1796299200000,
+            "avg": 9.6571198,
+            "close": 9.6405226,
+            "baseVolume": 0.5459822,
+            "tradeCount": 31
+          },
+          {
+            "t": 1796302800000,
+            "avg": 9.5013795,
+            "close": 9.472879,
+            "baseVolume": 0.4345716,
+            "tradeCount": 36
+          },
+          {
+            "t": 1796306400000,
+            "avg": 9.2835283,
+            "close": 9.2170187,
+            "baseVolume": 0.7138825,
+            "tradeCount": 41
+          },
+          {
+            "t": 1796310000000,
+            "avg": 9.2146972,
+            "close": 9.112365,
+            "baseVolume": 0.5242756,
+            "tradeCount": 28
+          },
+          {
+            "t": 1796313600000,
+            "avg": 9.1679055,
+            "close": 9.2226984,
+            "baseVolume": 0.2769552,
+            "tradeCount": 95
+          },
+          {
+            "t": 1796317200000,
+            "avg": 9.2837475,
+            "close": 9.3436693,
+            "baseVolume": 0.2245387,
+            "tradeCount": 44
+          },
+          {
+            "t": 1796320800000,
+            "avg": 9.3916319,
+            "close": 9.3566347,
+            "baseVolume": 0.3958013,
+            "tradeCount": 24
+          },
+          {
+            "t": 1796324400000,
+            "avg": 9.3948365,
+            "close": 9.424744,
+            "baseVolume": 0.1401851,
+            "tradeCount": 29
+          },
+          {
+            "t": 1796328000000,
+            "avg": 9.3179497,
+            "close": 9.273146,
+            "baseVolume": 0.5097825,
+            "tradeCount": 36
+          },
+          {
+            "t": 1796331600000,
+            "avg": 9.1823077,
+            "close": 9.1713615,
+            "baseVolume": 0.6384162,
+            "tradeCount": 61
+          },
+          {
+            "t": 1796335200000,
+            "avg": 9.1369266,
+            "close": 9.1747472,
+            "baseVolume": 0.1162462,
+            "tradeCount": 23
+          },
+          {
+            "t": 1796338800000,
+            "avg": 9.2245405,
+            "close": 9.2682927,
+            "baseVolume": 0.2536901,
+            "tradeCount": 131
+          },
+          {
+            "t": 1796342400000,
+            "avg": 9.2386275,
+            "close": 9.2648084,
+            "baseVolume": 0.0889449,
+            "tradeCount": 111
+          },
+          {
+            "t": 1796346000000,
+            "avg": 9.2412898,
+            "close": 9.2854372,
+            "baseVolume": 0.2850837,
+            "tradeCount": 56
+          },
+          {
+            "t": 1796349600000,
+            "avg": 9.3599946,
+            "close": 9.4065989,
+            "baseVolume": 0.2339249,
+            "tradeCount": 24
+          },
+          {
+            "t": 1796353200000,
+            "avg": 9.3547423,
+            "close": 9.4095238,
+            "baseVolume": 0.2272334,
+            "tradeCount": 114
+          },
+          {
+            "t": 1796356800000,
+            "avg": 9.4435273,
+            "close": 9.477191,
+            "baseVolume": 0.1608122,
+            "tradeCount": 22
+          },
+          {
+            "t": 1796360400000,
+            "avg": 9.5269389,
+            "close": 9.5244057,
+            "baseVolume": 0.3040958,
+            "tradeCount": 24
+          },
+          {
+            "t": 1796364000000,
+            "avg": 9.5173671,
+            "close": 9.5322422,
+            "baseVolume": 0.2588626,
+            "tradeCount": 23
+          },
+          {
+            "t": 1796367600000,
+            "avg": 9.5982558,
+            "close": 9.5893802,
+            "baseVolume": 0.4629959,
+            "tradeCount": 30
+          },
+          {
+            "t": 1796371200000,
+            "avg": 9.6255494,
+            "close": 9.6531031,
+            "baseVolume": 0.3176854,
+            "tradeCount": 52
+          },
+          {
+            "t": 1796374800000,
+            "avg": 9.6754477,
+            "close": 9.6505537,
+            "baseVolume": 0.1262795,
+            "tradeCount": 13
+          },
+          {
+            "t": 1796378400000,
+            "avg": 9.640236,
+            "close": 9.6702335,
+            "baseVolume": 0.2178606,
+            "tradeCount": 38
+          },
+          {
+            "t": 1796382000000,
+            "avg": 9.6787893,
+            "close": 9.6834951,
+            "baseVolume": 0.2920217,
+            "tradeCount": 43
+          },
+          {
+            "t": 1796385600000,
+            "avg": 9.5762242,
+            "close": 9.5794033,
+            "baseVolume": 0.3326117,
+            "tradeCount": 29
+          },
+          {
+            "t": 1796389200000,
+            "avg": 9.5214928,
+            "close": 9.5732057,
+            "baseVolume": 0.5278098,
+            "tradeCount": 47
+          },
+          {
+            "t": 1796392800000,
+            "avg": 9.6282328,
+            "close": 9.6392456,
+            "baseVolume": 0.4058739,
+            "tradeCount": 36
+          },
+          {
+            "t": 1796396400000,
+            "avg": 9.7160381,
+            "close": 9.7550823,
+            "baseVolume": 0.27694,
+            "tradeCount": 39
+          },
+          {
+            "t": 1796400000000,
+            "avg": 9.718598,
+            "close": 9.6889093,
+            "baseVolume": 0.3076247,
+            "tradeCount": 33
+          },
+          {
+            "t": 1796403600000,
+            "avg": 9.7704226,
+            "close": 9.8292444,
+            "baseVolume": 0.2604668,
+            "tradeCount": 38
+          },
+          {
+            "t": 1796407200000,
+            "avg": 9.7873169,
+            "close": 9.8142421,
+            "baseVolume": 0.2167328,
+            "tradeCount": 25
+          },
+          {
+            "t": 1796410800000,
+            "avg": 9.7869659,
+            "close": 9.8286048,
+            "baseVolume": 0.141183,
+            "tradeCount": 48
+          },
+          {
+            "t": 1796414400000,
+            "avg": 9.8378295,
+            "close": 9.7453913,
+            "baseVolume": 0.586209,
+            "tradeCount": 46
+          },
+          {
+            "t": 1796418000000,
+            "avg": 9.8233242,
+            "close": 9.8560517,
+            "baseVolume": 0.1504937,
+            "tradeCount": 26
+          },
+          {
+            "t": 1796421600000,
+            "avg": 10.2846867,
+            "close": 10.5536886,
+            "baseVolume": 3.7974484,
+            "tradeCount": 69
+          },
+          {
+            "t": 1796425200000,
+            "avg": 10.6648866,
+            "close": 10.4471706,
+            "baseVolume": 1.8345725,
+            "tradeCount": 53
+          }
+        ]
+      }
+    ],
+    "amm": {
+      "totalPools": 48,
+      "shownPools": 10,
+      "pools": [
+        {
+          "id": "aquarius:CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA",
+          "protocol": "aquarius",
+          "feeBp": 30,
+          "counter": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+          "tokenReserve": 1017752.3214325,
+          "counterReserve": 1096749.933303,
+          "spotPrice": 1.0776196823204587,
+          "totalShares": null,
+          "trustlines": null,
+          "counterUsd": 1,
+          "tvlUsd": 2193499.866606
+        },
+        {
+          "id": "soroswap:CDIXSYDR7S5OLT56JM7G5Y5LHH6NEFINZOE2YG2TJEXHHYWKLV3FDCCU",
+          "protocol": "soroswap",
+          "feeBp": 30,
+          "counter": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+          "tokenReserve": 43031.0958739,
+          "counterReserve": 46445.4698898,
+          "spotPrice": 1.079346666557264,
+          "totalShares": null,
+          "trustlines": null,
+          "counterUsd": 1,
+          "tvlUsd": 92890.9397796
+        },
+        {
+          "id": "54111f0a14be039184cb23f5d01c1409d3ca5b1044604a2f24647c5be193c261",
+          "protocol": "classic",
+          "feeBp": 30,
+          "counter": "native",
+          "tokenReserve": 39.5972195,
+          "counterReserve": 412.9107777,
+          "spotPrice": 10.427772023235116,
+          "totalShares": 109.7225721,
+          "trustlines": 4,
+          "counterUsd": 0.1042473,
+          "tvlUsd": 86.08966743225042
+        },
+        {
+          "id": "27480d0483c8320ba4a707797526ffd67118e841491e0cbeb66db697bb66cccb",
+          "protocol": "classic",
+          "feeBp": 30,
+          "counter": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+          "tokenReserve": 15.3103352,
+          "counterReserve": 16.5553142,
+          "spotPrice": 1.0813162470799464,
+          "totalShares": 15.7631853,
+          "trustlines": 1,
+          "counterUsd": 1,
+          "tvlUsd": 33.1106284
+        },
+        {
+          "id": "aquarius:CACX5646BHTJ3CMNDPDTQURAP5REOCUIICJWWQ26DVO3YYYG2UCKKWVY",
+          "protocol": "aquarius",
+          "feeBp": 10,
+          "counter": "native",
+          "tokenReserve": 2.3981671,
+          "counterReserve": 25.1137027,
+          "spotPrice": 10.47204037616895,
+          "totalShares": null,
+          "trustlines": null,
+          "counterUsd": 0.1042473,
+          "tvlUsd": 5.236071398955421
+        },
+        {
+          "id": "02983b21eb27535572578fd4c601fb9c09946fc67cfcfc08ad847176e86aa27d",
+          "protocol": "classic",
+          "feeBp": 30,
+          "counter": "CETES:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+          "tokenReserve": 47.9961298,
+          "counterReserve": 859.6753389,
+          "spotPrice": 17.91134707073819,
+          "totalShares": 200.7598203,
+          "trustlines": 3,
+          "counterUsd": null,
+          "tvlUsd": null
+        },
+        {
+          "id": "04518ce755dbecb8aa3f02548a8d0507b5acba6a549cab71c77eece6507e56c1",
+          "protocol": "classic",
+          "feeBp": 30,
+          "counter": "H6:GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW",
+          "tokenReserve": 0.0543051,
+          "counterReserve": 1610068.0814993,
+          "spotPrice": 29648561.212469913,
+          "totalShares": 283.8322083,
+          "trustlines": 2,
+          "counterUsd": null,
+          "tvlUsd": null
+        },
+        {
+          "id": "0e41bea1a3c78094d90773b3744ca847db924d6fcbebb630183223d604ded805",
+          "protocol": "classic",
+          "feeBp": 30,
+          "counter": "LGSw:GANE2MZDRECTZL3KXPO2SEQNOMPV3TXD6U6T2KQDOJKAWPWCKTF2LGST",
+          "tokenReserve": 25.9984336,
+          "counterReserve": 130.2660004,
+          "spotPrice": 5.010532649936264,
+          "totalShares": 57.5355657,
+          "trustlines": 1,
+          "counterUsd": null,
+          "tvlUsd": null
+        },
+        {
+          "id": "11ae4bfaea6d0302d2f18e751e44e1c9de6a53e8ef025398339459aed67267d4",
+          "protocol": "classic",
+          "feeBp": 30,
+          "counter": "SVR:GAGORNGHVJP5X2QO2NNIIDXKLNHVWJWXC5S73EZNCHOALGFTB2V25YGF",
+          "tokenReserve": 7.3519247,
+          "counterReserve": 17.1281638,
+          "spotPrice": 2.329752343627785,
+          "totalShares": 11.199762,
+          "trustlines": 1,
+          "counterUsd": null,
+          "tvlUsd": null
+        },
+        {
+          "id": "220cb52fa096fe1484ee16054b160ca82b97f690b6e378e89bea0c55a0e7b0c5",
+          "protocol": "classic",
+          "feeBp": 30,
+          "counter": "UGOR:GDXX3GOF77Q4VGKMO6METUWARXBDOVQRSAMEMC3DKAKR36G6YBJVKDW2",
+          "tokenReserve": 2.700079,
+          "counterReserve": 83794.9345741,
+          "spotPrice": 31034.25291411844,
+          "totalShares": 474.341649,
+          "trustlines": 1,
+          "counterUsd": null,
+          "tvlUsd": null
+        }
+      ]
+    },
+    "summary": {
+      "midPriceUsd": 1.082565,
+      "midPriceSource": "sdex:USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "bestBidUsd": 1.0812118,
+      "bestAskUsd": 1.0839182,
+      "spreadPct": 0.2499988453349322,
+      "bidDepthUsd": [
+        {
+          "bandPct": 1,
+          "sdexUsd": 271668.6455157,
+          "ammUsd": 5730.650730485342,
+          "totalUsd": 277399.2962461853,
+          "lowerBound": false
+        },
+        {
+          "bandPct": 2,
+          "sdexUsd": 271725.59196449997,
+          "ammUsd": 11490.317970563283,
+          "totalUsd": 283215.9099350633,
+          "lowerBound": false
+        },
+        {
+          "bandPct": 5,
+          "sdexUsd": 271740.59196439997,
+          "ammUsd": 28947.92950727614,
+          "totalUsd": 300688.5214716761,
+          "lowerBound": false
+        },
+        {
+          "bandPct": 10,
+          "sdexUsd": 271740.59196439997,
+          "ammUsd": 58668.210607652094,
+          "totalUsd": 330408.80257205205,
+          "lowerBound": false
+        },
+        {
+          "bandPct": 25,
+          "sdexUsd": 271822.36384969996,
+          "ammUsd": 153167.47819426845,
+          "totalUsd": 424989.8420439684,
+          "lowerBound": false
+        }
+      ],
+      "askDepthUsd": [
+        {
+          "bandPct": 1,
+          "sdexUsd": 272578.9317115229,
+          "ammUsd": 5702.068396733944,
+          "totalUsd": 278281.0001082569,
+          "lowerBound": false
+        },
+        {
+          "bandPct": 2,
+          "sdexUsd": 272578.9317115229,
+          "ammUsd": 11375.977914703646,
+          "totalUsd": 283954.9096262266,
+          "lowerBound": false
+        },
+        {
+          "bandPct": 5,
+          "sdexUsd": 272658.931711464,
+          "ammUsd": 28232.83452880554,
+          "totalUsd": 300891.7662402695,
+          "lowerBound": false
+        },
+        {
+          "bandPct": 10,
+          "sdexUsd": 272658.931711464,
+          "ammUsd": 55801.087661130165,
+          "totalUsd": 328460.0193725942,
+          "lowerBound": false
+        },
+        {
+          "bandPct": 100,
+          "sdexUsd": 272810.9531500344,
+          "ammUsd": 473552.81206051627,
+          "totalUsd": 746363.7652105507,
+          "lowerBound": false
+        },
+        {
+          "bandPct": 900,
+          "sdexUsd": 272835.4713215797,
+          "ammUsd": 2472040.4145194627,
+          "totalUsd": 2744875.8858410423,
+          "lowerBound": false
+        }
+      ],
+      "volume7dUsd": 6002.877921502858,
+      "volume7dToken": 5550.929400300002,
+      "tradeCount7d": 13074,
+      "ammTvlUsd": 2286515.2427528314,
+      "volatility": {
+        "quote": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+        "method": "Log returns of hourly VWAP (Horizon trade aggregations) between consecutive buckets with trades; variance per hour = Σ r² / hours covered (zero mean, gaps spread over their length); daily = hourly × √24. Upper bound: chi-square (Wilson–Hilferty) on the number of returns. Kurtosis: of returns scaled to one hour.",
+        "buckets": 163,
+        "returns": 162,
+        "hoursCovered": 166,
+        "hourlyStdDevPct": 0.11674640391162869,
+        "dailyStdDevPct": 0.5719382377767127,
+        "dailyStdDevUpperPct": 0.6298655745968791,
+        "upperConfidence": 0.95,
+        "excessKurtosis": 26.141926400191846,
+        "tradedHourShare": 0.9759036144578314
+      }
+    }
+  },
+  "priceSource": {
+    "oracle": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+    "kind": "dex",
+    "kindSource": "known",
+    "checked": true,
+    "error": null,
+    "quote": {
+      "oracle": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "base": "Stellar:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      "decimals": 14,
+      "resolution": 300,
+      "rawPrice": "107762009503658",
+      "price": 1.07762009503658,
+      "timestamp": 1796430300
+    },
+    "priceUsd": 1.07762009503658,
+    "ageSecs": 39,
+    "deviationFromMarketPct": -0.45677672596287877,
+    "referenceNavUsd": null
+  },
+  "liquidation": {
+    "level": "warning",
+    "findings": [
+      {
+        "code": "LOW_VOLUME",
+        "severity": "warning",
+        "message": "7-day volume against priced quotes is $6,003 (13074 trades); threshold $50,000."
+      },
+      {
+        "code": "ISSUER_CAN_FREEZE",
+        "severity": "warning",
+        "message": "AUTH_REVOCABLE: the issuer can deauthorize the pool contract or a liquidator; the token then cannot leave the pool or the liquidator."
+      },
+      {
+        "code": "ISSUER_CAN_CLAWBACK",
+        "severity": "warning",
+        "message": "AUTH_CLAWBACK_ENABLED: the issuer can claw back collateral, including from the pool contract itself, leaving liabilities uncovered."
+      }
+    ]
+  },
+  "redLines": [
+    {
+      "id": "CLAWBACK_WITHOUT_ADAPTER",
+      "status": "needs_input",
+      "rule": "Clawback is enabled but the pool does not price through the AegisFi adapter",
+      "detail": "Issuer has AUTH_CLAWBACK_ENABLED; declare whether the pool will use the AegisFi adapter (--uses-adapter)."
+    },
+    {
+      "id": "NO_PRICE_SOURCE_OR_NAV",
+      "status": "needs_input",
+      "rule": "No trusted price source and no reference NAV",
+      "detail": "Oracle CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M prices it from Stellar DEX trades, which a thin market lets anyone move; it cannot also be the reference price. Give the issuer's NAV (--reference-nav)."
+    },
+    {
+      "id": "PERMISSIONED_WITHOUT_LIQUIDATOR_AUTH",
+      "status": "clear",
+      "rule": "Permissioned token (AUTH_REQUIRED) but liquidator authorization is not planned",
+      "detail": "Issuer has no AUTH_REQUIRED."
+    },
+    {
+      "id": "UNREVIEWED_CUSTOM_CONTRACT",
+      "status": "clear",
+      "rule": "Custom (non-SAC) Soroban token contract that has not been reviewed",
+      "detail": "Token is a classic asset / SAC."
+    }
+  ],
+  "warnings": [
+    {
+      "code": "SAC_ADMIN_NOT_ISSUER",
+      "severity": "warning",
+      "message": "SAC admin is a contract (CDK6R5M46U5ZRCLCOGFJ2V3KG34OXB5LAROWQIPOU6A5IYCTGA6VCXQ6): mint, set_authorized and clawback through the SAC are controlled by that contract's code. Review it like a custom contract."
+    },
+    {
+      "code": "LOOKALIKE_CODES",
+      "severity": "info",
+      "message": "10 other issuer(s) use the code USTRY; this issuer has the most holders. Always identify the token by issuer / contract address."
+    },
+    {
+      "code": "NO_REFERENCE_NAV",
+      "severity": "info",
+      "message": "The AegisFi adapter needs a reference price (ref_price) per asset; none was given (--reference-nav)."
+    },
+    {
+      "code": "SUPPLY_IN_CONTRACTS",
+      "severity": "info",
+      "message": "9.5% of the supply (1,065,674 units in 78 contracts) sits in Soroban contracts such as lending pools and vaults; `circulating` covers trustline balances only."
+    },
+    {
+      "code": "HOLDER_CONCENTRATION",
+      "severity": "warning",
+      "message": "GA727XJUNMXMB4SSU3D4CIXZ5A4XK35WJAFNNSDHY3O5462WILRYCSAS holds 85.5% of the supply. Unless it is the issuer's distribution account, one holder could fill the supply cap alone and dominate selling during liquidations."
+    }
+  ],
+  "verdict": {
+    "status": "NEEDS_INPUT",
+    "summary": "No red line is triggered yet, but some depend on planned-setup inputs that were not declared.",
+    "reasons": [
+      "CLAWBACK_WITHOUT_ADAPTER: Issuer has AUTH_CLAWBACK_ENABLED; declare whether the pool will use the AegisFi adapter (--uses-adapter).",
+      "NO_PRICE_SOURCE_OR_NAV: Oracle CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M prices it from Stellar DEX trades, which a thin market lets anyone move; it cannot also be the reference price. Give the issuer's NAV (--reference-nav)."
+    ]
+  },
+  "assumptions": [
+    "USDC is priced at exactly 1 USD; XLM and other quotes are converted at their SDEX mid against USDC.",
+    "Depth bands are measured from each pair's own mid price (or best price if one side is empty).",
+    "AMM depth uses constant-product math without fees, which slightly understates the real cost.",
+    "Volatility is realized volatility of the USD pair from hourly VWAP over the 7-day window; bid-ask bounce can inflate it.",
+    "Asset class and planned setup are manual inputs, not on-chain facts."
+  ],
+  "limitations": [
+    "Of the Soroban AMMs, Soroswap pairs and Aquarius constant-product pools are measured; Aquarius stable and concentrated pools, Phoenix and others are not.",
+    "Holder concentration sees classic trustlines only; balances inside Soroban contracts (Blend pools, vaults) are counted in total but not attributed.",
+    "SDEX order books are read up to 200 price levels per side; bands beyond that are marked lowerBound.",
+    "7-day volume covers full UTC hours only (Horizon rounds the window to the 1-hour resolution) and only pairs against the configured quote assets.",
+    "Analysis only: nothing is deployed or signed.",
+    "Soroban AMM pools (Soroswap, Aquarius) are read at their current reserves; they have no order book or trade history on Horizon, so their volume is not in the 7-day totals."
+  ],
+  "sources": {
+    "horizon": "https://horizon.stellar.org",
+    "rpc": "https://mainnet.sorobanrpc.com",
+    "oracle": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M"
+  }
+}

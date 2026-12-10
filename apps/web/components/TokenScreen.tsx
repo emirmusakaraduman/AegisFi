@@ -1,0 +1,496 @@
+'use client';
+import { useState } from 'react';
+import type { RiskCard } from '@aegisfi/analyzer';
+import { errorText, get, post } from './api.ts';
+import { num, pct, price, short, usd } from './format.ts';
+import { EmptyState, ErrorState, Skeleton, useAnnounce } from './states.tsx';
+
+export interface TokenForm {
+  network: 'mainnet' | 'testnet';
+  asset: string;
+  /** '' = let the analyzer suggest one from the issuer's stellar.toml. */
+  assetClass: string;
+  usesAegisAdapter: boolean;
+  /** Unchecked means "not confirmed": sent as null, so an AUTH_REQUIRED token stays NEEDS_INPUT. */
+  liquidatorAuthorizationPlanned: boolean;
+}
+
+/** The analyzer request: an unchecked liquidator box is "not declared" (null), never "planned". */
+export function analyzeBody(form: TokenForm) {
+  return { ...form, liquidatorAuthorizationPlanned: form.liquidatorAuthorizationPlanned || null };
+}
+
+const CLASS_HINT = 'Sets how the price band is built: NAV-priced or market-priced.';
+const LIQUIDATOR_NOTE = "Without this, liquidators can't receive the collateral and bad debt can build up.";
+const NETWORK_NOTE = 'Analysis uses live mainnet data; the pool is deployed on testnet with a mock copy of the token.';
+
+/**
+ * The asset class is the user's: a stellar.toml suggestion or the default must
+ * be confirmed (or changed, which confirms it) before the parameters step.
+ */
+export function classConfirmed(card: RiskCard | null): boolean {
+  return card?.assetClass.source === 'manual';
+}
+
+/** "5 Dec" from an ISO time (UTC). */
+export function shortDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+/** The issuer's stellar.toml lists this exact code + issuer. */
+function verifiedBySep1(card: RiskCard | null, asset: string | undefined): boolean {
+  return !!card && card.sep1?.status === 'ok' && !!asset && (card.token.asset ?? card.input) === asset;
+}
+
+function Verified({ card }: { card: RiskCard }) {
+  return (
+    <span
+      className="verified"
+      title={`${card.sep1?.homeDomain ?? 'The issuer'}'s stellar.toml lists ${card.token.code ?? 'this token'} with this issuer. The issuer publishes that file itself: it ties the token to a web domain, it is not an independent check.`}
+    >
+      ✓ issuer-declared in {card.sep1?.homeDomain ?? 'its'} stellar.toml
+    </span>
+  );
+}
+
+/** Mirrors ASSET_CLASSES in @aegisfi/analyzer (kept here so the analyzer is not bundled for the browser). */
+export const ASSET_CLASSES = ['tokenized_treasury', 'money_market_fund', 'corporate_bond', 'real_estate', 'commodity', 'equity', 'stablecoin', 'other', 'unspecified'];
+
+const PRESETS: { label: string; form: Partial<TokenForm> }[] = [
+  { label: 'USTRY · Etherfuse (mainnet)', form: { network: 'mainnet', asset: 'USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC', assetClass: '' } },
+];
+
+export function TokenScreen({
+  form,
+  setForm,
+  card,
+  setCard,
+  onNext,
+  savedCardAt,
+  offline = false,
+  restoreNote = null,
+}: {
+  form: TokenForm;
+  setForm: (f: TokenForm) => void;
+  card: RiskCard | null;
+  setCard: (c: RiskCard | null, source?: 'live' | 'saved') => void;
+  onNext: () => void;
+  /** generatedAt of the committed USTRY card, for the offline button. */
+  savedCardAt?: string | null | undefined;
+  /** Horizon or RPC is unreachable: put the saved card forward. */
+  offline?: boolean;
+  /** Set when the saved card stands in for a live read that failed. */
+  restoreNote?: string | null;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const announce = useAnnounce();
+  const [lastRun, setLastRun] = useState<(() => Promise<RiskCard>) | null>(null);
+  const run = async (fn: () => Promise<RiskCard>, source: 'live' | 'saved' = 'live') => {
+    setBusy(true);
+    setError(null);
+    setLastRun(() => fn);
+    announce('Analyzing the token');
+    try {
+      const c = await fn();
+      setCard(c, source);
+      announce(`Risk card ready: ${c.verdict.status.replaceAll('_', ' ').toLowerCase()}`);
+    } catch (e) {
+      setError(errorText(e));
+      announce('The analysis failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section>
+      <div className="panel">
+        <h2>1 · Choose a token</h2>
+        <p className="muted">The analyzer reads the issuer, the Stellar Asset Contract, order books, AMMs and the oracle price. It only reads; nothing is signed.</p>
+        <p className="note-line">{NETWORK_NOTE}</p>
+        <div className="form-grid">
+          <label>
+            Network
+            <select value={form.network} onChange={(e) => {
+                // A card read for another network no longer describes this input.
+                setCard(null);
+                setForm({ ...form, network: e.target.value as TokenForm['network'] });
+              }}>
+              <option value="mainnet">Mainnet (read only)</option>
+              <option value="testnet">Testnet</option>
+            </select>
+          </label>
+          <label className="wide">
+            Asset
+            <input
+              value={form.asset}
+              onChange={(e) => {
+                setCard(null);
+                setForm({ ...form, asset: e.target.value });
+              }} placeholder="USTRY:G... or C..." spellCheck={false} />
+          </label>
+          <label>
+            Asset class
+            <select value={form.assetClass} onChange={(e) => setForm({ ...form, assetClass: e.target.value })}>
+              <option value="">suggest from stellar.toml</option>
+              {ASSET_CLASSES.map((c) => (
+                <option key={c} value={c}>
+                  {c.replaceAll('_', ' ')}
+                </option>
+              ))}
+            </select>
+            <span className="field-hint">{CLASS_HINT}</span>
+          </label>
+        </div>
+        <div className="checks">
+          <label className="check">
+            <input type="checkbox" checked={form.usesAegisAdapter} onChange={(e) => setForm({ ...form, usesAegisAdapter: e.target.checked })} />
+            The pool prices this token through the AegisFi adapter
+          </label>
+        </div>
+        <div className="row">
+          {PRESETS.map((p) => (
+            <span key={p.label} className="chip-row">
+              <button className="chip" onClick={() => setForm({ ...form, ...p.form })}>
+                {p.label}
+              </button>
+              {verifiedBySep1(card, p.form.asset) && card && <Verified card={card} />}
+            </span>
+          ))}
+        </div>
+        <div className="row actions">
+          <button className={offline ? '' : 'primary'} disabled={busy} onClick={() => run(() => post<RiskCard>('/api/analyze', analyzeBody(form)))}>
+            {busy ? 'Analyzing…' : 'Analyze'}
+          </button>
+          <button className={offline ? 'primary' : ''} disabled={busy} onClick={() => run(() => get<RiskCard>('/api/example-card'), 'saved')} title="The USTRY mainnet card committed in packages/analyzer/examples">
+            Use the saved USTRY card ({shortDate(savedCardAt) ? `${shortDate(savedCardAt)}, ` : ''}offline)
+          </button>
+        </div>
+        {offline && !card && <p className="note-line">Horizon or Soroban RPC could not be reached. Offline data is available: use the saved USTRY card.</p>}
+        {restoreNote && <p className="note-line" role="status">{restoreNote}</p>}
+        {error && <ErrorState error={error} onRetry={lastRun ? () => run(lastRun) : undefined} />}
+      </div>
+      {busy && !card && <div className="panel"><Skeleton label="Analyzing the token" lines={4} /></div>}
+      {!busy && !card && !error && (
+        <div className="panel">
+          <EmptyState title="No token analyzed yet" action={<button type="button" onClick={() => run(() => get<RiskCard>('/api/example-card'), 'saved')}>Use the saved USTRY card</button>}>
+            Enter an asset above and press Analyze, or start from the saved USTRY card. Nothing is signed in this step.
+          </EmptyState>
+        </div>
+      )}
+      {card && <RiskCardView card={card} setCard={setCard} form={form} setForm={setForm} onNext={onNext} />}
+    </section>
+  );
+}
+
+const VERDICT_CLASS: Record<string, string> = { ELIGIBLE_WITH_CONDITIONS: 'good', NEEDS_INPUT: 'warn', NOT_ELIGIBLE: 'bad' };
+const RED_CLASS: Record<string, string> = { clear: 'good', needs_input: 'warn', triggered: 'bad' };
+
+const AUTH_LINE = 'PERMISSIONED_WITHOUT_LIQUIDATOR_AUTH';
+
+function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard; setCard: (c: RiskCard) => void; form: TokenForm; setForm: (f: TokenForm) => void; onNext: () => void }) {
+  const t = card.token;
+  const needsAuth = card.issuer?.powers.requiresAuthorization === true;
+  // The checkbox answers the red line here; the risk engine re-evaluates it from the same flag.
+  const redLines = card.redLines.map((r) =>
+    r.id === AUTH_LINE && needsAuth ? { ...r, status: form.liquidatorAuthorizationPlanned ? ('clear' as const) : ('needs_input' as const) } : r,
+  );
+  const cls = card.assetClass;
+  const confirmed = classConfirmed(card);
+  const setClass = (value: string) => {
+    setForm({ ...form, assetClass: value });
+    setCard({ ...card, assetClass: { value: value as RiskCard['assetClass']['value'], source: 'manual' } });
+  };
+  const iss = card.issuer;
+  const m = card.markets.summary;
+  const pools = [...card.markets.amm.pools].sort((x, y) => y.tokenReserve - x.tokenReserve).slice(0, 5);
+  const ps = card.priceSource;
+  const findings = [...card.warnings, ...card.liquidation.findings];
+  return (
+    <div className="panel">
+      <div className="card-head">
+        <div>
+          <h2>
+            {t.code ?? t.symbol ?? 'Token'} <span className="muted small">{card.network}</span>
+          </h2>
+          <p className="muted small mono">{t.asset ?? t.contractId}</p>
+          {card.sep1?.status === 'ok' && <Verified card={card} />}
+        </div>
+        <span className={`badge ${VERDICT_CLASS[card.verdict.status] ?? 'warn'}`}>{card.verdict.status.replaceAll('_', ' ')}</span>
+      </div>
+      <p>{card.verdict.summary}</p>
+
+      <div className="setup-box">
+        <label>
+          Asset class
+          <span className="class-row">
+            <select value={cls.value} onChange={(e) => setClass(e.target.value)} aria-describedby="class-hint">
+              {ASSET_CLASSES.map((c) => (
+                <option key={c} value={c}>
+                  {c.replaceAll('_', ' ')}
+                </option>
+              ))}
+            </select>
+            {confirmed ? (
+              <span className="verified" role="status">
+                ✓ confirmed
+              </span>
+            ) : (
+              <button type="button" className="primary" onClick={() => setClass(cls.value)}>
+                Confirm
+              </button>
+            )}
+          </span>
+          <span className="field-hint" id="class-hint">
+            {!confirmed && cls.source === 'stellar_toml' ? `Suggested from the issuer's ${cls.basis ?? 'stellar.toml'}. Confirm or change it. ` : ''}
+            {!confirmed && cls.source !== 'stellar_toml' ? 'Nothing to suggest from: choose one and confirm. ' : ''}
+            {CLASS_HINT}
+          </span>
+        </label>
+        {needsAuth && (
+          <label className="check">
+            <input type="checkbox" checked={form.liquidatorAuthorizationPlanned} onChange={(e) => setForm({ ...form, liquidatorAuthorizationPlanned: e.target.checked })} />
+            <span>
+              Liquidators will be authorized by the issuer (AUTH_REQUIRED)
+              <span className="field-hint block">{LIQUIDATOR_NOTE}</span>
+            </span>
+          </label>
+        )}
+      </div>
+
+      <div className="tiles">
+        <Tile label="Market mid price" value={price(m.midPriceUsd)} />
+        <Tile label="Oracle price" value={price(ps.priceUsd)} sub={ps.ageSecs !== null && ps.ageSecs !== undefined ? `${num(ps.ageSecs)} s old` : undefined} />
+        <Tile label="7-day volume" value={usd(m.volume7dUsd)} />
+        <Tile label="Spread" value={m.spreadPct !== null && m.spreadPct !== undefined ? `${num(m.spreadPct, 3)}%` : '–'} />
+        <Tile label="Daily volatility" value={m.volatility ? `${num(m.volatility.dailyStdDevPct, 2)}%` : '–'} sub={volatilitySub(m.volatility)} />
+        <Tile label="Circulating" value={num(card.supply?.circulating)} />
+      </div>
+
+      <div className="cols">
+        <div>
+          <h3>Issuer powers</h3>
+          <ul className="facts">
+            <li>
+              <Flag on={iss?.powers.canFreeze ?? false} /> Can freeze holders (AUTH_REVOCABLE)
+            </li>
+            <li>
+              <Flag on={iss?.powers.canClawback ?? false} /> Can claw back (AUTH_CLAWBACK_ENABLED)
+            </li>
+            <li>
+              <Flag on={iss?.powers.requiresAuthorization ?? false} /> Holders need authorization (AUTH_REQUIRED)
+            </li>
+            <li>
+              <Flag on={!(iss?.powers.flagsLocked ?? false)} /> Flags can still change
+            </li>
+          </ul>
+          <p className="muted small">
+            Issuer {short(iss?.accountId)} {iss?.homeDomain ? `· ${iss.homeDomain}` : ''} · SAC admin {t.sac?.adminIsIssuer ? 'is the issuer' : short(t.sac?.admin ?? null)}
+          </p>
+          {iss?.control && (
+            <p className="muted small">
+              Keys needed to act: freeze/authorize {keys(iss.control.keysForLow)} · clawback, payments {keys(iss.control.keysForMedium)} · change signers {keys(iss.control.keysForHigh)}
+            </p>
+          )}
+        </div>
+        <div>
+          <h3>Red lines</h3>
+          <ul className="facts">
+            {redLines.map((r) => (
+              <li key={r.id}>
+                <span className={`dot ${RED_CLASS[r.status]}`} aria-hidden="true" />
+                <span>
+                  <b>{r.status.replace('_', ' ')}</b> · {r.rule}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="cols">
+        <div>
+          <h3>Supply and holders</h3>
+          {card.supply ? (
+            <ul className="facts">
+              <li>Total outstanding {num(card.supply.totalOutstanding ?? card.supply.circulating)}</li>
+              {card.supply.contractShare !== null && card.supply.contractShare !== undefined && <li>Held by Soroban contracts (pools, vaults, AMMs): {pct(card.supply.contractShare)}</li>}
+              {card.supply.concentration ? (
+                <>
+                  <li>
+                    Largest holder {pct(card.supply.concentration.top1Share)} · top 10 {pct(card.supply.concentration.top10Share)}
+                    {card.supply.concentration.complete ? '' : ` (first ${num(card.supply.concentration.scannedAccounts)} accounts read)`}
+                  </li>
+                  {card.supply.concentration.topHolders.slice(0, 3).map((h) => (
+                    <li key={h.account} className="small mono">
+                      {short(h.account)} · {num(h.balance)} ({pct(h.share)})
+                    </li>
+                  ))}
+                </>
+              ) : (
+                <li className="muted">Holder concentration not read</li>
+              )}
+            </ul>
+          ) : (
+            <p className="muted small">Not a classic asset: supply is read from the contract only.</p>
+          )}
+        </div>
+        <div>
+          <h3>stellar.toml (SEP-1)</h3>
+          {card.sep1 ? (
+            <ul className="facts">
+              <li>
+                <span className={`dot ${card.sep1.status === 'ok' ? 'good' : card.sep1.status === 'not_listed' || card.sep1.status === 'invalid' ? 'bad' : 'warn'}`} aria-hidden="true" />
+                <span>
+                  <b>{SEP1_LABEL[card.sep1.status] ?? card.sep1.status}</b>
+                  {card.sep1.homeDomain ? ` · ${card.sep1.homeDomain}` : ''}
+                  {card.sep1.error ? ` · ${card.sep1.error}` : ''}
+                </span>
+              </li>
+              {card.sep1.orgName && <li>Organization: {card.sep1.orgName}</li>}
+              {card.sep1.currency && (
+                <>
+                  {card.sep1.currency.anchorAsset && (
+                    <li>
+                      Backed by: {card.sep1.currency.anchorAsset}
+                      {card.sep1.currency.anchorAssetType ? ` (${card.sep1.currency.anchorAssetType})` : ''}
+                    </li>
+                  )}
+                  <li>
+                    Reserve attestation:{' '}
+                    {card.sep1.currency.attestationOfReserve && /^https:\/\//.test(card.sep1.currency.attestationOfReserve) ? (
+                      <a href={card.sep1.currency.attestationOfReserve} target="_blank" rel="noreferrer noopener">
+                        published
+                      </a>
+                    ) : (
+                      'none listed'
+                    )}
+                  </li>
+                  {card.sep1.currency.regulated && <li>SEP-8 regulated: every transfer needs the issuer&apos;s approval server</li>}
+                </>
+              )}
+            </ul>
+          ) : (
+            <p className="muted small">Not checked (card older than schema 1.3.0).</p>
+          )}
+        </div>
+      </div>
+
+      {m.bidDepthUsd && m.bidDepthUsd.length > 0 && (
+        <>
+          <h3>Bid depth (what a liquidator can sell into)</h3>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Within</th>
+                <th>Order books</th>
+                <th>AMMs</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {m.bidDepthUsd.map((b) => (
+                <tr key={b.bandPct}>
+                  <td>{b.bandPct}%</td>
+                  <td>{usd(b.sdexUsd)}</td>
+                  <td>{usd(b.ammUsd)}</td>
+                  <td>
+                    {usd(b.totalUsd)}
+                    {b.lowerBound ? ' or more' : ''}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      {pools.length > 0 && (
+        <>
+          <h3>AMM pools (largest {pools.length} by token reserve)</h3>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Protocol</th>
+                <th>Against</th>
+                <th>Token reserve</th>
+                <th>Counter reserve</th>
+                <th>Fee</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pools.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.protocol}</td>
+                  <td className="mono small">{p.counter === 'native' ? 'XLM' : p.counter.split(':')[0]}</td>
+                  <td>{num(p.tokenReserve)}</td>
+                  <td>{num(p.counterReserve)}</td>
+                  <td>{num(p.feeBp / 100, 2)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      {findings.length > 0 && (
+        <>
+          <h3>Findings</h3>
+          <ul className="findings">
+            {findings.map((f, i) => (
+              <li key={`${f.code}-${i}`} className={f.severity}>
+                <b>{f.code.replaceAll('_', ' ').toLowerCase()}</b> · {f.message}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div className="row actions">
+        <button className="primary" onClick={onNext} disabled={!confirmed}>
+          Next: parameters →
+        </button>
+        {!confirmed && <span className="field-hint">Confirm the asset class first.</span>}
+      </div>
+    </div>
+  );
+}
+
+/** Upper bound and tail shape (card 1.4.0); older cards have neither. */
+function volatilitySub(v: RiskCard['markets']['summary']['volatility']): string | undefined {
+  if (!v || typeof v.dailyStdDevUpperPct !== 'number') return undefined;
+  const parts = [`≤ ${num(v.dailyStdDevUpperPct, 2)}% at ${num(v.upperConfidence * 100)}%`];
+  if (typeof v.excessKurtosis === 'number') parts.push(`kurtosis ${num(v.excessKurtosis, 1)}`);
+  if (typeof v.tradedHourShare === 'number') parts.push(`${num(v.tradedHourShare * 100)}% of hours traded`);
+  return parts.join(' · ');
+}
+
+function Tile({ label, value, sub }: { label: string; value: string; sub?: string | undefined }) {
+  return (
+    <div className="tile">
+      <div className="tile-label">{label}</div>
+      <div className="tile-value">{value}</div>
+      {sub && <div className="tile-sub">{sub}</div>}
+    </div>
+  );
+}
+
+const SEP1_LABEL: Record<string, string> = {
+  ok: 'Token listed by the issuer',
+  not_listed: "Not listed in the issuer's stellar.toml",
+  no_home_domain: 'Issuer has no home domain',
+  fetch_failed: 'stellar.toml could not be read',
+  invalid: 'stellar.toml invalid',
+  skipped: 'Not checked',
+};
+
+function keys(n: number | null): string {
+  return n === null ? 'impossible (locked)' : `${n} key${n === 1 ? '' : 's'}`;
+}
+
+function Flag({ on }: { on: boolean }) {
+  return <span className={`flag ${on ? 'on' : 'off'}`}>{on ? 'yes' : 'no'}</span>;
+}

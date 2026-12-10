@@ -1,0 +1,139 @@
+# AegisFi CI: contracts (Rust/Soroban) and the TypeScript workspace.
+# No secrets and no network writes: every test runs against fakes or local
+# Soroban test environments. Testnet deployment stays a manual step.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: contracts (fmt, clippy, test, wasm)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # rust-toolchain.toml pins the channel, the wasm32v1-none target, rustfmt and clippy.
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # soroban-sdk 30's build script refuses a plain `cargo build` of a contract
+      # ("requires stellar-cli v30.0.0+"), so the release wasm needs the CLI.
+      # Pinned release asset, checked against the digest GitHub lists for it.
+      - name: Install stellar-cli 30.0.1
+        env:
+          STELLAR_CLI_VERSION: 30.0.1
+          STELLAR_CLI_SHA256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+        run: |
+          asset="stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/$asset"
+          echo "${STELLAR_CLI_SHA256}  $RUNNER_TEMP/$asset" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/stellar-cli" "$HOME/.local/bin"
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/stellar-cli"
+          install "$(find "$RUNNER_TEMP/stellar-cli" -type f -name stellar | head -n 1)" "$HOME/.local/bin/stellar"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/stellar" --version | grep -F "$STELLAR_CLI_VERSION"
+      - name: Release wasm
+        # Before clippy and the tests: they load the mock oracle and the adapter
+        # from their wasm (contractimport!).
+        run: stellar contract build
+      - name: rustfmt
+        run: cargo fmt --all --check
+      - name: clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Unit tests
+        # Includes adapter_vectors_match_the_fixture: it fails if the TS simulator's
+        # parity vectors (packages/simulator/test/fixtures) no longer match the contract.
+        run: cargo test --workspace
+      - name: Wasm hashes
+        # Printed, not asserted: docs/INTERFACES.md §20.8 lists the hashes of the
+        # deployed wasm, built on Windows; a Linux build may differ in panic paths.
+        run: sha256sum target/wasm32v1-none/release/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
+      # The site's "What the tests show" badges: run exactly the tests behind each
+      # claim (scripts/proof/claims.json) and fail if one does not pass. The
+      # result records this commit and run, so the site can link to both.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: pnpm (for the simulator tests the claims use)
+        run: corepack enable && pnpm install --frozen-lockfile
+      - name: Proof (site claims)
+        run: |
+          set -o pipefail
+          node scripts/proof/run.ts --check --out "$RUNNER_TEMP/proof.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload proof.json (copy to apps/web/data/proof.json to publish this run)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proof
+          path: ${{ runner.temp }}/proof.json
+
+  mutants:
+    # Mutation testing of the adapter's pure price logic: which changed lines no
+    # test notices. Informational (main only, does not block a PR); the missed
+    # mutants are listed in the run summary and uploaded.
+    name: mutants (aegis-adapter)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Install stellar-cli 30.0.1
+        env:
+          STELLAR_CLI_VERSION: 30.0.1
+          STELLAR_CLI_SHA256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+        run: |
+          asset="stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/$asset"
+          echo "${STELLAR_CLI_SHA256}  $RUNNER_TEMP/$asset" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/stellar-cli" "$HOME/.local/bin"
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/stellar-cli"
+          install "$(find "$RUNNER_TEMP/stellar-cli" -type f -name stellar | head -n 1)" "$HOME/.local/bin/stellar"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Release wasm (the adapter tests import the mock oracle's wasm)
+        run: stellar contract build
+      - name: Install cargo-mutants 25.3.1
+        run: cargo install --locked cargo-mutants@25.3.1
+      - name: Mutants
+        run: cargo mutants -p aegis-adapter --file contracts/aegis-adapter/src/lib.rs --timeout 300 --no-shuffle -- --lib
+      - name: Missed mutants
+        if: always()
+        run: cat mutants.out/missed.txt 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutants
+          path: mutants.out
+
+  typescript:
+    name: typescript (build, typecheck, test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: pnpm (the version in package.json, via corepack)
+        run: corepack enable
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build (the web app and scripts import the packages' dist)
+        run: pnpm -r --if-present run build
+        env:
+          # next build needs no testnet keys; the routes read .env only at request time.
+          NEXT_TELEMETRY_DISABLED: '1'
+      - name: Typecheck
+        run: pnpm -r --if-present run typecheck
+      - name: Test
+        run: pnpm -r --if-present run test

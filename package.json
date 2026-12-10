@@ -1,0 +1,35 @@
+{
+  "name": "aegisfi",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Safety layer for using tokenized RWAs as collateral in Blend v2 pools on Stellar (testnet only).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present run build",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test",
+    "test:contracts": "stellar contract build && cargo test --workspace",
+    "build:contracts": "stellar contract build",
+    "deploy:oracles": "stellar contract build && pnpm --filter @aegisfi/testnet-scripts deploy:oracles",
+    "multisig:admin": "pnpm --filter @aegisfi/testnet-scripts multisig:admin",
+    "setup:pool": "pnpm --filter @aegisfi/testnet-scripts setup:pool",
+    "status": "pnpm --filter @aegisfi/testnet-scripts status",
+    "monitor": "pnpm --filter @aegisfi/testnet-scripts monitor",
+    "keeper": "pnpm --filter @aegisfi/testnet-scripts keeper",
+    "nav-watch": "pnpm --filter @aegisfi/testnet-scripts nav-watch",
+    "proof": "node scripts/proof/run.ts",
+    "simulate": "pnpm --filter @aegisfi/simulator simulate",
+    "scan-pool": "pnpm --filter @aegisfi/risk-engine scan-pool",
+    "pool-table": "pnpm --filter @aegisfi/risk-engine pool-table"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

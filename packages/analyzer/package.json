@@ -1,0 +1,28 @@
+{
+  "name": "@aegisfi/analyzer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Token and issuer analysis: issuer flags, SAC check, order book and AMM depth, risk card JSON.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "aegisfi-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "analyze": "node --env-file-if-exists=../../.env src/cli.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "smol-toml": "1.9.1"
+  }
+}

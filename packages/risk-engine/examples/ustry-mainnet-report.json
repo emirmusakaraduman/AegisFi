@@ -1,0 +1,882 @@
+{
+  "schemaVersion": "1.6.0",
+  "generatedAt": "2026-12-07T09:32:30.313Z",
+  "token": {
+    "asset": "USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+    "contractId": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+    "symbol": "USTRY",
+    "decimals": 7,
+    "assetClass": "tokenized_treasury"
+  },
+  "card": {
+    "schemaVersion": "1.4.0",
+    "generatedAt": "2026-12-05T00:25:38.749Z",
+    "network": "mainnet",
+    "input": "USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC"
+  },
+  "assumptions": {
+    "liquidationDays": 1,
+    "targetPoolSizeUsd": 1000000,
+    "plannedSetup": {
+      "usesAegisAdapter": true,
+      "liquidatorAuthorizationPlanned": null,
+      "customContractReviewed": null,
+      "referenceNavUsd": 1.08
+    },
+    "dailyVolatilityOverride": null,
+    "backstopUsd": 62500
+  },
+  "config": {
+    "version": "1.6.0",
+    "source": "C:\\Users\\testm\\Desktop\\AegisFi\\packages\\risk-engine\\config\\risk-config.json"
+  },
+  "verdict": {
+    "status": "RECOMMENDED",
+    "summary": "Collateral with c_factor 0.83 and supply cap 68,000 USTRY; borrowing against it is bounded by $62,174.",
+    "reasons": [
+      "No red line is triggered with the declared setup (adapter: true).",
+      "Manipulation rule holds: pushing the source to the cap gains nothing (cheapest venue sdex:native: $0.0000 net).",
+      "LOW_VOLUME: 7-day volume against priced quotes is $6,003 (13074 trades); threshold $50,000.",
+      "ISSUER_CAN_FREEZE: AUTH_REVOCABLE: the issuer can deauthorize the pool contract or a liquidator; the token then cannot leave the pool or the liquidator.",
+      "ISSUER_CAN_CLAWBACK: AUTH_CLAWBACK_ENABLED: the issuer can claw back collateral, including from the pool contract itself, leaving liabilities uncovered.",
+      "SAC_ADMIN_NOT_ISSUER: SAC admin is a contract (CDK6R5M46U5ZRCLCOGFJ2V3KG34OXB5LAROWQIPOU6A5IYCTGA6VCXQ6): mint, set_authorized and clawback through the SAC are controlled by that contract's code. Review it like a custom contract.",
+      "HOLDER_CONCENTRATION: GA727XJUNMXMB4SSU3D4CIXZ5A4XK35WJAFNNSDHY3O5462WILRYCSAS holds 85.5% of the supply. Unless it is the issuer's distribution account, one holder could fill the supply cap alone and dominate selling during liquidations.",
+      "DOWNWARD_UNBOUNDED: Downward manipulation is not bounded by cost here: drops pass the adapter at once (D14), so a push down for one source record can liquidate borrowers for less than 3 × what it takes (one push, no arbitrage refill, Blend lot sizing). The tightest depth is −1%: one net push costs $0.0000, the most it takes at this supply cap is $3,744. The rule would hold up to a supply cap of 0 tokens. The adapter lets real drops through on purpose so liquidations keep running (D1, D14); B_max bounds only the upward side (D12). Below $0.9720 it emits price_below_band and the monitor alerts. Advise borrowers to keep a wide health-factor margin and watch the source against NAV.",
+      "CHEAP_VENUE: 5 venue(s) can be pushed to the cap ($1.1016) for under $1,000, e.g. sdex:native for $0.0000 (no offers in the way). If the oracle reads that market, the source can be moved to the cap almost for free: only c_factor × (1 + cap) < 1 makes it unprofitable. Ask the oracle operator which markets feed this asset.",
+      "BREAKER_CHEAP_TO_TRIP: Above $1.2960 the adapter answers the last good price: the newest in-band record of the past 60 min (D11) or the price a keeper last stored with poke (under 24 h old, at most the cap), else the cap (D15, D16). It never returns None there, so the push cannot halt liquidations. Pushing sdex:native there costs $0.0000. Only poke stores a price (lastprice writes nothing, D16): without a keeper, a push held past the window gets the cap, which can delay the liquidation of a borrower whose fair price is far below it. A price just under the hard band is not caught at all and is answered as the cap (simulator hold-in-band).",
+      "DOWNWARD_CHEAP: Pushing sdex:native down 25% costs $0.0000 net. Drops pass the adapter at once (D14), so one such push can liquidate positions with a health factor below 1.33; below $0.9720 the adapter emits price_below_band and the monitor alerts."
+    ]
+  },
+  "redLines": [
+    {
+      "id": "CLAWBACK_WITHOUT_ADAPTER",
+      "status": "clear",
+      "rule": "Clawback is enabled but the pool does not price through the AegisFi adapter",
+      "detail": "Clawback enabled; the pool is planned to use the AegisFi adapter."
+    },
+    {
+      "id": "NO_PRICE_SOURCE_OR_NAV",
+      "status": "clear",
+      "rule": "No trusted price source and no reference NAV",
+      "detail": "oracle CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M quotes it (dex); reference NAV 1.08 USD given."
+    },
+    {
+      "id": "PERMISSIONED_WITHOUT_LIQUIDATOR_AUTH",
+      "status": "clear",
+      "rule": "Permissioned token (AUTH_REQUIRED) but liquidator authorization is not planned",
+      "detail": "Issuer has no AUTH_REQUIRED."
+    },
+    {
+      "id": "UNREVIEWED_CUSTOM_CONTRACT",
+      "status": "clear",
+      "rule": "Custom (non-SAC) Soroban token contract that has not been reviewed",
+      "detail": "Token is a classic asset / SAC."
+    }
+  ],
+  "findings": [
+    {
+      "code": "LOW_VOLUME",
+      "severity": "warning",
+      "message": "7-day volume against priced quotes is $6,003 (13074 trades); threshold $50,000.",
+      "source": "card"
+    },
+    {
+      "code": "ISSUER_CAN_FREEZE",
+      "severity": "warning",
+      "message": "AUTH_REVOCABLE: the issuer can deauthorize the pool contract or a liquidator; the token then cannot leave the pool or the liquidator.",
+      "source": "card"
+    },
+    {
+      "code": "ISSUER_CAN_CLAWBACK",
+      "severity": "warning",
+      "message": "AUTH_CLAWBACK_ENABLED: the issuer can claw back collateral, including from the pool contract itself, leaving liabilities uncovered.",
+      "source": "card"
+    },
+    {
+      "code": "SAC_ADMIN_NOT_ISSUER",
+      "severity": "warning",
+      "message": "SAC admin is a contract (CDK6R5M46U5ZRCLCOGFJ2V3KG34OXB5LAROWQIPOU6A5IYCTGA6VCXQ6): mint, set_authorized and clawback through the SAC are controlled by that contract's code. Review it like a custom contract.",
+      "source": "card"
+    },
+    {
+      "code": "LOOKALIKE_CODES",
+      "severity": "info",
+      "message": "10 other issuer(s) use the code USTRY; this issuer has the most holders. Always identify the token by issuer / contract address.",
+      "source": "card"
+    },
+    {
+      "code": "SUPPLY_IN_CONTRACTS",
+      "severity": "info",
+      "message": "9.5% of the supply (1,065,674 units in 78 contracts) sits in Soroban contracts such as lending pools and vaults; `circulating` covers trustline balances only.",
+      "source": "card"
+    },
+    {
+      "code": "HOLDER_CONCENTRATION",
+      "severity": "warning",
+      "message": "GA727XJUNMXMB4SSU3D4CIXZ5A4XK35WJAFNNSDHY3O5462WILRYCSAS holds 85.5% of the supply. Unless it is the issuer's distribution account, one holder could fill the supply cap alone and dominate selling during liquidations.",
+      "source": "card"
+    },
+    {
+      "code": "DOWNWARD_UNBOUNDED",
+      "severity": "warning",
+      "source": "engine",
+      "message": "Downward manipulation is not bounded by cost here: drops pass the adapter at once (D14), so a push down for one source record can liquidate borrowers for less than 3 × what it takes (one push, no arbitrage refill, Blend lot sizing). The tightest depth is −1%: one net push costs $0.0000, the most it takes at this supply cap is $3,744. The rule would hold up to a supply cap of 0 tokens. The adapter lets real drops through on purpose so liquidations keep running (D1, D14); B_max bounds only the upward side (D12). Below $0.9720 it emits price_below_band and the monitor alerts. Advise borrowers to keep a wide health-factor margin and watch the source against NAV."
+    },
+    {
+      "code": "CHEAP_VENUE",
+      "severity": "warning",
+      "source": "engine",
+      "message": "5 venue(s) can be pushed to the cap ($1.1016) for under $1,000, e.g. sdex:native for $0.0000 (no offers in the way). If the oracle reads that market, the source can be moved to the cap almost for free: only c_factor × (1 + cap) < 1 makes it unprofitable. Ask the oracle operator which markets feed this asset."
+    },
+    {
+      "code": "BREAKER_CHEAP_TO_TRIP",
+      "severity": "warning",
+      "source": "engine",
+      "message": "Above $1.2960 the adapter answers the last good price: the newest in-band record of the past 60 min (D11) or the price a keeper last stored with poke (under 24 h old, at most the cap), else the cap (D15, D16). It never returns None there, so the push cannot halt liquidations. Pushing sdex:native there costs $0.0000. Only poke stores a price (lastprice writes nothing, D16): without a keeper, a push held past the window gets the cap, which can delay the liquidation of a borrower whose fair price is far below it. A price just under the hard band is not caught at all and is answered as the cap (simulator hold-in-band)."
+    },
+    {
+      "code": "DOWNWARD_CHEAP",
+      "severity": "warning",
+      "source": "engine",
+      "message": "Pushing sdex:native down 25% costs $0.0000 net. Drops pass the adapter at once (D14), so one such push can liquidate positions with a health factor below 1.33; below $0.9720 the adapter emits price_below_band and the monitor alerts."
+    },
+    {
+      "code": "REF_UPDATE_CADENCE",
+      "severity": "info",
+      "source": "engine",
+      "message": "tokenized_treasury NAV is assumed to accrue 5.0% per year. After about 22 days without a ref_price update, honest prices start to hit the cap and are clamped. Plan: update ref_price every 1 day(s)."
+    },
+    {
+      "code": "POOL_LARGER_THAN_COLLATERAL",
+      "severity": "info",
+      "source": "engine",
+      "message": "RWA collateral can back at most $62,174 = 6.2% of the $1,000,000 pool; the rest of the USDC can only be borrowed against other collateral."
+    }
+  ],
+  "analysis": {
+    "prices": {
+      "refPriceUsd": 1.08,
+      "refSource": "reference_nav",
+      "marketMidUsd": 1.082565,
+      "oraclePriceUsd": 1.07762009503658,
+      "halfSpread": 0.001249994226674661,
+      "capPriceUsd": 1.1016000000000001,
+      "hardBandPriceUsd": 1.296,
+      "oracleDecimals": 14,
+      "sourceResolutionSecs": 300,
+      "navOracleDeviation": -0.002203615706870443
+    },
+    "haircuts": {
+      "hVol": {
+        "value": 0.016554185771362504,
+        "dailyVolatility": 0.0062986557459687904,
+        "volatilitySource": "observed_upper_bound",
+        "observedDailyVolatility": 0.005719382377767127,
+        "observedUpperDailyVolatility": 0.0062986557459687904,
+        "bandDailyVolatility": 0.005719382377767127,
+        "excessKurtosis": 26.141926400191846,
+        "zScoreNormal": 2.326,
+        "zScore": 2.6282093257688146,
+        "studentDf": 4.5,
+        "liquidationDays": 1
+      },
+      "hLiq": {
+        "value": 0.0009591326918920728,
+        "liquidatedTokens": 68000,
+        "proceedsUsd": 73369.56129510744,
+        "unsoldTokens": 0,
+        "worstPriceUsd": 1.0747245
+      },
+      "hIss": {
+        "value": 0.15000000000000002,
+        "freeze": 0.05,
+        "clawback": 0.1
+      },
+      "total": 0.1675133184632546,
+      "cFactorFromHaircuts": 0.8324866815367454,
+      "cFactorManipulationLimit": 0.95
+    },
+    "supplyCap": {
+      "candidates": {
+        "liquidity": 402334.58719671937,
+        "poolSize": 984329.4747617922,
+        "manipulation": null,
+        "jumpRisk": 68356.21352512446,
+        "volume": 71369.09228957146
+      },
+      "binding": "jump_risk",
+      "tokens": 68000
+    },
+    "bounds": {
+      "maxBorrowUsd": 62174.304,
+      "targetPoolSizeUsd": 1000000,
+      "maxBorrowShareOfPool": 0.062174304,
+      "worstCaseLossUsd": 62174.304,
+      "jumpRisk": {
+        "backstopUsd": 62500,
+        "coverage": 1
+      }
+    },
+    "manipulation": {
+      "model": "Cheapest single venue among SDEX pairs and classic AMMs with a USD-priced quote; net cost = USD paid − tokens bought × ref price.",
+      "stressDrop": 0.016554185771362504,
+      "breakEvenDrop": 0.15339999999999998,
+      "toCap": {
+        "targetUsd": 1.1016000000000001,
+        "perVenue": [
+          {
+            "venue": "sdex:USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+            "targetUsd": 1.1016000000000001,
+            "grossUsd": 272578.9317115229,
+            "tokens": 250249.0506539,
+            "netUsd": 2309.95700531092,
+            "free": false,
+            "lowerBound": false
+          },
+          {
+            "venue": "sdex:native",
+            "targetUsd": 1.1016000000000001,
+            "grossUsd": 0,
+            "tokens": 0,
+            "netUsd": 0,
+            "free": true,
+            "lowerBound": false
+          },
+          {
+            "venue": "amm:aquarius:CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA",
+            "targetUsd": 1.1016000000000001,
+            "grossUsd": 12172.385629759645,
+            "tokens": 11138.485397759427,
+            "netUsd": 142.82140017946404,
+            "free": false,
+            "lowerBound": false
+          },
+          {
+            "venue": "amm:soroswap:CDIXSYDR7S5OLT56JM7G5Y5LHH6NEFINZOE2YG2TJEXHHYWKLV3FDCCU",
+            "targetUsd": 1.1016000000000001,
+            "grossUsd": 477.78326334302363,
+            "tokens": 436.8513174793436,
+            "netUsd": 5.9838404653324915,
+            "free": false,
+            "lowerBound": false
+          },
+          {
+            "venue": "amm:54111f0a14be039184cb23f5d01c1409d3ca5b1044604a2f24647c5be193c261",
+            "targetUsd": 1.1016000000000001,
+            "grossUsd": 0.28763926944600565,
+            "tokens": 0.2620614864171433,
+            "netUsd": 0.004612864115490889,
+            "free": false,
+            "lowerBound": false
+          },
+          {
+            "venue": "amm:27480d0483c8320ba4a707797526ffd67118e841491e0cbeb66db697bb66cccb",
+            "targetUsd": 1.1016000000000001,
+            "grossUsd": 0.15501915656892917,
+            "tokens": 0.141609438290466,
+            "netUsd": 0.002080963215225884,
+            "free": false,
+            "lowerBound": false
+          },
+          {
+            "venue": "amm:aquarius:CACX5646BHTJ3CMNDPDTQURAP5REOCUIICJWWQ26DVO3YYYG2UCKKWVY",
+            "targetUsd": 1.1016000000000001,
+            "grossUsd": 0.011877577116869294,
+            "tokens": 0.010820151000851475,
+            "netUsd": 0.00019181403594970003,
+            "free": false,
+            "lowerBound": false
+          }
+        ],
+        "cheapest": {
+          "venue": "sdex:native",
+          "targetUsd": 1.1016000000000001,
+          "grossUsd": 0,
+          "tokens": 0,
+          "netUsd": 0,
+          "free": true,
+          "lowerBound": false
+        },
+        "allVenues": {
+          "grossUsd": 285229.5551406287,
+          "netUsd": 2458.7691315970833,
+          "tokens": 261824.80186021444
+        },
+        "gainUsd": 0,
+        "k": 3,
+        "ruleHolds": true,
+        "ruleHoldsUpToDrop": 0.15339999999999998
+      },
+      "toHardBand": {
+        "targetUsd": 1.296,
+        "perVenue": [
+          {
+            "venue": "sdex:USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+            "targetUsd": 1.296,
+            "grossUsd": 272658.931711464,
+            "tokens": 250321.39037739998,
+            "netUsd": 2311.8301038719947,
+            "free": false,
+            "lowerBound": false
+          },
+          {
+            "venue": "sdex:native",
+            "targetUsd": 1.296,
+            "grossUsd": 0,
+            "tokens": 0,
+            "netUsd": 0,
+            "free": true,
+            "lowerBound": false
+          },
+          {
+            "venue": "amm:aquarius:CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA",
+            "targetUsd": 1.296,
+            "grossUsd": 106324.56362711704,
+            "tokens": 89700.22016765756,
+            "netUsd": 9448.325846046864,
+            "free": false,
+            "lowerBound": false
+          },
+          {
+            "venue": "amm:soroswap:CDIXSYDR7S5OLT56JM7G5Y5LHH6NEFINZOE2YG2TJEXHHYWKLV3FDCCU",
+            "targetUsd": 1.296,
+            "grossUsd": 4461.774692406484,
+            "tokens": 3761.1427426274176,
+            "netUsd": 399.7405303688729,
+            "free": false,
+            "lowerBound": false
+          },
+          {
+            "venue": "amm:54111f0a14be039184cb23f5d01c1409d3ca5b1044604a2f24647c5be193c261",
+            "targetUsd": 1.296,
+            "grossUsd": 3.96679672414368,
+            "tokens": 3.331995695913227,
+            "netUsd": 0.36824137255739453,
+            "free": false,
+            "lowerBound": false
+          },
+          {
+            "venue": "amm:27480d0483c8320ba4a707797526ffd67118e841491e0cbeb66db697bb66cccb",
+            "targetUsd": 1.296,
+            "grossUsd": 1.5738041134054346,
+            "tokens": 1.3254610479435043,
+            "netUsd": 0.14230618162644992,
+            "free": false,
+            "lowerBound": false
+          },
+          {
+            "venue": "amm:aquarius:CACX5646BHTJ3CMNDPDTQURAP5REOCUIICJWWQ26DVO3YYYG2UCKKWVY",
+            "targetUsd": 1.296,
+            "grossUsd": 0.23472760065685913,
+            "tokens": 0.19714196687198146,
+            "netUsd": 0.02181427643511913,
+            "free": false,
+            "lowerBound": false
+          }
+        ],
+        "cheapest": {
+          "venue": "sdex:native",
+          "targetUsd": 1.296,
+          "grossUsd": 0,
+          "tokens": 0,
+          "netUsd": 0,
+          "free": true,
+          "lowerBound": false
+        },
+        "allVenues": {
+          "grossUsd": 383451.0453594257,
+          "netUsd": 12160.42884211835,
+          "tokens": 343787.6078863957
+        }
+      },
+      "cheapVenues": [
+        {
+          "venue": "sdex:native",
+          "targetUsd": 1.1016000000000001,
+          "grossUsd": 0,
+          "tokens": 0,
+          "netUsd": 0,
+          "free": true,
+          "lowerBound": false
+        },
+        {
+          "venue": "amm:soroswap:CDIXSYDR7S5OLT56JM7G5Y5LHH6NEFINZOE2YG2TJEXHHYWKLV3FDCCU",
+          "targetUsd": 1.1016000000000001,
+          "grossUsd": 477.78326334302363,
+          "tokens": 436.8513174793436,
+          "netUsd": 5.9838404653324915,
+          "free": false,
+          "lowerBound": false
+        },
+        {
+          "venue": "amm:54111f0a14be039184cb23f5d01c1409d3ca5b1044604a2f24647c5be193c261",
+          "targetUsd": 1.1016000000000001,
+          "grossUsd": 0.28763926944600565,
+          "tokens": 0.2620614864171433,
+          "netUsd": 0.004612864115490889,
+          "free": false,
+          "lowerBound": false
+        },
+        {
+          "venue": "amm:27480d0483c8320ba4a707797526ffd67118e841491e0cbeb66db697bb66cccb",
+          "targetUsd": 1.1016000000000001,
+          "grossUsd": 0.15501915656892917,
+          "tokens": 0.141609438290466,
+          "netUsd": 0.002080963215225884,
+          "free": false,
+          "lowerBound": false
+        },
+        {
+          "venue": "amm:aquarius:CACX5646BHTJ3CMNDPDTQURAP5REOCUIICJWWQ26DVO3YYYG2UCKKWVY",
+          "targetUsd": 1.1016000000000001,
+          "grossUsd": 0.011877577116869294,
+          "tokens": 0.010820151000851475,
+          "netUsd": 0.00019181403594970003,
+          "free": false,
+          "lowerBound": false
+        }
+      ],
+      "withoutAdapter": [
+        {
+          "multiple": 10,
+          "targetUsd": 10.8,
+          "cheapest": {
+            "venue": "amm:aquarius:CACX5646BHTJ3CMNDPDTQURAP5REOCUIICJWWQ26DVO3YYYG2UCKKWVY",
+            "targetUsd": 10.8,
+            "grossUsd": 5.62212712376382,
+            "tokens": 1.6357096281372443,
+            "netUsd": 3.8555607253755966,
+            "free": false,
+            "lowerBound": false
+          },
+          "allVenuesGrossUsd": 2756198.2008626675,
+          "maxBorrowUsd": 609552,
+          "gainUsd": 537327.7394030489,
+          "ruleHolds": false
+        },
+        {
+          "multiple": 100,
+          "targetUsd": 108,
+          "cheapest": {
+            "venue": "amm:aquarius:CACX5646BHTJ3CMNDPDTQURAP5REOCUIICJWWQ26DVO3YYYG2UCKKWVY",
+            "targetUsd": 108,
+            "grossUsd": 23.44531369930218,
+            "tokens": 2.1570568769899947,
+            "netUsd": 21.115692272152984,
+            "free": false,
+            "lowerBound": false
+          },
+          "allVenuesGrossUsd": 10605819.190398078,
+          "maxBorrowUsd": 6095520,
+          "gainUsd": 6023295.7394030485,
+          "ruleHolds": false
+        }
+      ],
+      "downward": [
+        {
+          "movePct": 5,
+          "targetUsd": 1.026,
+          "cheapest": {
+            "venue": "sdex:native",
+            "targetUsd": 1.026,
+            "grossUsd": 0,
+            "tokens": 0,
+            "netUsd": 0,
+            "free": true,
+            "lowerBound": false
+          },
+          "allVenuesNetUsd": 1882.0681931119343
+        },
+        {
+          "movePct": 10,
+          "targetUsd": 0.9720000000000001,
+          "cheapest": {
+            "venue": "sdex:native",
+            "targetUsd": 0.9720000000000001,
+            "grossUsd": 0,
+            "tokens": 0,
+            "netUsd": 0,
+            "free": true,
+            "lowerBound": false
+          },
+          "allVenuesNetUsd": 4402.97450591059
+        },
+        {
+          "movePct": 25,
+          "targetUsd": 0.81,
+          "cheapest": {
+            "venue": "sdex:native",
+            "targetUsd": 0.81,
+            "grossUsd": 0,
+            "tokens": 0,
+            "netUsd": 0,
+            "free": true,
+            "lowerBound": false
+          },
+          "allVenuesNetUsd": 25316.493528503055
+        }
+      ],
+      "downwardRule": {
+        "safeHealthFactor": 1,
+        "incentive": 1.085,
+        "k": 3,
+        "worst": {
+          "movePct": 1,
+          "costUsd": 0,
+          "gainUsd": 3743.5112727272704
+        },
+        "supplyCapWhereRuleHolds": 0,
+        "points": [
+          {
+            "movePct": 1,
+            "targetUsd": 1.0692000000000002,
+            "cheapest": {
+              "venue": "sdex:native",
+              "targetUsd": 1.0692000000000002,
+              "grossUsd": 0,
+              "tokens": 0,
+              "netUsd": 0,
+              "free": true,
+              "lowerBound": false
+            },
+            "costUsd": 0,
+            "gainUsd": 3743.5112727272704,
+            "ruleHolds": false
+          },
+          {
+            "movePct": 5,
+            "targetUsd": 1.026,
+            "cheapest": {
+              "venue": "sdex:native",
+              "targetUsd": 1.026,
+              "grossUsd": 0,
+              "tokens": 0,
+              "netUsd": 0,
+              "free": true,
+              "lowerBound": false
+            },
+            "costUsd": 0,
+            "gainUsd": 6929.643789473684,
+            "ruleHolds": false
+          },
+          {
+            "movePct": 10,
+            "targetUsd": 0.9720000000000001,
+            "cheapest": {
+              "venue": "sdex:native",
+              "targetUsd": 0.9720000000000001,
+              "grossUsd": 0,
+              "tokens": 0,
+              "netUsd": 0,
+              "free": true,
+              "lowerBound": false
+            },
+            "costUsd": 0,
+            "gainUsd": 13319.802739726028,
+            "ruleHolds": false
+          },
+          {
+            "movePct": 25,
+            "targetUsd": 0.81,
+            "cheapest": {
+              "venue": "sdex:native",
+              "targetUsd": 0.81,
+              "grossUsd": 0,
+              "tokens": 0,
+              "netUsd": 0,
+              "free": true,
+              "lowerBound": false
+            },
+            "costUsd": 0,
+            "gainUsd": 22994.317241379307,
+            "ruleHolds": false
+          }
+        ],
+        "ruleHolds": false
+      },
+      "window": {
+        "secs": 3600,
+        "lowBandPriceUsd": 0.9720000000000001,
+        "toLowBand": {
+          "targetUsd": 0.9720000000000001,
+          "perVenue": [
+            {
+              "venue": "sdex:USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+              "targetUsd": 0.9720000000000001,
+              "grossUsd": 271740.59196439997,
+              "tokens": 252579.07536857025,
+              "netUsd": 1044.8094336559298,
+              "free": false,
+              "lowerBound": false
+            },
+            {
+              "venue": "sdex:native",
+              "targetUsd": 0.9720000000000001,
+              "grossUsd": 0,
+              "tokens": 0,
+              "netUsd": 0,
+              "free": true,
+              "lowerBound": false
+            },
+            {
+              "venue": "amm:aquarius:CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA",
+              "targetUsd": 0.9720000000000001,
+              "grossUsd": 55133.095635777005,
+              "tokens": 54032.03564895597,
+              "netUsd": 3221.502865095448,
+              "free": false,
+              "lowerBound": false
+            },
+            {
+              "venue": "amm:soroswap:CDIXSYDR7S5OLT56JM7G5Y5LHH6NEFINZOE2YG2TJEXHHYWKLV3FDCCU",
+              "targetUsd": 0.9720000000000001,
+              "grossUsd": 2370.094875630211,
+              "tokens": 2320.902857480862,
+              "netUsd": 136.48021044912048,
+              "free": false,
+              "lowerBound": false
+            },
+            {
+              "venue": "amm:54111f0a14be039184cb23f5d01c1409d3ca5b1044604a2f24647c5be193c261",
+              "targetUsd": 0.9720000000000001,
+              "grossUsd": 2.3418735217308035,
+              "tokens": 2.285109278859624,
+              "netUsd": 0.12604449943759066,
+              "free": false,
+              "lowerBound": false
+            },
+            {
+              "venue": "amm:27480d0483c8320ba4a707797526ffd67118e841491e0cbeb66db697bb66cccb",
+              "targetUsd": 0.9720000000000001,
+              "grossUsd": 0.8591260554055657,
+              "tokens": 0.8405280968362232,
+              "netUsd": 0.048644289177555367,
+              "free": false,
+              "lowerBound": false
+            },
+            {
+              "venue": "amm:aquarius:CACX5646BHTJ3CMNDPDTQURAP5REOCUIICJWWQ26DVO3YYYG2UCKKWVY",
+              "targetUsd": 0.9720000000000001,
+              "grossUsd": 0.14767349064238003,
+              "tokens": 0.14350130751670379,
+              "netUsd": 0.007307921475660062,
+              "free": false,
+              "lowerBound": false
+            }
+          ],
+          "cheapest": {
+            "venue": "sdex:native",
+            "targetUsd": 0.9720000000000001,
+            "grossUsd": 0,
+            "tokens": 0,
+            "netUsd": 0,
+            "free": true,
+            "lowerBound": false
+          },
+          "allVenues": {
+            "grossUsd": 329247.13114887493,
+            "netUsd": 4402.97450591059,
+            "tokens": 308935.2830136903
+          }
+        }
+      }
+    },
+    "venues": [
+      {
+        "id": "sdex:USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+        "kind": "sdex",
+        "bestBidUsd": 1.0812118,
+        "bestAskUsd": 1.0839182
+      },
+      {
+        "id": "sdex:native",
+        "kind": "sdex",
+        "bestBidUsd": 0.53188047249663,
+        "bestAskUsd": 2.81466471542076
+      },
+      {
+        "id": "amm:aquarius:CCX2TYR4AQTPPMTZOIMP3YIBHAYLLSTXVP47PAGTL753PCQFSKV32MIA",
+        "kind": "amm",
+        "bestBidUsd": 1.0776196823204587,
+        "bestAskUsd": 1.0776196823204587
+      },
+      {
+        "id": "amm:soroswap:CDIXSYDR7S5OLT56JM7G5Y5LHH6NEFINZOE2YG2TJEXHHYWKLV3FDCCU",
+        "kind": "amm",
+        "bestBidUsd": 1.079346666557264,
+        "bestAskUsd": 1.079346666557264
+      },
+      {
+        "id": "amm:54111f0a14be039184cb23f5d01c1409d3ca5b1044604a2f24647c5be193c261",
+        "kind": "amm",
+        "bestBidUsd": 1.087067078437798,
+        "bestAskUsd": 1.087067078437798
+      },
+      {
+        "id": "amm:27480d0483c8320ba4a707797526ffd67118e841491e0cbeb66db697bb66cccb",
+        "kind": "amm",
+        "bestBidUsd": 1.0813162470799464,
+        "bestAskUsd": 1.0813162470799464
+      },
+      {
+        "id": "amm:aquarius:CACX5646BHTJ3CMNDPDTQURAP5REOCUIICJWWQ26DVO3YYYG2UCKKWVY",
+        "kind": "amm",
+        "bestBidUsd": 1.0916819347065974,
+        "bestAskUsd": 1.0916819347065974
+      }
+    ]
+  },
+  "recommendations": {
+    "pool": {
+      "min_collateral": {
+        "value": 200,
+        "onChain": "20000000000000000",
+        "unit": "USD of c_factor-weighted collateral, 14 oracle decimals on-chain",
+        "rationale": "Blend rejects a borrow or collateral withdrawal when the user's c_factor-weighted collateral is below min_collateral. A liquidation has a fixed cost of about $2.00 and a liquidator needs about 1.0% of the position, so positions below $2.00 / 1.0% = $200.00 may never be liquidated (floor $100.00). Pool-wide setting (update_pool)."
+      }
+    },
+    "rwaReserve": {
+      "c_factor": {
+        "value": 0.83,
+        "onChain": 8300000,
+        "unit": "ratio, 7 decimals on-chain",
+        "rationale": "c_factor = 1 − (h_vol + h_liq + h_iss) = 1 − (0.0166 + 0.0010 + 0.15) = 0.8325, rounded down to 0.83. h_vol = 2.628 × 0.630% daily volatility (95% upper bound of the 0.572% observed on the USD pair, 162 hourly returns) × √1 day(s) of liquidation time; z widened from 2.326 to 2.628 for fat tails (Student-t, 4.5 df, from excess kurtosis 26.1). h_liq = 0.10% average loss selling the whole supply cap (68,000 USTRY) into today's bids at $1.0800. h_iss = 0.05 (issuer can freeze) + 0.10 (issuer can claw back). Manipulation limit (1 − 1.66% stress drop − 1% margin) / (1 + 2.00% cap) = 0.95: not binding."
+      },
+      "l_factor": {
+        "value": 0,
+        "onChain": 0,
+        "unit": "ratio, 7 decimals on-chain",
+        "rationale": "The RWA is collateral only. l_factor = 0 makes borrowing it fail (the health check divides by l_factor), so the pool never lends the RWA out. It must be 0 from the start: Blend rejects a change from non-zero to 0 later."
+      },
+      "max_util": {
+        "value": 0.1,
+        "onChain": 1000000,
+        "unit": "ratio, 7 decimals on-chain",
+        "rationale": "Kept low (0.10, util 0.05). Blend checks max_util only on the reserve being borrowed, and l_factor = 0 already makes the RWA unborrowable, so today this changes nothing. It is the second line if l_factor is ever raised through the 7-day queue: at most 10% of the supplied USTRY could then be lent out, so collateral stays in the pool for liquidations and withdrawals."
+      },
+      "supply_cap": {
+        "value": 68000,
+        "onChain": "680000000000",
+        "unit": "USTRY, 7 decimals on-chain",
+        "rationale": "68,000 USTRY ($73,440 at $1.0800), the smallest of: liquidity 402,335 USTRY; pool size 984,329 USTRY; manipulation no limit (nothing to gain at the cap); jump risk 68,356 USTRY; traded volume 71,369 USTRY (90 days of 793 a day); rounded down to 2 significant digits. Binding: jump risk. Liquidity: the most that can be sold at once into today's SDEX bids and classic AMMs with at most 5% average loss. Pool size: $1,000,000 × 0.9 max utilization / (cap price $1.1016 × c_factor 0.83). Jump risk: a freeze or clawback makes every USDC borrowed against the RWA bad debt at once, so B_max is kept within the $62,500 backstop × 1 (it covers 100% of B_max). This cap is what bounds borrowing: B_max = 68,000 × $1.1016 × 0.83 = $62,174, however far the source price moves."
+      },
+      "config": {
+        "index": 0,
+        "decimals": 7,
+        "c_factor": 8300000,
+        "l_factor": 0,
+        "util": 500000,
+        "max_util": 1000000,
+        "r_base": 100000,
+        "r_one": 500000,
+        "r_two": 5000000,
+        "r_three": 15000000,
+        "reactivity": 20,
+        "supply_cap": "680000000000",
+        "enabled": true
+      }
+    },
+    "debtReserve": {
+      "max_util": {
+        "value": 0.5,
+        "onChain": 5000000,
+        "unit": "ratio, 7 decimals on-chain (USDC reserve)",
+        "rationale": "Blend checks max_util only on the reserve being borrowed, so this belongs on the USDC reserve. RWA collateral can back at most B_max = $62,174 = 6.2% of the $1,000,000 pool; 6.2% rounded up to 0.10, within [0.5, 0.9] → 0.50. Lenders can always withdraw 50% of the pool, and an oracle attack loses at most min(B_max, max_util × pool) = $62,174."
+      },
+      "util": {
+        "value": 0.4,
+        "onChain": 4000000,
+        "unit": "ratio, 7 decimals on-chain (USDC reserve)",
+        "rationale": "Target utilization of the USDC rate curve: 0.8 × max_util, rounded down; Blend needs util < max_util and util ≤ 0.9. The other USDC rate fields are not sized by this engine."
+      }
+    },
+    "adapter": {
+      "rwa": {
+        "ref_price": {
+          "value": 1.08,
+          "onChain": "108000000000000",
+          "unit": "USD, 14 oracle decimals on-chain",
+          "rationale": "Issuer reference NAV $1.0800. Update it at least every 1 day(s); cap and band are relative to it."
+        },
+        "cap_bps": {
+          "value": 200,
+          "onChain": 200,
+          "unit": "bps above ref_price",
+          "rationale": "Cap price $1.1016: higher source prices are clamped to it. Normal upward deviation over one ref update interval = 2.326 × 0.572% × √1 + 0.014% NAV drift + 0.125% half spread + 0.238% market above ref = 1.707%, rounded up to 175 bps and raised to the 200 bps minimum. With c_factor 0.83, borrowing at the cap is worth 0.847 × ref, below the stressed fair price 0.983 × ref, so pushing the price to the cap gains nothing unless the fair price falls more than 15.3% below ref before ref_price is updated."
+        },
+        "hard_band_bps": {
+          "value": 2000,
+          "onChain": 2000,
+          "unit": "bps above ref_price",
+          "rationale": "Hard band at $1.2960: max(2000 bps, 5 × cap). Above it the adapter answers the last good price (the window's newest in-band record, D11, or its stored last good price), else the cap (D15); it never returns None, so liquidations keep running. It only catches prices no honest market reaches. Cheapest venue to push above it: sdex:native, $0.0000 gross."
+        },
+        "low_band_bps": {
+          "value": 1000,
+          "onChain": 1000,
+          "unit": "bps below ref_price",
+          "rationale": "Lower band at $0.9720: 3 × (1.33% stress move + 0.12% half spread), within [1000, 5000] bps. An alert line, not a breaker (D14): a price below it passes unchanged and at once, so liquidations keep running in a real drop, and lastprice emits price_below_band for the monitor. Cheapest venue to push below it: sdex:native, $0.0000 net."
+        },
+        "window_secs": {
+          "value": 3600,
+          "onChain": 3600,
+          "unit": "seconds",
+          "rationale": "Confirmation window (D11): min(3600 s, 12 records × 300 s resolution, which is all the adapter reads). A price above the hard band falls back to the newest in-band source price of this window (capped), so pumping the source above the band no longer halts liquidations. Drops are never held back (D14)."
+        },
+        "max_age_secs": {
+          "value": 900,
+          "onChain": 900,
+          "unit": "seconds",
+          "rationale": "3 × the source's 300 s resolution, within [600, 3600] s. Older prices return None (fail closed). Blend's own limit is 86,400 s; the adapter returns the source timestamp unchanged."
+        },
+        "max_ref_step_bps": {
+          "value": 50,
+          "onChain": 50,
+          "unit": "bps of ref_price, per step",
+          "rationale": "Largest ref_price change the ref updater can make at once, with no timelock (D13): one 1-day update interval's stress move 1.33% + NAV drift 0.014%, spread over the 24 steps that min_ref_interval_secs allows in it, within [50, 1000] bps. Routine NAV updates fit; anything larger waits 7 days in the queue, where the guardian can cancel it. Worst case with a misused ref updater key: 12.7% per day upward. Downward it can cut the ref at once only as far as the fresh source price allows (D16), and a fixed asset's ref never moves without the queue; the admin or the guardian revokes the key at once."
+        },
+        "min_ref_interval_secs": {
+          "value": 3600,
+          "onChain": 3600,
+          "unit": "seconds",
+          "rationale": "Shortest time between two immediate ref_price steps (D13), the adapter's 1-hour minimum. A real NAV change can be followed within hours, so the price stays inside the band and Blend does not keep seeing a stale last good price; the step size and this interval are structural settings behind the 7-day queue."
+        },
+        "config": {
+          "mode": "Guarded",
+          "ref_price": "108000000000000",
+          "cap_bps": 200,
+          "hard_band_bps": 2000,
+          "low_band_bps": 1000,
+          "window_secs": 3600,
+          "max_age_secs": 900,
+          "max_ref_step_bps": 50,
+          "min_ref_interval_secs": 3600
+        }
+      },
+      "debt": {
+        "config": {
+          "mode": "Fixed",
+          "ref_price": "100000000000000",
+          "cap_bps": 0,
+          "hard_band_bps": 0,
+          "low_band_bps": 0,
+          "window_secs": 0,
+          "max_age_secs": 0,
+          "max_ref_step_bps": 0,
+          "min_ref_interval_secs": 3600
+        },
+        "rationale": "USDC in Fixed mode at $1.0000 (D2): the adapter never asks the source for it, so the debt side cannot be pushed down to inflate borrowing. This makes B_max = supply_cap × cap price × c_factor exact. A USDC de-peg is an accepted risk."
+      }
+    }
+  },
+  "notes": [
+    "USDC is priced at a fixed 1 USD by the adapter (D2). B_max assumes l_factor(USDC) = 1, the most it can be, so it is an upper bound.",
+    "Manipulation costs are per venue: the oracle may read any single measured venue, so the cheapest one is the lower bound. Venues without a USD price and Soroban AMMs are not measured.",
+    "On SDEX, once the asks below a price are bought, trades at that price can be printed between two of the attacker's own offers for almost nothing.",
+    "h_liq assumes the whole liquidated amount is sold at once into the current SDEX bids and classic AMMs (AMM fees included); tokens the market cannot absorb count as sold for nothing.",
+    "A drop passes the adapter at once and unchanged (D14), so a push down can liquidate borrowers without margin (D12, measured below). Above the hard band the adapter falls back to the last good price (window record or the price the keeper last poked), never None (D15); a stored drop stands in only for the confirmation window (D16). Gains from forced liquidations are quantified by the simulator, not here.",
+    "B_max holds for a stolen ref-updater key since D16: the debt asset's fixed ref changes only through the 7-day queue, and a ref cut cannot take the cap below the fresh source price. Since D18 it holds against the pool admin too when the pool guard is the pool's admin: the guard refuses a reserve config above its limits, and a looser limit waits 7 days, cancellable by the guardian.",
+    "A freeze or clawback is a jump to zero, not a small haircut: h_iss lowers c_factor, and the supply cap keeps B_max within the backstop.",
+    "Order books are a snapshot. The Phase 5 simulator stress-tests a liquidity drop.",
+    "Recommendations only: nothing is deployed or configured."
+  ]
+}

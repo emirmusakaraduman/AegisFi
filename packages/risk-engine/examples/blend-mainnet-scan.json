@@ -1,0 +1,1126 @@
+[
+  {
+    "schema": "aegisfi.pool-scan",
+    "schemaVersion": "1.0.0",
+    "generatedAt": "2026-12-05T11:53:37.207Z",
+    "network": "mainnet",
+    "pool": "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS",
+    "label": "YieldBloxV2",
+    "ledger": {
+      "sequence": 65837093,
+      "timestamp": 1796471606
+    },
+    "status": {
+      "code": 3,
+      "name": "on ice",
+      "borrowingEnabled": false
+    },
+    "oracle": {
+      "address": "CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR",
+      "decimals": 7,
+      "base": "Stellar:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    },
+    "grade": "D",
+    "summary": "Grade D: 0 critical, 1 high, 6 warnings. Worst: BACKSTOP_EMPTY.",
+    "totals": {
+      "suppliedUsd": 116575.65320192702,
+      "borrowedUsd": 40438.92758903215,
+      "availableToBorrowUsd": 52340.47878159449
+    },
+    "backstop": {
+      "id": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "valueUsd": 0,
+      "q4wShare": 0.4239507,
+      "coverage": 0
+    },
+    "reserves": [
+      {
+        "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+        "name": "native",
+        "decimals": 7,
+        "cFactor": 0.75,
+        "lFactor": 0.75,
+        "maxUtil": 0.7,
+        "enabled": true,
+        "priceUsd": 0.1064138,
+        "priceAgeSecs": 206,
+        "suppliedTokens": 656809.6572332,
+        "suppliedUsd": 69893.6115028823,
+        "borrowedUsd": 5350.508049053252,
+        "availableUsd": 43575.02000296436,
+        "supplyCapTokens": 1000000000,
+        "capRoomTokens": 999343190.3427668,
+        "isCollateral": true,
+        "market": {
+          "analyzed": false,
+          "skippedReason": "deep market (XLM), not costed",
+          "midPriceUsd": null,
+          "oracleKind": null,
+          "cardVerdict": null,
+          "triggeredRedLines": []
+        },
+        "pump": {
+          "drainableUsd": 8765.458778630129,
+          "steps": [
+            {
+              "multiple": 1.1,
+              "tokensNeeded": 110974.20806095943,
+              "tokensUsed": 110974.20806095943,
+              "capBinds": false,
+              "gainUsd": 8765.458778630129,
+              "collateralCostUsd": 11809.187181757325,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 1.25,
+              "tokensNeeded": 97657.30309364428,
+              "tokensUsed": 97657.30309364428,
+              "capBinds": false,
+              "gainUsd": 8765.458778630127,
+              "collateralCostUsd": 10392.084719946444,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 1.5,
+              "tokensNeeded": 81381.08591137025,
+              "tokensUsed": 81381.08591137025,
+              "capBinds": false,
+              "gainUsd": 8765.458778630129,
+              "collateralCostUsd": 8660.070599955372,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 2,
+              "tokensNeeded": 61035.81443352768,
+              "tokensUsed": 61035.81443352768,
+              "capBinds": false,
+              "gainUsd": 8765.458778630129,
+              "collateralCostUsd": 6495.052949966528,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 3,
+              "tokensNeeded": 40690.54295568512,
+              "tokensUsed": 40690.54295568512,
+              "capBinds": false,
+              "gainUsd": 8765.458778630129,
+              "collateralCostUsd": 4330.035299977686,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 5,
+              "tokensNeeded": 24414.32577341107,
+              "tokensUsed": 24414.32577341107,
+              "capBinds": false,
+              "gainUsd": 8765.458778630127,
+              "collateralCostUsd": 2598.021179986611,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 10,
+              "tokensNeeded": 12207.162886705535,
+              "tokensUsed": 12207.162886705535,
+              "capBinds": false,
+              "gainUsd": 8765.458778630127,
+              "collateralCostUsd": 1299.0105899933055,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 100,
+              "tokensNeeded": 1220.7162886705537,
+              "tokensUsed": 1220.7162886705537,
+              "capBinds": false,
+              "gainUsd": 8765.458778630129,
+              "collateralCostUsd": 129.90105899933056,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            }
+          ],
+          "breakEvenMultiple": null,
+          "maxProfit": null,
+          "withAdapter": {
+            "capBps": 200,
+            "maxBorrowUsd": 8765.458778630129,
+            "supplyCapBinds": false
+          }
+        }
+      },
+      {
+        "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+        "name": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+        "decimals": 7,
+        "cFactor": 0.95,
+        "lFactor": 0.95,
+        "maxUtil": 0.95,
+        "enabled": true,
+        "priceUsd": 1,
+        "priceAgeSecs": -5,
+        "suppliedTokens": 41698.5849252,
+        "suppliedUsd": 41698.5849252,
+        "borrowedUsd": 33365.85691,
+        "availableUsd": 6247.798768939996,
+        "supplyCapTokens": 200000000,
+        "capRoomTokens": 199958301.4150748,
+        "isCollateral": true,
+        "market": {
+          "analyzed": false,
+          "skippedReason": "deep market (USDC), not costed",
+          "midPriceUsd": null,
+          "oracleKind": null,
+          "cardVerdict": null,
+          "triggeredRedLines": []
+        },
+        "pump": {
+          "drainableUsd": 46092.68001265449,
+          "steps": [
+            {
+              "multiple": 1.1,
+              "tokensNeeded": 58627.72805021456,
+              "tokensUsed": 58627.72805021456,
+              "capBinds": false,
+              "gainUsd": 46092.68001265449,
+              "collateralCostUsd": 58627.72805021456,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 1.25,
+              "tokensNeeded": 51592.400684188804,
+              "tokensUsed": 51592.400684188804,
+              "capBinds": false,
+              "gainUsd": 46092.68001265449,
+              "collateralCostUsd": 51592.400684188804,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 1.5,
+              "tokensNeeded": 42993.66723682401,
+              "tokensUsed": 42993.66723682401,
+              "capBinds": false,
+              "gainUsd": 46092.68001265449,
+              "collateralCostUsd": 42993.66723682401,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 2,
+              "tokensNeeded": 32245.250427618004,
+              "tokensUsed": 32245.250427618004,
+              "capBinds": false,
+              "gainUsd": 46092.68001265449,
+              "collateralCostUsd": 32245.250427618004,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 3,
+              "tokensNeeded": 21496.833618412005,
+              "tokensUsed": 21496.833618412005,
+              "capBinds": false,
+              "gainUsd": 46092.68001265449,
+              "collateralCostUsd": 21496.833618412005,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 5,
+              "tokensNeeded": 12898.100171047201,
+              "tokensUsed": 12898.100171047201,
+              "capBinds": false,
+              "gainUsd": 46092.68001265449,
+              "collateralCostUsd": 12898.100171047201,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 10,
+              "tokensNeeded": 6449.0500855236005,
+              "tokensUsed": 6449.0500855236005,
+              "capBinds": false,
+              "gainUsd": 46092.68001265449,
+              "collateralCostUsd": 6449.0500855236005,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 100,
+              "tokensNeeded": 644.9050085523601,
+              "tokensUsed": 644.9050085523601,
+              "capBinds": false,
+              "gainUsd": 46092.68001265449,
+              "collateralCostUsd": 644.9050085523601,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            }
+          ],
+          "breakEvenMultiple": null,
+          "maxProfit": null,
+          "withAdapter": {
+            "capBps": 200,
+            "maxBorrowUsd": 46092.68001265449,
+            "supplyCapBinds": false
+          }
+        }
+      },
+      {
+        "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+        "name": "EURC:GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+        "decimals": 7,
+        "cFactor": 0,
+        "lFactor": 0.9,
+        "maxUtil": 0.9,
+        "enabled": true,
+        "priceUsd": 1.0745439,
+        "priceAgeSecs": 206,
+        "suppliedTokens": 778.1863895,
+        "suppliedUsd": 836.1954379002492,
+        "borrowedUsd": 661.4444605231243,
+        "availableUsd": 91.13143358709983,
+        "supplyCapTokens": 10000000,
+        "capRoomTokens": 9999221.8136105,
+        "isCollateral": false,
+        "market": null,
+        "pump": null
+      },
+      {
+        "asset": "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+        "name": "AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA",
+        "decimals": 7,
+        "cFactor": 0,
+        "lFactor": 0.5,
+        "maxUtil": 0.7,
+        "enabled": true,
+        "priceUsd": 0.0001773,
+        "priceAgeSecs": 206,
+        "suppliedTokens": 1506687.138565,
+        "suppliedUsd": 267.1356296675745,
+        "borrowedUsd": 2.05705847142378,
+        "availableUsd": 184.93788229587832,
+        "supplyCapTokens": 1000000000,
+        "capRoomTokens": 998493312.861435,
+        "isCollateral": false,
+        "market": null,
+        "pump": null
+      },
+      {
+        "asset": "CB226ZOEYXTBPD3QEGABTJYSKZVBP2PASEISLG3SBMTN5CE4QZUVZ3CE",
+        "name": "USDGLO:GBBS25EGYQPGEZCGCFBKG4OAGFXU6DSOQBGTHELLJT3HZXZJ34HWS6XV",
+        "decimals": 7,
+        "cFactor": 0,
+        "lFactor": 0.9,
+        "maxUtil": 0.9,
+        "enabled": true,
+        "priceUsd": 1,
+        "priceAgeSecs": -5,
+        "suppliedTokens": 669.9655732,
+        "suppliedUsd": 669.9655732,
+        "borrowedUsd": 0.0094435,
+        "availableUsd": 602.95957238,
+        "supplyCapTokens": 100000,
+        "capRoomTokens": 99330.0344268,
+        "isCollateral": false,
+        "market": null,
+        "pump": null
+      },
+      {
+        "asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+        "name": "USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+        "decimals": 7,
+        "cFactor": 0,
+        "lFactor": 0.9,
+        "maxUtil": 0.8,
+        "enabled": true,
+        "priceUsd": 1.0790812,
+        "priceAgeSecs": 206,
+        "suppliedTokens": 36.6800336,
+        "suppliedUsd": 39.580734673128326,
+        "borrowedUsd": 0.29899160307976,
+        "availableUsd": 31.3655961354229,
+        "supplyCapTokens": 250000,
+        "capRoomTokens": 249963.3199664,
+        "isCollateral": false,
+        "market": null,
+        "pump": null
+      },
+      {
+        "asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+        "name": "CETES:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+        "decimals": 7,
+        "cFactor": 0,
+        "lFactor": 0.8,
+        "maxUtil": 0.8,
+        "enabled": true,
+        "priceUsd": 0.0605537,
+        "priceAgeSecs": 206,
+        "suppliedTokens": 30964.7894993,
+        "suppliedUsd": 1875.0325739037626,
+        "borrowedUsd": 30.07476198127828,
+        "availableUsd": 1469.951297141732,
+        "supplyCapTokens": 20000000,
+        "capRoomTokens": 19969035.2105007,
+        "isCollateral": false,
+        "market": null,
+        "pump": null
+      },
+      {
+        "asset": "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2",
+        "name": "PYUSD:GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5",
+        "decimals": 7,
+        "cFactor": 0.9,
+        "lFactor": 0.9,
+        "maxUtil": 0.9,
+        "enabled": true,
+        "priceUsd": 1,
+        "priceAgeSecs": -5,
+        "suppliedTokens": 1295.5468245,
+        "suppliedUsd": 1295.5468245,
+        "borrowedUsd": 1028.6779139,
+        "availableUsd": 137.31422814999996,
+        "supplyCapTokens": 5000000,
+        "capRoomTokens": 4998704.4531755,
+        "isCollateral": true,
+        "market": {
+          "analyzed": true,
+          "skippedReason": null,
+          "midPriceUsd": 0.9995855,
+          "oracleKind": "unknown",
+          "cardVerdict": "NOT_ELIGIBLE",
+          "triggeredRedLines": [
+            "CLAWBACK_WITHOUT_ADAPTER"
+          ]
+        },
+        "pump": {
+          "drainableUsd": 52203.16455344449,
+          "steps": [
+            {
+              "multiple": 1.1,
+              "tokensNeeded": 68373.77245551292,
+              "tokensUsed": 68373.77245551292,
+              "capBinds": false,
+              "gainUsd": 52203.16455344448,
+              "collateralCostUsd": 68373.77245551292,
+              "manipulationCostUsd": 0.000848649093853876,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:aquarius:CDJPROL4CVOGTIJ4VBJST67D6SJDPUICASDQFBYD3DB74AR3SE3MAR4V",
+              "profitUsd": -16170.608750717534
+            },
+            {
+              "multiple": 1.25,
+              "tokensNeeded": 60168.919760851386,
+              "tokensUsed": 60168.919760851386,
+              "capBinds": false,
+              "gainUsd": 52203.16455344448,
+              "collateralCostUsd": 60168.919760851386,
+              "manipulationCostUsd": 0.00460518609933256,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:aquarius:CDJPROL4CVOGTIJ4VBJST67D6SJDPUICASDQFBYD3DB74AR3SE3MAR4V",
+              "profitUsd": -7965.759812593002
+            },
+            {
+              "multiple": 1.5,
+              "tokensNeeded": 50140.76646737615,
+              "tokensUsed": 50140.76646737615,
+              "capBinds": false,
+              "gainUsd": 52203.16455344448,
+              "collateralCostUsd": 50140.76646737615,
+              "manipulationCostUsd": 0.015182731147842465,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:aquarius:CDJPROL4CVOGTIJ4VBJST67D6SJDPUICASDQFBYD3DB74AR3SE3MAR4V",
+              "profitUsd": 2062.382903337189
+            },
+            {
+              "multiple": 2,
+              "tokensNeeded": 37605.57485053212,
+              "tokensUsed": 37605.57485053212,
+              "capBinds": false,
+              "gainUsd": 52203.16455344448,
+              "collateralCostUsd": 37605.57485053212,
+              "manipulationCostUsd": 0.04457455259236641,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:aquarius:CDJPROL4CVOGTIJ4VBJST67D6SJDPUICASDQFBYD3DB74AR3SE3MAR4V",
+              "profitUsd": 14597.545128359774
+            },
+            {
+              "multiple": 3,
+              "tokensNeeded": 25070.383233688073,
+              "tokensUsed": 25070.383233688073,
+              "capBinds": false,
+              "gainUsd": 52203.16455344448,
+              "collateralCostUsd": 25070.383233688073,
+              "manipulationCostUsd": 0.11356030756576152,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:aquarius:CDJPROL4CVOGTIJ4VBJST67D6SJDPUICASDQFBYD3DB74AR3SE3MAR4V",
+              "profitUsd": 27132.667759448843
+            },
+            {
+              "multiple": 5,
+              "tokensNeeded": 15042.229940212846,
+              "tokensUsed": 15042.229940212846,
+              "capBinds": false,
+              "gainUsd": 52203.16455344448,
+              "collateralCostUsd": 15042.229940212846,
+              "manipulationCostUsd": 0.2506483408595065,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:aquarius:CDJPROL4CVOGTIJ4VBJST67D6SJDPUICASDQFBYD3DB74AR3SE3MAR4V",
+              "profitUsd": 37160.68396489078
+            },
+            {
+              "multiple": 10,
+              "tokensNeeded": 7521.114970106423,
+              "tokensUsed": 7521.114970106423,
+              "capBinds": false,
+              "gainUsd": 52203.16455344448,
+              "collateralCostUsd": 7521.114970106423,
+              "manipulationCostUsd": 0.542173824510721,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:aquarius:CDJPROL4CVOGTIJ4VBJST67D6SJDPUICASDQFBYD3DB74AR3SE3MAR4V",
+              "profitUsd": 44681.50740951355
+            },
+            {
+              "multiple": 100,
+              "tokensNeeded": 752.1114970106423,
+              "tokensUsed": 752.1114970106423,
+              "capBinds": false,
+              "gainUsd": 52203.16455344448,
+              "collateralCostUsd": 752.1114970106423,
+              "manipulationCostUsd": 2.969263406841183,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:aquarius:CDJPROL4CVOGTIJ4VBJST67D6SJDPUICASDQFBYD3DB74AR3SE3MAR4V",
+              "profitUsd": 51448.083793027
+            }
+          ],
+          "breakEvenMultiple": 1.5,
+          "maxProfit": {
+            "multiple": 100,
+            "profitUsd": 51448.083793027
+          },
+          "withAdapter": {
+            "capBps": 200,
+            "maxBorrowUsd": 52203.16455344449,
+            "supplyCapBinds": false
+          }
+        }
+      }
+    ],
+    "findings": [
+      {
+        "severity": "high",
+        "code": "BACKSTOP_EMPTY",
+        "asset": null,
+        "message": "The backstop CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7 is worth $0: 78,543,507 LP tokens at the backstop's own spot price of $0. Bad debt falls on lenders."
+      },
+      {
+        "severity": "warning",
+        "code": "SUPPLY_CAP_DOES_NOT_BIND",
+        "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+        "message": "XLM's supply cap (1,000,000,000 tokens) is above what draining the pool needs: even a price cap would not bound the loss; size it with the risk engine."
+      },
+      {
+        "severity": "warning",
+        "code": "SUPPLY_CAP_DOES_NOT_BIND",
+        "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+        "message": "USDC's supply cap (200,000,000 tokens) is above what draining the pool needs: even a price cap would not bound the loss; size it with the risk engine."
+      },
+      {
+        "severity": "warning",
+        "code": "PROFITABLE_PUMP",
+        "asset": "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2",
+        "message": "Pushing PYUSD's price 1.5× already pays if the oracle follows amm:aquarius:CDJPROL4CVOGTIJ4VBJST67D6SJDPUICASDQFBYD3DB74AR3SE3MAR4V (oracle kind: unknown; pass --oracle-kind if known). At 100×: pushing amm:aquarius:CDJPROL4CVOGTIJ4VBJST67D6SJDPUICASDQFBYD3DB74AR3SE3MAR4V costs $3, the collateral $752, and $52,203 can be borrowed: profit $51,448 (borrowing is off while the pool is not active)."
+      },
+      {
+        "severity": "warning",
+        "code": "SUPPLY_CAP_DOES_NOT_BIND",
+        "asset": "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2",
+        "message": "PYUSD's supply cap (5,000,000 tokens) is above what draining the pool needs: even a price cap would not bound the loss; size it with the risk engine."
+      },
+      {
+        "severity": "warning",
+        "code": "TOKEN_RED_LINES",
+        "asset": "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2",
+        "message": "PYUSD triggers red lines as collateral without an adapter: CLAWBACK_WITHOUT_ADAPTER."
+      },
+      {
+        "severity": "warning",
+        "code": "BACKSTOP_QUEUED",
+        "asset": null,
+        "message": "42.4% of the backstop is queued for withdrawal (Blend needs < 50% to set the pool active)."
+      },
+      {
+        "severity": "info",
+        "code": "POOL_NOT_ACTIVE",
+        "asset": null,
+        "message": "Pool status 3 (on ice): borrowing is off. Exposure below returns if the pool is set active again."
+      },
+      {
+        "severity": "info",
+        "code": "DEEP_MARKET_NOT_COSTED",
+        "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+        "message": "XLM has a deep market and was not costed; only an oracle failure could move it. At 100× the supply cap would not stop $8,765 being borrowed."
+      },
+      {
+        "severity": "info",
+        "code": "DEEP_MARKET_NOT_COSTED",
+        "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+        "message": "USDC has a deep market and was not costed; only an oracle failure could move it. At 100× the supply cap would not stop $46,093 being borrowed."
+      }
+    ],
+    "assumptions": [
+      "Oracle prices are taken as USD (Blend reads one base for every asset; on mainnet the base is usually USDC).",
+      "The attacker can buy the collateral it supplies at the fair price; holder concentration may make that harder.",
+      "Pushing the price costs the cheapest single venue's overpayment against fair value: the oracle may read any one venue.",
+      "Borrowing follows Blend v2: power = collateral × c_factor, a borrow of B uses amount / l_factor_B, and max_util is checked on the borrowed reserve.",
+      "The backstop is valued with its own token spot price (5 × USDC per LP token, fees ignored)."
+    ],
+    "limitations": [
+      "One snapshot: no history of parameter changes, queued reserve changes or past liquidations.",
+      "Health-factor margin (1.0000100), interest during the attack and liquidation auctions are ignored.",
+      "Only Stellar venues are costed; an oracle that aggregates off-chain venues is marked as such and its manipulation cost is not estimated.",
+      "Downward manipulation (forcing liquidations) is not scored."
+    ]
+  },
+  {
+    "schema": "aegisfi.pool-scan",
+    "schemaVersion": "1.0.0",
+    "generatedAt": "2026-12-05T11:53:56.037Z",
+    "network": "mainnet",
+    "pool": "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD",
+    "label": "FixedV2",
+    "ledger": {
+      "sequence": 65837095,
+      "timestamp": 1796471616
+    },
+    "status": {
+      "code": 3,
+      "name": "on ice",
+      "borrowingEnabled": false
+    },
+    "oracle": {
+      "address": "CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS",
+      "decimals": 7,
+      "base": "Other:USD"
+    },
+    "grade": "D",
+    "summary": "Grade D: 0 critical, 1 high, 4 warnings. Worst: BACKSTOP_EMPTY.",
+    "totals": {
+      "suppliedUsd": 113092580.54160474,
+      "borrowedUsd": 15286093.713479009,
+      "availableToBorrowUsd": 71625797.77076547
+    },
+    "backstop": {
+      "id": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+      "valueUsd": 0,
+      "q4wShare": 0.0829581,
+      "coverage": 0
+    },
+    "reserves": [
+      {
+        "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+        "name": "native",
+        "decimals": 7,
+        "cFactor": 0.75,
+        "lFactor": 0.75,
+        "maxUtil": 0.7,
+        "enabled": true,
+        "priceUsd": 0.1064265,
+        "priceAgeSecs": 216,
+        "suppliedTokens": 698671430.6681044,
+        "suppliedUsd": 74357155.015999,
+        "borrowedUsd": 77048.5480876386,
+        "availableUsd": 51972959.96311167,
+        "supplyCapTokens": 10000000000,
+        "capRoomTokens": 9301328569.331896,
+        "isCollateral": true,
+        "market": {
+          "analyzed": false,
+          "skippedReason": "deep market (XLM), not costed",
+          "midPriceUsd": null,
+          "oracleKind": null,
+          "cardVerdict": null,
+          "triggeredRedLines": []
+        },
+        "pump": {
+          "drainableUsd": 19652837.807653792,
+          "steps": [
+            {
+              "multiple": 1.1,
+              "tokensNeeded": 235612287.74921662,
+              "tokensUsed": 235612287.74921662,
+              "capBinds": false,
+              "gainUsd": 19652837.807653792,
+              "collateralCostUsd": 25075391.142142,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 1.25,
+              "tokensNeeded": 207338813.21931058,
+              "tokensUsed": 207338813.21931058,
+              "capBinds": false,
+              "gainUsd": 19652837.80765379,
+              "collateralCostUsd": 22066344.205084957,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 1.5,
+              "tokensNeeded": 172782344.3494255,
+              "tokensUsed": 172782344.3494255,
+              "capBinds": false,
+              "gainUsd": 19652837.807653792,
+              "collateralCostUsd": 18388620.17090413,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 2,
+              "tokensNeeded": 129586758.26206912,
+              "tokensUsed": 129586758.26206912,
+              "capBinds": false,
+              "gainUsd": 19652837.807653792,
+              "collateralCostUsd": 13791465.1281781,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 3,
+              "tokensNeeded": 86391172.17471275,
+              "tokensUsed": 86391172.17471275,
+              "capBinds": false,
+              "gainUsd": 19652837.807653792,
+              "collateralCostUsd": 9194310.085452065,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 5,
+              "tokensNeeded": 51834703.304827645,
+              "tokensUsed": 51834703.304827645,
+              "capBinds": false,
+              "gainUsd": 19652837.80765379,
+              "collateralCostUsd": 5516586.051271239,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 10,
+              "tokensNeeded": 25917351.652413823,
+              "tokensUsed": 25917351.652413823,
+              "capBinds": false,
+              "gainUsd": 19652837.80765379,
+              "collateralCostUsd": 2758293.0256356196,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 100,
+              "tokensNeeded": 2591735.1652413826,
+              "tokensUsed": 2591735.1652413826,
+              "capBinds": false,
+              "gainUsd": 19652837.807653792,
+              "collateralCostUsd": 275829.302563562,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            }
+          ],
+          "breakEvenMultiple": null,
+          "maxProfit": null,
+          "withAdapter": {
+            "capBps": 200,
+            "maxBorrowUsd": 19652837.807653792,
+            "supplyCapBinds": false
+          }
+        }
+      },
+      {
+        "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+        "name": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+        "decimals": 7,
+        "cFactor": 0.95,
+        "lFactor": 0.95,
+        "maxUtil": 0.9,
+        "enabled": true,
+        "priceUsd": 1.0012037,
+        "priceAgeSecs": 216,
+        "suppliedTokens": 38614341.6698794,
+        "suppliedUsd": 38660821.752947435,
+        "borrowedUsd": 15174914.48641309,
+        "availableUsd": 19619825.091239598,
+        "supplyCapTokens": 1000000000,
+        "capRoomTokens": 961385658.3301206,
+        "isCollateral": true,
+        "market": {
+          "analyzed": false,
+          "skippedReason": "deep market (USDC), not costed",
+          "midPriceUsd": null,
+          "oracleKind": null,
+          "cardVerdict": null,
+          "triggeredRedLines": []
+        },
+        "pump": {
+          "drainableUsd": 52005972.67952586,
+          "steps": [
+            {
+              "multiple": 1.1,
+              "tokensNeeded": 66266675.16541913,
+              "tokensUsed": 66266675.16541913,
+              "capBinds": false,
+              "gainUsd": 52005972.679525845,
+              "collateralCostUsd": 66346440.36231575,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 1.25,
+              "tokensNeeded": 58314674.145568855,
+              "tokensUsed": 58314674.145568855,
+              "capBinds": false,
+              "gainUsd": 52005972.67952586,
+              "collateralCostUsd": 58384867.51883788,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 1.5,
+              "tokensNeeded": 48595561.78797404,
+              "tokensUsed": 48595561.78797404,
+              "capBinds": false,
+              "gainUsd": 52005972.67952586,
+              "collateralCostUsd": 48654056.265698224,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 2,
+              "tokensNeeded": 36446671.34098053,
+              "tokensUsed": 36446671.34098053,
+              "capBinds": false,
+              "gainUsd": 52005972.67952586,
+              "collateralCostUsd": 36490542.19927367,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 3,
+              "tokensNeeded": 24297780.89398702,
+              "tokensUsed": 24297780.89398702,
+              "capBinds": false,
+              "gainUsd": 52005972.67952586,
+              "collateralCostUsd": 24327028.132849112,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 5,
+              "tokensNeeded": 14578668.536392214,
+              "tokensUsed": 14578668.536392214,
+              "capBinds": false,
+              "gainUsd": 52005972.67952586,
+              "collateralCostUsd": 14596216.87970947,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 10,
+              "tokensNeeded": 7289334.268196107,
+              "tokensUsed": 7289334.268196107,
+              "capBinds": false,
+              "gainUsd": 52005972.67952586,
+              "collateralCostUsd": 7298108.439854735,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            },
+            {
+              "multiple": 100,
+              "tokensNeeded": 728933.4268196105,
+              "tokensUsed": 728933.4268196105,
+              "capBinds": false,
+              "gainUsd": 52005972.67952586,
+              "collateralCostUsd": 729810.8439854733,
+              "manipulationCostUsd": null,
+              "manipulationLowerBound": false,
+              "cheapestVenue": null,
+              "profitUsd": null
+            }
+          ],
+          "breakEvenMultiple": null,
+          "maxProfit": null,
+          "withAdapter": {
+            "capBps": 200,
+            "maxBorrowUsd": 52005972.67952586,
+            "supplyCapBinds": false
+          }
+        }
+      },
+      {
+        "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+        "name": "EURC:GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+        "decimals": 7,
+        "cFactor": 0.95,
+        "lFactor": 0.95,
+        "maxUtil": 0.9,
+        "enabled": true,
+        "priceUsd": 1.0809447,
+        "priceAgeSecs": 216,
+        "suppliedTokens": 69017.1964008,
+        "suppliedUsd": 74603.77265830385,
+        "borrowedUsd": 34130.678978280564,
+        "availableUsd": 33012.716414192895,
+        "supplyCapTokens": 1000000000,
+        "capRoomTokens": 999930982.8035992,
+        "isCollateral": true,
+        "market": {
+          "analyzed": true,
+          "skippedReason": null,
+          "midPriceUsd": 1.07481,
+          "oracleKind": "unknown",
+          "cardVerdict": "NEEDS_INPUT",
+          "triggeredRedLines": []
+        },
+        "pump": {
+          "drainableUsd": 71592785.05435127,
+          "steps": [
+            {
+              "multiple": 1.1,
+              "tokensNeeded": 79630617.71550365,
+              "tokensUsed": 79630617.71550365,
+              "capBinds": false,
+              "gainUsd": 71592785.05435127,
+              "collateralCostUsd": 86076294.17729978,
+              "manipulationCostUsd": 0.8916208854086243,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:5af87fae05b76e76c423fc1cc592a45828a0773afea0ba0e12aa92a58bfbb4e3",
+              "profitUsd": -14483510.014569398
+            },
+            {
+              "multiple": 1.25,
+              "tokensNeeded": 70074943.58964323,
+              "tokensUsed": 70074943.58964323,
+              "capBinds": false,
+              "gainUsd": 71592785.05435127,
+              "collateralCostUsd": 75747138.87602383,
+              "manipulationCostUsd": 4.727147583313531,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:5af87fae05b76e76c423fc1cc592a45828a0773afea0ba0e12aa92a58bfbb4e3",
+              "profitUsd": -4154358.548820142
+            },
+            {
+              "multiple": 1.5,
+              "tokensNeeded": 58395786.32470268,
+              "tokensUsed": 58395786.32470268,
+              "capBinds": false,
+              "gainUsd": 71592785.05435127,
+              "collateralCostUsd": 63122615.730019845,
+              "manipulationCostUsd": 15.461771351632606,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:5af87fae05b76e76c423fc1cc592a45828a0773afea0ba0e12aa92a58bfbb4e3",
+              "profitUsd": 8470153.862560073
+            },
+            {
+              "multiple": 2,
+              "tokensNeeded": 43796839.74352702,
+              "tokensUsed": 43796839.74352702,
+              "capBinds": false,
+              "gainUsd": 71592785.05435127,
+              "collateralCostUsd": 47341961.79751489,
+              "manipulationCostUsd": 45.210776261482394,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:5af87fae05b76e76c423fc1cc592a45828a0773afea0ba0e12aa92a58bfbb4e3",
+              "profitUsd": 24250778.046060115
+            },
+            {
+              "multiple": 3,
+              "tokensNeeded": 29197893.16235134,
+              "tokensUsed": 29197893.16235134,
+              "capBinds": false,
+              "gainUsd": 71592785.05435127,
+              "collateralCostUsd": 31561307.865009923,
+              "manipulationCostUsd": 114.94090931351181,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:5af87fae05b76e76c423fc1cc592a45828a0773afea0ba0e12aa92a58bfbb4e3",
+              "profitUsd": 40031362.24843204
+            },
+            {
+              "multiple": 5,
+              "tokensNeeded": 17518735.897410806,
+              "tokensUsed": 17518735.897410806,
+              "capBinds": false,
+              "gainUsd": 71592785.05435127,
+              "collateralCostUsd": 18936784.719005957,
+              "manipulationCostUsd": 253.4136620724252,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:5af87fae05b76e76c423fc1cc592a45828a0773afea0ba0e12aa92a58bfbb4e3",
+              "profitUsd": 52655746.92168324
+            },
+            {
+              "multiple": 10,
+              "tokensNeeded": 8759367.948705403,
+              "tokensUsed": 8759367.948705403,
+              "capBinds": false,
+              "gainUsd": 71592785.05435127,
+              "collateralCostUsd": 9468392.359502979,
+              "manipulationCostUsd": 547.7759757652493,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:5af87fae05b76e76c423fc1cc592a45828a0773afea0ba0e12aa92a58bfbb4e3",
+              "profitUsd": 62123844.91887253
+            },
+            {
+              "multiple": 100,
+              "tokensNeeded": 875936.7948705403,
+              "tokensUsed": 875936.7948705403,
+              "capBinds": false,
+              "gainUsd": 71592785.05435127,
+              "collateralCostUsd": 946839.2359502978,
+              "manipulationCostUsd": 2997.836588634811,
+              "manipulationLowerBound": false,
+              "cheapestVenue": "amm:5af87fae05b76e76c423fc1cc592a45828a0773afea0ba0e12aa92a58bfbb4e3",
+              "profitUsd": 70642947.98181234
+            }
+          ],
+          "breakEvenMultiple": 1.5,
+          "maxProfit": {
+            "multiple": 100,
+            "profitUsd": 70642947.98181234
+          },
+          "withAdapter": {
+            "capBps": 200,
+            "maxBorrowUsd": 71592785.05435127,
+            "supplyCapBinds": false
+          }
+        }
+      }
+    ],
+    "findings": [
+      {
+        "severity": "high",
+        "code": "BACKSTOP_EMPTY",
+        "asset": null,
+        "message": "The backstop CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7 is worth $0: 394,412,707,878 LP tokens at the backstop's own spot price of $0. Bad debt falls on lenders."
+      },
+      {
+        "severity": "warning",
+        "code": "SUPPLY_CAP_DOES_NOT_BIND",
+        "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+        "message": "XLM's supply cap (10,000,000,000 tokens) is above what draining the pool needs: even a price cap would not bound the loss; size it with the risk engine."
+      },
+      {
+        "severity": "warning",
+        "code": "SUPPLY_CAP_DOES_NOT_BIND",
+        "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+        "message": "USDC's supply cap (1,000,000,000 tokens) is above what draining the pool needs: even a price cap would not bound the loss; size it with the risk engine."
+      },
+      {
+        "severity": "warning",
+        "code": "PROFITABLE_PUMP",
+        "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+        "message": "Pushing EURC's price 1.5× already pays if the oracle follows amm:5af87fae05b76e76c423fc1cc592a45828a0773afea0ba0e12aa92a58bfbb4e3 (oracle kind: unknown; pass --oracle-kind if known). At 100×: pushing amm:5af87fae05b76e76c423fc1cc592a45828a0773afea0ba0e12aa92a58bfbb4e3 costs $2,998, the collateral $946,839, and $71,592,785 can be borrowed: profit $70,642,948 (borrowing is off while the pool is not active)."
+      },
+      {
+        "severity": "warning",
+        "code": "SUPPLY_CAP_DOES_NOT_BIND",
+        "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+        "message": "EURC's supply cap (1,000,000,000 tokens) is above what draining the pool needs: even a price cap would not bound the loss; size it with the risk engine."
+      },
+      {
+        "severity": "info",
+        "code": "POOL_NOT_ACTIVE",
+        "asset": null,
+        "message": "Pool status 3 (on ice): borrowing is off. Exposure below returns if the pool is set active again."
+      },
+      {
+        "severity": "info",
+        "code": "DEEP_MARKET_NOT_COSTED",
+        "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+        "message": "XLM has a deep market and was not costed; only an oracle failure could move it. At 100× the supply cap would not stop $19,652,838 being borrowed."
+      },
+      {
+        "severity": "info",
+        "code": "DEEP_MARKET_NOT_COSTED",
+        "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+        "message": "USDC has a deep market and was not costed; only an oracle failure could move it. At 100× the supply cap would not stop $52,005,973 being borrowed."
+      }
+    ],
+    "assumptions": [
+      "Oracle prices are taken as USD (Blend reads one base for every asset; on mainnet the base is usually USDC).",
+      "The attacker can buy the collateral it supplies at the fair price; holder concentration may make that harder.",
+      "Pushing the price costs the cheapest single venue's overpayment against fair value: the oracle may read any one venue.",
+      "Borrowing follows Blend v2: power = collateral × c_factor, a borrow of B uses amount / l_factor_B, and max_util is checked on the borrowed reserve.",
+      "The backstop is valued with its own token spot price (5 × USDC per LP token, fees ignored)."
+    ],
+    "limitations": [
+      "One snapshot: no history of parameter changes, queued reserve changes or past liquidations.",
+      "Health-factor margin (1.0000100), interest during the attack and liquidation auctions are ignored.",
+      "Only Stellar venues are costed; an oracle that aggregates off-chain venues is marked as such and its manipulation cost is not estimated.",
+      "Downward manipulation (forcing liquidations) is not scored."
+    ]
+  }
+]

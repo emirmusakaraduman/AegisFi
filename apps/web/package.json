@@ -1,0 +1,34 @@
+{
+  "name": "@aegisfi/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Next.js + Freighter UI: token and risk card, editable parameters, stress-test charts, wallet-approved testnet pool setup.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "predev": "pnpm --filter \"@aegisfi/web^...\" run build",
+    "dev": "next dev --hostname 127.0.0.1 --port 3000",
+    "prebuild": "pnpm --filter \"@aegisfi/web^...\" run build",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1 --port 3000",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "e2e:freighter": "node e2e/freighter.e2e.ts"
+  },
+  "dependencies": {
+    "@aegisfi/analyzer": "workspace:*",
+    "@aegisfi/risk-engine": "workspace:*",
+    "@aegisfi/simulator": "workspace:*",
+    "@aegisfi/testnet-scripts": "workspace:*",
+    "@stellar/freighter-api": "6.0.1",
+    "@stellar/stellar-sdk": "17.5.0",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "playwright-core": "^1.65.2"
+  }
+}

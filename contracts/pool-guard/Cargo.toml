@@ -1,0 +1,19 @@
+[package]
+name = "pool-guard"
+description = "AegisFi pool guard: Blend v2 pool admin that lets the adapter's guardian stop new borrowing (pool on ice) without stopping liquidations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+# The tests load the adapter and the mock oracle from their built wasm
+# (contractimport!), like the adapter's own tests. Run `stellar contract build` first.

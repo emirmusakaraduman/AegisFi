@@ -1,0 +1,146 @@
+/** JSON route helpers: one place for error mapping and for what a request body must look like. */
+import { BadRequest } from './analysis.ts';
+import { env } from './env.ts';
+
+export const MAX_BODY_BYTES = 2_000_000;
+/** A route that has not answered by then gets 504 (the work itself is not cancelled). */
+export const ROUTE_TIMEOUT_MS = 120_000;
+/** Requests per route path per minute; more get 429. The app is local, this only stops runaway loops. */
+export const ROUTE_RATE_PER_MINUTE = 120;
+
+const hits = new Map<string, number[]>();
+
+/** Sliding one-minute window per key. For tests: `now`. */
+export function rateLimited(key: string, now: number = Date.now(), limit: number = ROUTE_RATE_PER_MINUTE): boolean {
+  const recent = (hits.get(key) ?? []).filter((t) => t > now - 60_000);
+  const over = recent.length >= limit;
+  if (!over) recent.push(now);
+  hits.set(key, recent);
+  return over;
+}
+
+/** Strip what an error message must not show a caller: secret keys, URLs (RPC keys live in them), file paths. */
+export function redact(message: string): string {
+  return message
+    .replace(/S[A-Z2-7]{55}/g, '<secret>')
+    .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s'"`)]+/gi, '<url>')
+    .replace(/\b[A-Za-z]:\\[^\s'"`]+/g, '<path>')
+    .replace(/(^|[\s'"(])\/(?:home|Users|usr|var|tmp|opt|root|etc)\/[^\s'"`)]+/g, '$1<path>')
+    .slice(0, 500);
+}
+
+class Timeout extends Error {}
+
+const LOOPBACK_NAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * The Host header must name this server: a loopback name (any port) or a host
+ * listed in `AEGIS_WEB_ALLOWED_HOSTS` (comma-separated `name[:port]`). The
+ * server listens on 127.0.0.1 only, so another Host means DNS rebinding: a
+ * page on evil.example whose name now resolves to 127.0.0.1 would otherwise
+ * be "same-origin" with this app and could drive every route.
+ */
+export function allowedHost(host: string | null): boolean {
+  if (!host) return false;
+  const h = host.trim().toLowerCase();
+  const name = h.startsWith('[') ? h.slice(0, h.indexOf(']') + 1) : h.replace(/:\d+$/, '');
+  if (!/^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(:\d{1,5})?$/.test(h)) return false;
+  if (LOOPBACK_NAMES.has(name)) return true;
+  const extra = (env()['AEGIS_WEB_ALLOWED_HOSTS'] ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return extra.includes(h) || extra.includes(name);
+}
+
+/** Run a route: refuse unknown hosts, map errors to JSON. Every API route goes through here. */
+export async function handle(req: Request, fn: () => Promise<unknown> | unknown): Promise<Response> {
+  const noStore = { 'Cache-Control': 'no-store' };
+  if (!allowedHost(req.headers.get('host'))) {
+    return Response.json({ error: 'unknown host' }, { status: 421, headers: noStore });
+  }
+  let path = '';
+  try {
+    path = new URL(req.url).pathname;
+  } catch {
+    // keep '' as the key
+  }
+  if (rateLimited(`${req.method} ${path}`)) {
+    return Response.json({ error: 'too many requests' }, { status: 429, headers: { ...noStore, 'Retry-After': '60' } });
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const body = await Promise.race([
+      Promise.resolve().then(fn),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Timeout()), ROUTE_TIMEOUT_MS);
+      }),
+    ]);
+    return Response.json(body, { headers: noStore });
+  } catch (e) {
+    if (e instanceof Timeout) return Response.json({ error: 'the request timed out' }, { status: 504, headers: noStore });
+    if (e instanceof BadRequest) return Response.json({ error: redact(e.message) }, { status: 400, headers: noStore });
+    const message = e instanceof Error ? e.message : String(e);
+    console.error('[aegisfi-web]', e);
+    return Response.json({ error: redact(message) }, { status: 500, headers: noStore });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Refuse requests another site's page made in the user's browser (CSRF).
+ *
+ * A page on any origin can POST a "simple" request (text/plain, no preflight)
+ * to http://localhost:3000, and the browser sends it with `Host: localhost`, so
+ * a host check alone does not stop it. Two independent checks:
+ * - the body must be declared `application/json`, which a cross-origin page can
+ *   only send after a CORS preflight that this app never answers;
+ * - when the browser says where the request came from (`Sec-Fetch-Site`,
+ *   `Origin`), it must be this same origin.
+ */
+export function assertSameOrigin(req: Request): void {
+  const site = req.headers.get('sec-fetch-site');
+  if (site !== null && site !== 'same-origin' && site !== 'none') throw new BadRequest('cross-site requests are refused');
+  const origin = req.headers.get('origin');
+  if (origin !== null) {
+    let host: string;
+    try {
+      host = new URL(origin).host;
+    } catch {
+      throw new BadRequest('cross-site requests are refused');
+    }
+    if (host !== (req.headers.get('host') ?? new URL(req.url).host)) throw new BadRequest('cross-site requests are refused');
+  }
+}
+
+/** The JSON body of a same-origin POST, at most MAX_BODY_BYTES. */
+export async function body(req: Request): Promise<unknown> {
+  assertSameOrigin(req);
+  const type = (req.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+  if (type !== 'application/json') throw new BadRequest('content-type must be application/json');
+  const declared = Number(req.headers.get('content-length') ?? '0');
+  if (declared > MAX_BODY_BYTES) throw new BadRequest('request too large');
+  // Stream with a cap: a chunked body has no content-length to check first.
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = req.body?.getReader();
+  if (reader) {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new BadRequest('request too large');
+      }
+      chunks.push(value);
+    }
+  }
+  const text = Buffer.concat(chunks).toString('utf8');
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new BadRequest('body must be JSON');
+  }
+}
