@@ -1,354 +1,478 @@
+<div align="center">
+
+<img src="apps/web/public/logo.png" alt="AegisFi shield logo" width="110">
+
 # AegisFi
 
-AegisFi is a safety layer for using tokenized real-world assets (RWAs) on Stellar
-as collateral in **Blend v2** lending pools. **Testnet only.**
+### A safety layer for tokenized real-world assets used as collateral on Stellar
 
-It has two parts:
+However far a price feed is pushed **up**, the debt that can be drawn against an RWA token in a Blend v2 pool stays bounded. AegisFi analyzes the token, recommends the pool parameters, stress-tests them, and puts a checking oracle in front of the pool.
 
-1. **Off-chain analysis (TypeScript):** token and issuer analysis, a risk engine
-   that recommends Blend pool and reserve parameters, and a stress-test simulator.
-2. **On-chain AegisFi Oracle Adapter (Soroban / Rust):** set as the Blend pool's
-   oracle. It reads the price from a source oracle (Reflector on mainnet, a mock
-   on testnet), checks it, and only then returns it to the pool.
+![Network](https://img.shields.io/badge/network-Stellar%20testnet-7d00ff?logo=stellar&logoColor=white)
+![Soroban](https://img.shields.io/badge/contracts-Soroban%20%2F%20Rust-orange?logo=rust)
+![TypeScript](https://img.shields.io/badge/analysis-TypeScript-3178c6?logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/app-Next.js%2016-black?logo=nextdotjs)
+![Lending](https://img.shields.io/badge/lending-Blend%20v2-1f9d6b)
+![Status](https://img.shields.io/badge/status-unaudited-red)
 
-**Core claim:** in a pool that prices through AegisFi, however far the source
-price is pushed **up**, the debt that can be drawn against the RWA collateral is
-bounded by
+**[Core claim](#the-core-claim)** · **[The YieldBlox replay](#the-yieldblox-replay)** · **[Quick start](#quick-start)** · **[Design decisions](docs/decisions/README.md)** · **[Threat model](docs/THREAT-MODEL.md)** · **[Governance](GOVERNANCE.md)**
 
-```
-B_max = supply_cap × price_cap × c_factor
-```
+</div>
 
-It holds when the debt asset (USDC) is in `Fixed` mode and keeps its peg, the
-pool admin and the adapter admin (both multisig, both behind 7-day locks) do
-not raise the parameters, and a keeper pokes the adapter. It does **not** bound
-a push **down**: one pushed-down record passes at once and can liquidate thin
-margins (D12, D14). Details: `docs/THREAT-MODEL.md` §2, `docs/decisions/D16.md`.
+> [!WARNING]
+> **Unaudited. Testnet only. Not financial advice.**
+> AegisFi went through several rounds of *internal* review ([`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md), [`docs/AUDIT.md`](docs/AUDIT.md)). No independent security firm has reviewed it. Do not deploy it to mainnet or use it with real funds. The system only **recommends**: nothing is deployed or configured without explicit user approval, and every transaction is signed in the user's own wallet.
 
-**Reference incident:** YieldBlox, 22 February 2026. An attacker supplied 13,003
-USTRY (about $1.05 each) and, using a manipulated Reflector price, borrowed
-1,000,196.70 USDC. Total losses were about $10–11M. Blend's code had no bug;
-the pool's configuration did. With AegisFi's cap ($1.071) and `c_factor` 0.80
-the same position could borrow about 11,100 USDC.
+---
 
-## How the adapter checks a price
+## Table of contents
 
-`lastprice(asset)` for an asset in `Guarded` mode:
+1. [Why AegisFi](#why-aegisfi)
+2. [The core claim](#the-core-claim)
+3. [The YieldBlox replay](#the-yieldblox-replay)
+4. [At a glance](#at-a-glance)
+5. [How it works](#how-it-works)
+6. [Architecture](#architecture)
+7. [The oracle adapter](#the-oracle-adapter)
+8. [Off-chain tools](#off-chain-tools)
+9. [The workbench (web app)](#the-workbench-web-app)
+10. [Operating a guarded pool](#operating-a-guarded-pool)
+11. [Security model](#security-model)
+12. [Deployed addresses (testnet)](#deployed-addresses-testnet)
+13. [Quick start](#quick-start)
+14. [Testing](#testing)
+15. [Repository layout](#repository-layout)
+16. [Documentation map](#documentation-map)
+17. [Status and roadmap](#status-and-roadmap)
+18. [Known limitations](#known-limitations)
+19. [License](#license)
 
-1. Read `lastprice` from the source oracle. No price, or the source fails → `None`.
-2. Older than `max_age_secs`, or timestamped in the future → `None` (staleness).
-3. `price <= 0` → `None`.
-4. Up to `ref × (1 + hard_band)` → clamped to `ref × (1 + cap)` if above it,
-   else unchanged.
-5. Below the band nothing is held back (D14): the price passes at once and
-   unchanged, so liquidations run when value really falls; under
-   `ref × (1 − low_band)` the adapter emits `price_below_band` for the monitor.
-6. Above the hard band (D11, D15): the **last good price**, i.e. the newest
-   record not above the band, from the source's last 12 records inside
-   `window_secs` or from the adapter's stored last good price (written by every
-   fresh read and by `poke`, used while under 24 h old), clamped to the cap.
-   With none, the cap price. Never `None`: a pump held above the band cannot
-   halt liquidations. The adapter emits `price_above_band`.
+---
 
-The design decisions are in [docs/decisions](docs/decisions/README.md).
+## Why AegisFi
 
-Governance (D6, D10; see [GOVERNANCE.md](GOVERNANCE.md)): the admin is an M-of-N
-multisig and the trust root, since it sets `ref_price`. A configured asset's
-config, the source oracle and the guardian change only after a **7-day**
-queue; `ref_price` moves down at once and up by at most `max_ref_step_bps`
-per `min_ref_interval_secs` (D13, D14). A separate **guardian** key can stop new
-borrowing (through the pool guard, `contracts/pool-guard`, which puts the Blend
-pool on ice; liquidations keep running) and cancel queued config, source and
-ref-updater changes, but never its own replacement. The adapter itself has no
-pause (D15). Admin transfer takes two steps (`set_admin`, then
-`accept_admin`). There is no upgrade function.
+Tokenized treasuries, money-market funds and other real-world assets are arriving on Stellar, and lending pools want to accept them as collateral. Most of these tokens trade in **thin markets**, so the price a pool reads can be moved by one trader at almost no cost.
 
-The source timestamp is returned unchanged, so Blend's own 24 h check still
-applies. The debt asset (USDC) uses `Fixed` mode: it always returns `ref_price`
-(1.0) with the current ledger time and never reads the source; the monitor
-alerts when the source's USDC price leaves $0.99–$1.01. An asset with no
-config returns `None`, and so does a missing, stale or non-positive source
-price. Every price the adapter returns is at most `ref_price × (1 + cap)`.
+On **22 February 2026** that is exactly what happened to a Blend v2 pool. An attacker supplied 13,003 USTRY (about $1.05 each), pushed the Reflector price up, and borrowed **1,000,196.70 USDC** against it. Total losses were about **$10–11 million**. Blend's code had no bug: the *pool's configuration* did. Blend lets a pool use a custom oracle, and the oracle was the weak point.
 
-Read [docs/INTERFACES.md](docs/INTERFACES.md) first: it records what Blend v2
-actually calls on its oracle, verified from source, and the design consequences
-(for example, returning `None` reverts the whole Blend transaction, liquidations included).
+AegisFi makes that class of failure structurally bounded:
 
-## Repository layout
+| Layer | What it does |
+|---|---|
+| **Analyzer** | Reads the token, its issuer powers (freeze, clawback), markets, AMMs and oracle, and says whether it can be collateral at all. |
+| **Risk engine** | Turns the analysis into Blend pool and reserve parameters, each with a written reason, and prices the cost of manipulating the market. |
+| **Simulator** | Runs the parameters through 23 stress scenarios, with and without the adapter, using the contract's exact logic. |
+| **Oracle adapter** | A Soroban contract set as the pool's oracle. It reads the source price, checks it, and only then returns it to Blend. |
+| **Pool guard** | The pool's admin contract: a guardian key can stop new borrowing at once, while every other change waits behind a multisig and a 7-day queue. |
+| **Workbench** | A web app that walks through all of it and deploys a guarded pool on testnet, signed in Freighter. |
+
+## The core claim
+
+In a pool that prices through AegisFi, no matter how far the source price is pushed **up**, the debt that can be drawn against the RWA collateral is bounded by
 
 ```
-contracts/aegis-adapter   Soroban adapter (SEP-40)                       Phase 2
-contracts/mock-oracle     Testnet SEP-40 oracle with admin-set prices    Phase 2
-contracts/pool-guard      Blend pool admin: guardian stops borrowing     D15
-packages/analyzer         Issuer flags, SAC check, SDEX/AMM depth        Phase 1
-packages/risk-engine      Parameter recommendations, manipulation cost   Phase 3
-packages/simulator        Stress tests using the adapter's exact logic   Phase 5
-apps/web                  Next.js + Freighter UI                         Phase 6
-scripts/testnet           End-to-end testnet deployment                  Phase 4
-docs/                     INTERFACES.md and design notes
+B_max  =  supply_cap  ×  price_cap  ×  c_factor
 ```
 
-pnpm workspaces for TypeScript, a Cargo workspace for the contracts.
+This holds under stated conditions, and the repository is explicit about them:
 
-## Prerequisites
+- the debt asset (USDC) is in `Fixed` mode and keeps its $1 peg;
+- the pool admin and the adapter admin (both multisigs, both behind 7-day locks) do not raise the parameters;
+- a keeper keeps the adapter's stored last good price fresh.
 
-| Tool | Version | Notes |
-| --- | --- | --- |
-| Node.js | ≥ 24 | |
-| pnpm | 12.26.0 | must be on `PATH` for the root scripts: `corepack enable` (admin shell) or `npm i -g pnpm@12.26.0` |
-| Rust | 1.100.1 | pinned in `rust-toolchain.toml`; rustup installs it on first use |
-| wasm target | `wasm32v1-none` | required by soroban-sdk ≥ 23; installed via `rust-toolchain.toml` |
-| Stellar CLI | 30.0.1 | matches testnet protocol 30; Windows: `winget install Stellar.StellarCLI` |
+It does **not** bound a price pushed **down**. A real fall must be able to liquidate, so a falling price passes through at once, which also means one cheap pushed-down record can liquidate thinly margined borrowers. That limit is measured and alerted, not hidden: see [Known limitations](#known-limitations) and [decision D12](docs/decisions/D12.md).
 
-**Windows note:** without the Visual Studio C++ Build Tools, install rustup with
-the GNU host (`rustup-init.exe --default-host x86_64-pc-windows-gnu`). It ships
-its own linker, and both `cargo test` and `stellar contract build` work with it.
+## The YieldBlox replay
 
-## Commands
+The simulator replays the incident through the adapter's logic, with the figures below taken from the committed [simulation report](packages/simulator/examples/simulation-report.json):
 
-```sh
-pnpm install                   # install TS dependencies
-pnpm test                      # run all TS package tests (vitest)
-pnpm typecheck                 # tsc --noEmit in every package
-pnpm build                     # emit dist/ for every TS package
-stellar contract build         # build contract wasm into target/wasm32v1-none/release
-cargo test --workspace         # run contract unit tests (needs the wasm build first)
+| | No adapter | With AegisFi |
+|---|---|---|
+| Price the pool reads | the manipulated source price (about 100×) | capped at **$1.071** |
+| USDC an attacker can borrow | **1,000,196.70** | **11,140.97** |
+| Bad debt | about 986.7k | **0** |
+
+The cap is `ref_price × (1 + cap)`, with the reference price set to the issuer's published NAV. The attack is no longer profitable at any pump size, which is the point: the defense does not depend on guessing the attacker's budget.
+
+## At a glance
+
+| | |
+|---|---|
+| **Chain** | Stellar, Soroban smart contracts (soroban-sdk 30, Rust 1.100.1), protocol 30 testnet |
+| **Lending protocol** | Blend v2, used unmodified; AegisFi only supplies the pool's oracle and admin |
+| **Price source** | Any SEP-40 oracle (Reflector Pulse on mainnet, a mock on testnet) |
+| **Oracle interface** | Blend calls only `decimals()` and `lastprice(asset)`; the adapter implements both exactly |
+| **Governance** | Adapter admin: 2-of-3 multisig. Config, source oracle and guardian change only through a **7-day queue**. No upgrade function. |
+| **Fast brakes** | A guardian key can stop new borrowing, revoke the reference-price key, or cancel a queued change. It can never cancel its own replacement. |
+| **Stress tests** | 23 scenarios, each run with and without the adapter |
+| **Tests** | Rust contract tests, TypeScript package tests, adapter ↔ simulator parity vectors, a browser end-to-end test with a wallet protocol stand-in |
+| **Claims on the site** | Every statement on the "What the tests show" section is bound to named tests by `pnpm proof` |
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["1. Analyze<br/>issuer flags, SAC,<br/>markets, oracle"] --> B["2. Recommend<br/>Blend + adapter<br/>parameters"]
+  B --> C["3. Stress-test<br/>23 scenarios,<br/>with / without adapter"]
+  C --> D["4. Deploy on testnet<br/>pool + adapter + guard<br/>signed in your wallet"]
+  D --> E["5. Operate<br/>keeper, monitor,<br/>guardian brakes"]
 ```
 
-The adapter's tests load `mock_oracle.wasm` with `contractimport!`, so run
-`stellar contract build` before `cargo test` (`pnpm test:contracts` does both).
-A crate dependency on the mock would be simpler, but its native cdylib does not
-link on Windows GNU ("export ordinal too large").
+1. **Analyze a token.** The analyzer reads the issuer's flags (freeze, clawback, authorization), the Stellar Asset Contract, the order book and AMM depth, holder concentration, the issuer's `stellar.toml`, and the price an oracle quotes. Red lines turn "this token cannot be collateral" into a hard answer instead of a recommendation.
+2. **Get parameters.** The risk engine derives `c_factor`, `supply_cap`, `l_factor`, `max_util`, `min_collateral` and the adapter's bands, each with its reason. Every coefficient lives in [`risk-config.json`](packages/risk-engine/config/risk-config.json).
+3. **Stress-test them.** The simulator runs a synthetic portfolio of 50 positions through attacks, market moves, issuer events and feed failures.
+4. **Deploy.** A Blend v2 pool with the adapter as its oracle is built step by step on testnet. The server prepares each transaction; the wallet signs it.
+5. **Operate.** A keeper refreshes the stored price, a monitor watches the adapter and the pool, and a guardian key can stop new borrowing in one transaction.
 
-Without pnpm on `PATH`, call the recursive form directly, e.g.
-`corepack pnpm -r --if-present run test`.
+## Architecture
 
-Copy `.env.example` to `.env` for testnet keys. `.env` is git-ignored.
+```mermaid
+flowchart TB
+  SRC[("Source oracle<br/>SEP-40<br/>Reflector Pulse / mock")]
+  NAV[("NAV feed (optional)<br/>second, independent source")]
 
-## Analyzer (Phase 1)
+  subgraph CHAIN["Stellar (Soroban)"]
+    direction TB
+    AD["aegis-adapter<br/>checks every price"]
+    POOL["Blend v2 pool<br/>(unmodified)"]
+    PG["pool-guard<br/>the pool's admin"]
+    AD -->|"decimals, lastprice"| POOL
+    PG -->|"set_status, queue_set_reserve"| POOL
+    PG -.->|"reads guardian"| AD
+  end
 
-Prints a risk card JSON (schema 1.4.0) for one token: token type (SAC or
-custom contract), issuer flags, how many keys each issuer power needs, SAC
-admin, the issuer's stellar.toml (SEP-1: listed, reserve attestation, SEP-8),
-holders and concentration, SDEX depth, classic, Soroswap and Aquarius AMM
-pools, 7-day volume and volatility (with a 95 % upper bound, fat-tail and
-sparse-data measures), the oracle price and its kind, the four red lines and a
-liquidation-suitability verdict.
-Read-only on both networks; mainnet is used only to inspect real tokens.
+  SRC --> AD
+  NAV -.-> AD
+
+  subgraph OFF["Off-chain (TypeScript)"]
+    direction LR
+    AN["analyzer"] --> RE["risk-engine"] --> SIM["simulator<br/>(adapter logic copy)"]
+  end
+
+  WEB["apps/web<br/>workbench + Freighter"]
+  KP["keeper<br/>poke(asset)"]
+  MON["monitor<br/>alerts"]
+  MS["2-of-3 multisig<br/>admin"]
+  GU["guardian key"]
+
+  OFF --> WEB
+  WEB -->|"you sign"| CHAIN
+  KP --> AD
+  MON -.->|"reads events"| CHAIN
+  MS -.->|"admin, 7-day queue"| CHAIN
+  GU -.->|"pause borrowing, cancel"| PG
+```
+
+The Blend pool is untouched. AegisFi plugs in at the two places Blend already allows: the **oracle address** (the adapter) and the **pool admin** (the pool guard). The simulator contains a line-for-line TypeScript copy of the adapter, and a parity test proves the copy and the contract agree (see [Testing](#testing)).
+
+## The oracle adapter
+
+Blend v2 calls exactly two functions on its oracle: `decimals() -> u32` and `lastprice(Asset::Stellar(address)) -> Option<PriceData>`. It reads the price once per transaction and **reverts the whole transaction if the oracle returns `None`**. That makes `None` dangerous: it halts borrowing, withdrawals, and liquidations for everyone holding that asset. The adapter is therefore built to *answer*, not to stay silent.
+
+How `lastprice(asset)` decides, for an asset in `Guarded` mode:
+
+```mermaid
+flowchart TD
+  S["Read lastprice from the source"] --> OK{"fresh and positive?"}
+  OK -- "no" --> SB{"standby enabled and<br/>NAV + stored price usable?"}
+  SB -- "yes" --> SBP["bounded standby price"]
+  SB -- "no" --> NONE["None (feed is the problem)"]
+  OK -- "yes" --> UP{"above the hard band?"}
+  UP -- "yes" --> LG["last good price<br/>(window record or stored),<br/>else the cap. Never None."]
+  UP -- "no" --> CAP{"above the cap?"}
+  CAP -- "yes" --> CL["clamp to ref × (1 + cap)"]
+  CAP -- "no" --> PASS["pass unchanged"]
+  LG --> NC["NAV cross-check on a fall"]
+  CL --> NC
+  PASS --> NC
+  NC --> OUT["answer, source timestamp unchanged"]
+```
+
+| Rule | What it means |
+|---|---|
+| **Cap** | A price above `ref × (1 + cap)` is clamped to it. Every returned price is at most the cap. |
+| **Upper limit (hard band)** | A price far above the reference is not trusted at all. The adapter answers the last good price (a recent in-band record from the source, or one the keeper stored), else the cap. Holding a pump above the band cannot halt liquidations. |
+| **Falls pass at once** | A falling price is never capped or held back, so a real drop liquidates on time. Under a lower line the adapter emits `price_below_band` for the monitor. |
+| **NAV cross-check** | With a second NAV feed configured, a sharp one-record fall is held at a line near the NAV until the source repeats it for the confirmation period. A broken, stale or hostile NAV feed can never make the answer worse than without it. |
+| **Fixed debt asset** | USDC is quoted at its reference price without reading any feed, which is what makes `B_max` exact. A monitor alerts if the source's USDC price leaves $0.99–$1.01. |
+| **Standby** | When the source is silent, a bounded standby answer comes from the stored last good price and a fresh NAV, never above either. |
+| **Timestamps** | The source timestamp is returned unchanged, so Blend's own 24-hour staleness check still applies. |
+| **No config, no price** | An asset the adapter does not know about returns `None`. |
+
+Governance of the adapter is deliberately slow for anything that matters:
+
+- the admin is an **M-of-N multisig** and is the trust root (it sets the reference price);
+- an asset's config, the source oracle, the guardian and the NAV oracle change only after a **7-day queue** that anyone can apply afterward and the guardian or admin can cancel;
+- the reference price moves **down at once** (to follow a real fall, never below the live market) and **up by a bounded step per interval**;
+- the **guardian** can stop new borrowing, revoke the reference-price key, and cancel queued changes, but **cannot cancel its own replacement**;
+- admin transfer takes two steps, and there is **no upgrade function**.
+
+Every one of these rules has a numbered design decision with its reasoning and cost: [`docs/decisions`](docs/decisions/README.md) (D1 to D19).
+
+## Off-chain tools
+
+| Package | What it does | Entry point |
+|---|---|---|
+| [`packages/analyzer`](packages/analyzer) | Risk card JSON for one token: issuer powers and the keys each needs, SAC admin, `stellar.toml` (SEP-1), holders, SDEX and AMM depth (classic, Soroswap, Aquarius), volume and volatility, the oracle price, four red lines and a verdict. Read-only on both networks. | `pnpm run analyze` |
+| [`packages/risk-engine`](packages/risk-engine) | Blend and adapter parameters with reasons. Computes the cost of pushing the price on every venue and enforces `cost ≥ k × gain`. Also grades existing pools. | `pnpm run recommend`, `pnpm scan-pool` |
+| [`packages/simulator`](packages/simulator) | 23 scenarios through a TypeScript copy of the adapter, with and without it. | `pnpm simulate` |
+| [`scripts/testnet`](scripts/testnet) | End-to-end deployment, keeper, monitor, status check, NAV watcher. | `pnpm setup:pool`, `pnpm keeper`, `pnpm monitor` |
+
+### Analyze a token
 
 ```sh
 cd packages/analyzer
 pnpm run analyze --network mainnet \
   --asset USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC \
   --asset-class tokenized_treasury --out ustry.json
-pnpm run analyze --network mainnet --contract C... --uses-adapter true
-pnpm run analyze --help
 ```
 
-Planned-setup inputs (`--uses-adapter`, `--liquidator-auth-planned`,
-`--contract-reviewed`, `--reference-nav`) decide the red lines that depend on
-how the pool will be set up; undeclared ones make the verdict `NEEDS_INPUT`.
-Exit code 2 means bad input. Example output:
-[`packages/analyzer/examples/ustry-mainnet.json`](packages/analyzer/examples/ustry-mainnet.json).
+Planned-setup flags (`--uses-adapter`, `--liquidator-auth-planned`, `--contract-reviewed`, `--reference-nav`) decide the red lines that depend on how the pool will be set up. An undeclared one leaves the verdict at `NEEDS_INPUT`. Example output: [`ustry-mainnet.json`](packages/analyzer/examples/ustry-mainnet.json).
 
-## Testnet deployment (Phase 2)
-
-```sh
-stellar contract build
-node scripts/testnet/src/deploy-oracles.ts   # --force to redeploy
-```
-
-Deploys `mock-oracle` and `aegis-adapter` (source = the mock) and writes their
-IDs to `.env`. With an empty `ADMIN_SECRET` it generates and funds a new
-testnet key, saved only in `.env`. Details:
-[`scripts/testnet/README.md`](scripts/testnet/README.md).
-
-Current deployment (testnet, 2026-12-06, after D14):
-
-| Contract | Address |
-| --- | --- |
-| mock-oracle | [`CBYROHVWABLMB3TZYWQWVAL6GVILTWWFT6AEVFTQDQCOQEU23DE26RKI`](https://stellar.expert/explorer/testnet/contract/CBYROHVWABLMB3TZYWQWVAL6GVILTWWFT6AEVFTQDQCOQEU23DE26RKI) |
-| aegis-adapter | [`CDAL5R33VYER5766HLBLSJ5TDXZ2PNNNYVZCNEBAOHNJIYYUPMPSKKXV`](https://stellar.expert/explorer/testnet/contract/CDAL5R33VYER5766HLBLSJ5TDXZ2PNNNYVZCNEBAOHNJIYYUPMPSKKXV) |
-
-The adapter (wasm `ab5974bb…`) has the guardian
-`GBXB5ODYGC5Y25UAJASI6HP7DBFQMVTGAUAPSKVUXDQSNSOTRXTRBE6Y`; its assets are
-configured by the Phase 4 setup. The adapter's admin is the 2-of-3 multisig
-[`GCL2ZX4IDJ4OTZOD6R63MM4QAJXOU2EE6DCMHLZNXM5Q2AH2AK7WPGAY`](https://stellar.expert/explorer/testnet/account/GCL2ZX4IDJ4OTZOD6R63MM4QAJXOU2EE6DCMHLZNXM5Q2AH2AK7WPGAY)
-(the mock oracle keeps the single deploy key).
-
-## Testnet pool (Phase 4)
-
-```sh
-node --conditions=aegisfi-source scripts/testnet/src/setup-pool.ts   # or: pnpm setup:pool
-```
-
-One script builds an AegisFi-guarded Blend v2 pool on testnet, in ten logged
-and verified steps: mock RWA (AUTH_REQUIRED + clawback), mock oracle price,
-adapter configs (multisig), our own Blend v2 stack from blend-utils' wasm
-with the pool's oracle = adapter, the risk engine's reserve parameters,
-backstop LP up to the threshold, activation, authorization of the pool and a
-demo liquidator on the RWA SAC, a demo borrow, and the pool admin handed to
-the multisig. Pool: [`CDCX3V4FMACLT3AJYL6GLIVZNN2OGPONCFOXXMS3QYRHAYVDDDT3PIG2`](https://stellar.expert/explorer/testnet/contract/CDCX3V4FMACLT3AJYL6GLIVZNN2OGPONCFOXXMS3QYRHAYVDDDT3PIG2).
-Details: [`scripts/testnet/README.md`](scripts/testnet/README.md), docs/INTERFACES.md §17.
-
-## Risk engine (Phase 3)
-
-Turns an analyzer risk card (schema 1.1+) and two user assumptions
-(liquidation time, target pool size) into Blend and adapter parameters, each
-with a rationale. Every coefficient is in
-[`packages/risk-engine/config/risk-config.json`](packages/risk-engine/config/risk-config.json).
+### Get parameters
 
 ```sh
 cd packages/risk-engine
-pnpm run recommend --card ../analyzer/examples/ustry-mainnet.json   --liquidation-days 1 --pool-size-usd 1000000 --uses-adapter true   --reference-nav 1.08 --backstop-usd 62500 --out report.json
+pnpm run recommend --card ../analyzer/examples/ustry-mainnet.json \
+  --liquidation-days 1 --pool-size-usd 1000000 --uses-adapter true \
+  --reference-nav 1.08 --backstop-usd 62500 --out report.json
 ```
 
-- The issuer's NAV is required for NAV-backed classes (`--reference-nav`); it
-  becomes `ref_price`. An oracle more than 20 % away from it blocks the
-  recommendation.
-- If the issuer can freeze or claw back, `--backstop-usd` is required and
-  `supply_cap` is sized so the backstop covers a permanent freeze of B_max.
+The core formulas, with every coefficient in the config file:
 
-- Red lines are re-checked with the declared setup; a triggered one gives
-  `NOT_ELIGIBLE` ("this token cannot be collateral") and no parameters.
-- `c_factor = 1 − (h_vol + h_liq + h_iss)`, never above the limit at which
-  pushing the price to the cap pays: `(1 + cap) × c_factor ≤ 1 − stress drop − margin`.
-- `supply_cap` = smallest of: what the market absorbs within the slippage limit,
-  what the pool can lend against, the `cost ≥ k × gain` manipulation rule and
-  the backstop (jump risk).
-- Adapter: cap, hard band, low band, confirmation window, max age and the
-  daily `ref_price` step, each with its reason.
-- Downward bound (D12): the HF above which only a push held for the window can
-  liquidate, and whether that push costs ≥ k × what it takes. Reported
-  (`DOWNWARD_BOUND` / `DOWNWARD_UNBOUNDED`), not enforced: `B_max` covers only
-  the upward side.
-- h_vol uses the 95 % upper bound of σ and a fat-tail z (Student-t matched to
-  the observed kurtosis); thin trading gives `VOLATILITY_SPARSE_DATA`.
-- Manipulation cost is computed per venue (SDEX pairs, classic, Soroswap and Aquarius AMMs) from the
-  card's raw order book levels and AMM reserves; the cheapest venue is the lower bound.
+```
+c_factor   = 1 − (h_vol + h_liq + h_iss)        capped so pushing to the cap never pays
+h_vol      = z × σ_daily × √T                    95% upper bound of σ, fat-tail z
+h_liq      = slippage selling the position into the order book / AMMs
+h_iss      = issuer freeze / clawback surcharge
+supply_cap = the smallest of: what the market absorbs, what the pool can lend against,
+             the manipulation rule (cost ≥ k × gain), and the backstop (jump risk)
+```
 
-Example output: [`packages/risk-engine/examples/ustry-mainnet-report.json`](packages/risk-engine/examples/ustry-mainnet-report.json).
+If the issuer can freeze or claw back tokens, the recommendation requires a backstop figure and sizes `supply_cap` so the backstop can cover a permanent freeze at `B_max`. A triggered red line returns `NOT_ELIGIBLE` and **no parameters at all**.
 
-### Pool scan (existing Blend pools)
-
-A read-only safety score for pools already on chain: oracle prices and their
-age, what a k× pump of each collateral's oracle price could borrow and what it
-would cost on the cheapest Stellar venue, supply caps, and the backstop the
-pool stores. Grades A–F; exit 1 for D or F.
+### Scan an existing pool
 
 ```sh
 pnpm scan-pool --network mainnet --pool YieldBloxV2 --pool FixedV2 --out scan.json
 ```
 
-Live result (2026-12-05): both mainnet v2 pools are on ice and report to a
-backstop whose LP token is worth $0; grade D. Details: docs/INTERFACES.md §21.6,
-example [`packages/risk-engine/examples/blend-mainnet-scan.json`](packages/risk-engine/examples/blend-mainnet-scan.json).
+A read-only A–F grade for Blend v2 pools already on chain (oracle prices and age, what a k× pump could borrow and what it costs, supply caps, the pool's stored backstop). The worst finding sets the grade; exit code 1 for D or F. A weekly table of known mainnet pools is generated by `pnpm pool-table`.
 
-## Stress tests (Phase 5)
+### Stress-test
 
 ```sh
-pnpm simulate -- --out report.json     # or: cd packages/simulator && pnpm run simulate
+pnpm simulate -- --out report.json
 ```
 
-`packages/simulator` prices every scenario through a line-for-line TypeScript
-copy of the adapter (`src/adapter.ts`). Parity is tested, not assumed: a
-contract test runs 2,490 price checks, 680 `lastprice` calls and 218 config
-validations through the real contract and writes them to
-`test/fixtures/adapter-vectors.json`; the Rust test fails if the fixture is
-stale and the TS test replays every vector.
+The 23 scenarios fall into four groups: **attacks** (pumps, held pumps, downward pushes, stolen reference-price key, the YieldBlox replay), **market moves** (falls, liquidity cuts, cascades, interest, Blend's auction mechanics), **issuer risk** (freeze, backstop value) and **operations** (silent, late or wrong feeds). Each result is labelled by a documented rule as *Protected*, *Same by design* (a real fall passes through on purpose) or *Known limit*.
 
-Inputs: the risk engine's report (pool and adapter parameters), the analyzer
-card (order book and AMM depth for liquidations and push costs) and
-[`config/sim-config.json`](packages/simulator/config/sim-config.json): 50
-positions with health factors 1.05–2.0, the Phase 4 backstop, scenario knobs.
-Each scenario yields chart-ready columns (`chart.x`, `liquidatedPositions`,
-`badDebtUsd`, `backstopCoverage`) per variant, with and without the adapter.
+Parity is tested, not assumed: a contract test pushes thousands of price checks, `lastprice` calls and config validations through the real contract and writes them to [`adapter-vectors.json`](packages/simulator/test/fixtures/adapter-vectors.json). The Rust test fails if that file is stale and the TypeScript test replays every vector.
 
-USTRY report (c_factor 0.83, supply cap 68,000, B_max $62,174; 50 positions,
-$36,533 borrowed, backstop $62,501):
-
-| Scenario | AegisFi adapter | No adapter |
-| --- | --- | --- |
-| Price −5 / −15 / −30 % | 1 / 7 / 20 liquidated, bad debt 0 / 0 / 513 | same (downward moves pass) |
-| Oracle stale 6 h, market −15 % | `None` after 15 min: 5 positions blocked until the feed resumes | stale price accepted |
-| Pushed 10× / 100× | capped at 1.1016: borrow 7.3k, no bad debt | borrows 71.7k / 463.5k (pool to max_util), backstop covers 99 % / 14 % |
-| Pushed to the band edge | capped at 1.1016: borrow 7.3k, no bad debt | — |
-| Issuer freeze, permanent | bad debt = all debt (36.5k), covered by the backstop | same |
-| YieldBlox replay | 11,140.97 USDC with any band (never above the cap) | 1,000,196.70 USDC, bad debt 986.7k |
-| Breaker attack (2× pump over a −8 % fall, 6 h) | 2 liquidated, as without the attack (window and D15) | 0: liquidations stop for 6 h |
-| Pump held above the band 3 h (D15) | adapter read before: 2 of 2 underwater stay liquidatable throughout; nobody read it: the cap after 55 min | 0 liquidatable for 3 h |
-| Downward push −25 %, 1 record | passes at once (D14), as without the adapter | same |
-| Cascade after −8 % | half liquidated after 300 s, as without the adapter (D14) | 300 s |
-| Backstop, BLND −50 % / −80 % | covers 57.7 % / 27.7 % of a freeze at B_max | — |
-
-Also: NAV moves with a stale `ref_price`, interest accrual over a year, and
-Blend's liquidation auction (lot ramp, bid decay, partial fills).
-
-Example output: [`packages/simulator/examples/simulation-report.json`](packages/simulator/examples/simulation-report.json).
-Model notes and limits: docs/INTERFACES.md §18.
-
-## Web app (Phase 6)
+## The workbench (web app)
 
 ```sh
-corepack pnpm --filter @aegisfi/web dev      # http://127.0.0.1:3000 (loopback only)
+corepack pnpm --filter @aegisfi/web dev      # http://127.0.0.1:3000  (loopback only)
 ```
 
-Four screens: (1) token analysis and risk card, (2) parameter recommendations
-with their reasons, editable and re-checked with the contracts' limits, (3) stress
-tests and the YieldBlox comparison, (4) a Blend v2 pool deployed on testnet with
-the AegisFi adapter as oracle, each step signed in Freighter. Secret keys stay on
-the server. Details, env flags and the local test signer:
-[`apps/web/README.md`](apps/web/README.md), docs/INTERFACES.md §19.
+Open **`/workbench`**. It is a single app with two tabs:
 
-A second tab, **Scan an existing Blend pool**, runs the pool scan
-(`POST /api/scan-pool`, read-only) for a named mainnet pool or any pool
-address, with an offline option that loads the committed mainnet scan.
+- **Set up a guarded pool**: four steps (token and risk card, parameters, stress test, deploy) with a live summary of your setup. Every recommended parameter shows its reason; you can change any value and it is re-checked with the same limits the contracts enforce.
+- **Scan pools**: grades for the known mainnet Blend v2 pools, with a detailed scan for any pool address.
 
-Demo run (2026-12-05, after the second audit): pool `CDCZXXUHIZVS3TE33VVJ6VDKWYEUV5B6WKFTK57Z2A6CIIX65URNJGUH`; earlier (2026-12-04): `CBY6NMMS6JO3REVNCYFZPA5GSTUW4SV5RGIIMHOWZAQPJPENJNE3KS2L`,
-status 0, oracle = adapter, deployed from the browser in 10 steps.
+Useful to know:
 
-## Governance, threat model, pilot
+- **One-click demo.** *Run the YieldBlox demo* loads a saved USTRY card, fills steps 1 to 3 and puts the YieldBlox comparison first. It never signs anything, and it stops before the deploy step.
+- **Shareable state.** The token, asset class, active step and edited parameters live in the URL and in local storage. A link rebuilds the same setup. No wallet address or secret ever enters the URL.
+- **Offline fallback.** If Horizon or Soroban RPC cannot be reached, a committed mainnet card and scan stand in, and the app says so.
+- **Report.** After the stress test, download a JSON or printable HTML report: the risk card, each recommended parameter with its reason, your changes, `B_max`, the stress results, the date and the data sources.
+- **Plain wording.** Internal terms such as decision numbers and contract error names are shown in plain words, with the technical term in a tooltip on hover and keyboard focus.
+- **Wallet.** Signing is done in [Freighter](https://www.freighter.app). The server prepares transactions and holds no user keys; relay and the local test signer only accept transactions the server itself prepared.
 
-- [GOVERNANCE.md](GOVERNANCE.md): roles, delays, procedures, key compromise.
-- [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md): the claim, trust assumptions,
-  attacks and mitigations, invariants and how to reproduce (audit preparation).
-- [docs/PILOT.md](docs/PILOT.md): a draft testnet pilot with an issuer and a
-  pool curator.
-- CI: [.github/workflows/ci.yml](.github/workflows/ci.yml).
-- Site claims: `pnpm proof` runs the tests behind each statement of the
-  "What the tests show" section (`scripts/proof/claims.json`) and writes
-  `apps/web/data/proof.json`; the badges, dates and the `/proof` page come from
-  that file, never from hand-typed text. CI runs it with `--check`.
-- One-shot status check of the testnet adapter and pool: `pnpm status`
-  (`--adapter`, `--pool`, `--json`, `--out`). Exit 1 on an alert.
-- Continuous monitor: `pnpm monitor` polls every 60 s, reads every adapter
-  event, tracks `None` streaks, sustained deviation from `ref_price` and
-  parameter changes, and alerts to stdout, a JSONL log and an optional
-  Slack/Discord webhook (`AEGIS_MONITOR_WEBHOOK_URL`). `pnpm monitor --once` for
-  a scheduler. Findings and procedures: GOVERNANCE.md §4.
-- Keeper (D15): `pnpm keeper` keeps the adapter's stored last good price
-  fresh by calling `poke(asset)`, so a pump held above the band past the
-  window is answered with an honest price instead of the cap. `--once`,
-  `--dry-run`, `--interval`, `--refresh`; key `KEEPER_SECRET` (fees only).
+The interface is English. A language switch (EN/TR) covers the landing page.
 
-## Rules
+## Operating a guarded pool
 
-- Testnet only. No mainnet deployment in this version.
-- The system only **recommends**. Nothing is deployed or configured without the
-  user's explicit approval.
-- Out of scope for this version: TWAP, multi-source pricing, mainnet
-  deployment.
+| Tool | Command | Purpose |
+|---|---|---|
+| **Keeper** | `pnpm keeper` | Calls `poke(asset)` so the adapter's stored last good price stays fresh. A pump held above the band past the confirmation window is then answered with an honest price instead of the cap. `--once`, `--dry-run`, `--interval`. The key only pays fees. |
+| **Monitor** | `pnpm monitor` | Polls every 60 s, reads every adapter event and alerts on new findings, `None` streaks, sustained deviation from the reference price, price above or below the band, parameter changes, queued pool-admin changes, thin markets and USDC peg drift. Output: stdout, JSONL, optional Slack or Discord webhook. |
+| **Status** | `pnpm status` | One-shot health check of the adapter and pool; exit 1 on an alert. |
+| **NAV watcher** | `pnpm nav-watch` | Read-only comparison of the DEX-derived price with an independent NAV feed on mainnet. |
 
-## Status
+Runbooks for source outages, a USDC de-peg, a sudden drop and a NAV feed failure are in [GOVERNANCE.md](GOVERNANCE.md).
 
-| Phase | Scope | Status |
-| --- | --- | --- |
-| 0 | Monorepo skeleton, interface research (`docs/INTERFACES.md`) | done |
-| 1 | `analyzer` | done |
-| 2 | `mock-oracle`, `aegis-adapter` | done |
-| 3 | `risk-engine` | done |
-| 4 | `scripts/testnet` end-to-end | done |
-| 5 | `simulator` and YieldBlox replay | done |
-| 6 | `apps/web` | done |
-| Audit | Confirmation window, timelocks and guardian, NAV and backstop inputs, SEP-1, holders, Soroswap, 7 new scenarios, web hardening, CI, governance docs (docs/INTERFACES.md §20) | done |
-| Gaps | Aquarius AMM, volatility upper bound and fat tails, `pnpm status`, pilot liquidator/revenue notes, CI wasm build fix, `pnpm scan-pool` for existing Blend pools (docs/INTERFACES.md §21) | done |
+## Security model
+
+**What an attacker with a pump can and cannot do**
+
+| Attack | Result |
+|---|---|
+| Push the source price up (any size) | Capped; borrowing stays within `B_max` |
+| Hold the price just under the upper limit | Answered with the cap; fair-price falls below it are not liquidated until the source returns (a [known limit](#known-limitations)) |
+| Hold a pump above the limit to stop liquidations | The last good price answers; liquidations continue |
+| Steal the reference-price key | Moves are bounded per interval; it can only cut the price to the live source; the fixed USDC price cannot move at all |
+| Steal the guardian key | Can stop new borrowing and cancel queued changes, nothing else |
+| Corrupt or silence the NAV feed | The answer is never worse than without the feed |
+| Admin tries to raise `c_factor` or the supply cap | Waits behind Blend's 7-day lock and the pool guard's own 7-day limit queue; the guardian can cancel |
+
+**Built in**
+
+- Checked arithmetic in the contracts; a negative test for every attack class.
+- Every governance action requires authorization and emits an event the monitor reads.
+- Server hardening for the web app: loopback-only listener, Host allow-list, same-origin JSON-only POSTs, rate limits, request timeouts, redaction of secrets in errors.
+- Secret keys exist only in the git-ignored `.env`; nothing secret is committed or sent to the browser.
+
+The full list of trust assumptions, attacks, mitigations and invariants, with commands to reproduce each, is in [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md). Preparation for an external audit is in [`docs/AUDIT.md`](docs/AUDIT.md).
+
+## Deployed addresses (testnet)
+
+Current D17 deployment (testnet, 2026-12-07):
+
+| Contract | Address |
+|---|---|
+| Guarded Blend v2 pool | [`CAMDEL2JLTK6QSIV7QSHUGBULIBCNEARSQZUVOQWE2VDOX7PUFPXKLLG`](https://stellar.expert/explorer/testnet/contract/CAMDEL2JLTK6QSIV7QSHUGBULIBCNEARSQZUVOQWE2VDOX7PUFPXKLLG) |
+| aegis-adapter | [`CBNKCYELQFTFG7PV4ZKSGGBLGAZ34XG3VYCCQOTEVYU3ZWZOJG6LEDVI`](https://stellar.expert/explorer/testnet/contract/CBNKCYELQFTFG7PV4ZKSGGBLGAZ34XG3VYCCQOTEVYU3ZWZOJG6LEDVI) |
+| pool-guard (the pool's admin) | [`CDVJM2XCL5V4WOHSXSZ4PBOW3PVQQZWTYYWR23CWEEPOWWVXGESUJLPQ`](https://stellar.expert/explorer/testnet/contract/CDVJM2XCL5V4WOHSXSZ4PBOW3PVQQZWTYYWR23CWEEPOWWVXGESUJLPQ) |
+| mock source oracle | [`CBYROHVWABLMB3TZYWQWVAL6GVILTWWFT6AEVFTQDQCOQEU23DE26RKI`](https://stellar.expert/explorer/testnet/contract/CBYROHVWABLMB3TZYWQWVAL6GVILTWWFT6AEVFTQDQCOQEU23DE26RKI) |
+| mock NAV oracle | [`CANYTY54P2CGZJL5WZ7Z6HOEQ6GJG27RODF22I6JEPPFYMVQVP57MRMW`](https://stellar.expert/explorer/testnet/contract/CANYTY54P2CGZJL5WZ7Z6HOEQ6GJG27RODF22I6JEPPFYMVQVP57MRMW) |
+| Adapter admin (2-of-3 multisig) | [`GCL2ZX4IDJ4OTZOD6R63MM4QAJXOU2EE6DCMHLZNXM5Q2AH2AK7WPGAY`](https://stellar.expert/explorer/testnet/account/GCL2ZX4IDJ4OTZOD6R63MM4QAJXOU2EE6DCMHLZNXM5Q2AH2AK7WPGAY) |
+| Guardian | [`GBXB5ODYGC5Y25UAJASI6HP7DBFQMVTGAUAPSKVUXDQSNSOTRXTRBE6Y`](https://stellar.expert/explorer/testnet/account/GBXB5ODYGC5Y25UAJASI6HP7DBFQMVTGAUAPSKVUXDQSNSOTRXTRBE6Y) |
+
+The Blend v2 stack (backstop, factory, comet pool, emitter) is deployed from blend-utils' wasm; its hashes are checked by the setup script. Earlier deployments (D15 and D16 pools) remain on chain. Details and wasm hashes: [`docs/INTERFACES.md`](docs/INTERFACES.md) §25.4 and §28.4.
+
+## Quick start
+
+**Prerequisites**
+
+| Tool | Version | Notes |
+|---|---|---|
+| Node.js | ≥ 24 | |
+| pnpm | 12.26.0 | `corepack enable` (admin shell) or `npm i -g pnpm@12.26.0` |
+| Rust | 1.100.1 | pinned in `rust-toolchain.toml`; rustup installs it on first use |
+| wasm target | `wasm32v1-none` | installed via `rust-toolchain.toml` |
+| Stellar CLI | 30.0.1 | matches testnet protocol 30 |
+
+Windows without the Visual Studio C++ Build Tools: install rustup with the GNU host (`rustup-init.exe --default-host x86_64-pc-windows-gnu`).
+
+**Install, build, test**
+
+```sh
+pnpm install                   # TypeScript dependencies
+pnpm typecheck                 # tsc --noEmit in every package
+pnpm test                      # TypeScript tests (vitest)
+stellar contract build         # contract wasm into target/wasm32v1-none/release
+cargo test --workspace         # contract tests (needs the wasm build first)
+```
+
+The adapter's tests load `mock_oracle.wasm`, so build the contracts before `cargo test` (`pnpm test:contracts` does both).
+
+**Run the workbench**
+
+```sh
+corepack pnpm --filter @aegisfi/web dev      # http://127.0.0.1:3000
+```
+
+Everything up to the stress test works without a wallet or any keys. Open `/workbench` and press *Run the YieldBlox demo*.
+
+**Deploy your own guarded pool on testnet**
+
+```sh
+cp .env.example .env                                   # testnet keys stay in .env (git-ignored)
+stellar contract build
+node scripts/testnet/src/deploy-oracles.ts             # mock oracle + adapter
+node --conditions=aegisfi-source scripts/testnet/src/setup-pool.ts   # or: pnpm setup:pool
+```
+
+The setup script builds the pool in logged, verified steps: a mock RWA with the same issuer flags as the real token, adapter configuration, a Blend v2 stack with the adapter as oracle, the risk engine's reserve parameters, backstop funding, activation, authorizing the pool and a demo liquidator on the token, a demo borrow, and handing the pool's admin to the guard. Details: [`scripts/testnet/README.md`](scripts/testnet/README.md).
+
+## Testing
+
+```sh
+cargo test --workspace         # adapter, mock oracle, pool guard
+pnpm test                      # analyzer, risk engine, simulator, web, testnet scripts
+pnpm proof                     # runs the tests behind each public claim
+```
+
+| Layer | What it checks |
+|---|---|
+| **Contract tests** | Every rule above, governance queues and expiry, admin handover, guardian limits, the NAV cross-check, standby, and property tests that the answer always stays between the NAV line and the cap |
+| **Parity** | The simulator's adapter copy matches the contract on every generated vector |
+| **Analyzer, risk engine** | Offline fixtures and fakes; no test needs the network |
+| **Web** | URL state, offline fallback, the demo stopping before the deploy step, report content, stress summary labels, server hardening |
+| **Browser end-to-end** | A real Chrome run through the whole workbench using a stand-in that speaks the Freighter wallet protocol ([`apps/web/e2e`](apps/web/e2e)) |
+| **Public claims** | `scripts/proof/claims.json` binds each statement on the site to named tests; `pnpm proof` runs only those and writes `apps/web/data/proof.json`. Badges and the `/proof` page come from that file, never from typed text. |
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) builds the wasm and runs formatting, clippy, contract tests, mutation testing of the adapter, build, typecheck, the TypeScript tests and `pnpm proof --check`. It needs no secrets and writes nothing to a network.
+
+## Repository layout
+
+```
+contracts/aegis-adapter     Soroban oracle adapter (SEP-40)
+contracts/mock-oracle       Testnet SEP-40 oracle with admin-set prices
+contracts/pool-guard        The Blend pool's admin: guardian brake, reserve limits
+packages/analyzer           Token and issuer analysis, order book and AMM depth
+packages/risk-engine        Parameter recommendations, manipulation cost, pool grades
+packages/simulator          Stress tests using the adapter's exact logic
+apps/web                    Next.js workbench with Freighter signing
+scripts/testnet             Deployment, keeper, monitor, status, NAV watcher
+scripts/proof               Binds public claims to the tests behind them
+docs/                       Interfaces, decisions, threat model, methodology, pilot
+```
+
+pnpm workspaces for TypeScript, a Cargo workspace for the contracts. TypeScript runs directly from source through a `aegisfi-source` package condition during development and tests.
+
+## Documentation map
+
+| Read this | For |
+|---|---|
+| [`docs/INTERFACES.md`](docs/INTERFACES.md) | What Blend v2, SEP-40, Reflector and Horizon actually do, verified from source with line references. **Start here.** |
+| [`docs/decisions`](docs/decisions/README.md) | D1 to D19: what each rule does, why, and what it costs |
+| [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md) | The claim, trust assumptions, attacks, mitigations, invariants |
+| [`GOVERNANCE.md`](GOVERNANCE.md) | Roles, delays, procedures, key compromise, runbooks |
+| [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) | How the A–F pool grade is computed |
+| [`docs/PILOT.md`](docs/PILOT.md) | A draft testnet pilot with an issuer and a pool curator |
+| [`docs/PRECEPT.md`](docs/PRECEPT.md) | Compatibility notes for oracle consumers that need a 7-decimal feed |
+| [`docs/AUDIT.md`](docs/AUDIT.md) | Audit preparation |
+
+## Status and roadmap
+
+| Area | Status |
+|---|---|
+| Analyzer, risk engine, simulator | Done |
+| Oracle adapter, mock oracle, pool guard | Done (testnet) |
+| End-to-end testnet pool deployment | Done |
+| Web workbench with wallet signing | Done |
+| Monitoring, keeper, runbooks | Done |
+| Internal reviews (several rounds) | Done |
+| **Independent security audit** | ⬜ Required before any mainnet use |
+| Separately owned multisig signers and a production guardian setup | ⬜ Required before mainnet |
+| Second price source behind the same interface (beyond the NAV cross-check) | ⬜ Out of scope for this version |
+| TWAP pricing | ⬜ Out of scope for this version |
+| Mainnet deployment | ⬜ Not started |
+
+## Known limitations
+
+- **Testnet only, unaudited.** See the warning at the top.
+- **A price pushed down can liquidate.** Falls pass at once so a real fall liquidates on time; one cheap pushed-down record can therefore liquidate borrowers with thin margins. The risk engine measures this per token (`DOWNWARD_BOUND` or `DOWNWARD_UNBOUNDED`), the monitor alerts on it, and the NAV cross-check narrows it, but nothing blocks it. A true downward guarantee needs a price input independent of the market.
+- **Just under the upper limit, the cap answers.** A source held just below the hard band is answered with the ceiling, so a borrower whose fair price fell far below it is not liquidated until the source comes back.
+- **The `B_max` bound has assumptions.** USDC must hold its peg (the pool does not see a de-peg; the monitor only alerts), and the pool admin must not raise `c_factor` or the supply cap. The pool guard limits the latter with its own 7-day queue.
+- **No price, no pool.** A silent, stale or non-positive source price makes the adapter return `None` (after the bounded standby, if enabled), and Blend then reverts every action that prices that asset, liquidations included. The runbook is to stop new borrowing first.
+- **The issuer can freeze or claw back.** The adapter prices a token; it cannot unfreeze one. The backstop pays, which is why its size is an input to `supply_cap`.
+- **A late NAV feed delays a real fall** by the confirmation period when the NAV cross-check is on.
+- **The admin multisig is the trust root.** It sets the reference price. On testnet its keys are held by one operator; a real deployment needs separately owned signers.
+- **The keeper is required.** Without it, a pump held longer than the confirmation window is answered with the cap rather than an honest price.
+- **No upgrade function.** A contract change means a new adapter and, because a Blend pool's oracle cannot be changed, a new pool.
+- **Mock tokens on testnet.** The shared testnet Blend setup uses assets issued with Blend's own keys, so the guarded testnet pool runs its own Blend v2 stack and a mock RWA.
+
+## License
+
+No license file has been added to this repository yet, so all rights are reserved by the author until one is chosen. The software is provided as is, without warranty. It is unaudited and intended for testnet use only.
+
+---
+
+<div align="center">
+
+*AegisFi was built for the Build Your Bridge Hackathon 2026. It is an experimental research prototype. Nothing here is financial advice.*
+
+</div>
