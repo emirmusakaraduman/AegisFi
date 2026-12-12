@@ -9,6 +9,7 @@
  *   B_max      = supply_cap × p_cap × c_factor  (USDC fixed at 1, D2)
  *   rule       = cost to push the source to the cap ≥ k × what that extracts
  */
+import { supplyBinding } from './binding.ts';
 import { ASSET_CLASSES, InputError, evaluateRedLines, type AssetClass, type Finding, type PlannedSetup, type RiskCard } from '@aegisfi/analyzer';
 import { ADAPTER_WINDOW_RECORDS, BLEND_MAX_PRICE_AGE_SECS, type RiskConfig } from './config.ts';
 import {
@@ -496,9 +497,9 @@ function analyzeAndRecommend(
     state = evaluate(S);
   }
   const { hLiq, cHaircut, c, sPool, sManip, sJump } = state;
-  const rawCap = limitOf(state);
-  const binding: SupplyCapAnalysis['binding'] =
-    rawCap === sLiq ? 'liquidity' : rawCap === sPool ? 'pool_size' : rawCap === sManip ? 'manipulation' : rawCap === sJump ? 'jump_risk' : 'volume';
+  const binding: SupplyCapAnalysis['binding'] = supplyBinding({ liquidity: sLiq, poolSize: sPool, manipulation: sManip, jumpRisk: sJump, volume: sVol });
+  // c_factor sits at the manipulation limit, below the haircut (used by a finding and the rationale).
+  const cLimitedByManipulation = c === cManip && cManip < floorToStep(Math.min(cHaircut, cfg.cFactor.max), cfg.cFactor.step);
   const sale = sellIntoLadder(ladder, S * share);
 
   // --- Bounds and debt reserve ----------------------------------------------------------------
@@ -613,7 +614,7 @@ function analyzeAndRecommend(
       message: `Pushing ${venueName(worstDown.cheapest)} down ${worstDown.movePct}% costs ${fmtUsd(Math.max(0, worstDown.cheapest.netUsd))} net. Drops pass the adapter at once (D14), so one such push can liquidate positions with a health factor below ${fmtNum(1 / (1 - worstDown.movePct / 100), 2)}; below ${fmtPrice(lowBandPrice)} the adapter emits price_below_band and the monitor alerts.`,
     });
   }
-  if (c === cManip && cManip < floorToStep(Math.min(cHaircut, cfg.cFactor.max), cfg.cFactor.step)) {
+  if (cLimitedByManipulation) {
     findings.push({
       code: 'C_FACTOR_LIMITED_BY_MANIPULATION',
       severity: 'info',
@@ -837,7 +838,7 @@ function analyzeAndRecommend(
           (tail.df !== null && zTail > z ? `; z widened from ${z} to ${fmtNum(zTail, 3)} for fat tails (Student-t, ${fmtNum(tail.df, 1)} df, from excess kurtosis ${fmtNum(kurtosis ?? 0, 1)}). ` : '. ') +
           `h_liq = ${fmtPct(hLiq, 2)} average loss selling the whole supply cap (${fmtNum(S * share)} ${symbol}) into today's bids at ${fmtPrice(ref)}. ` +
           `h_iss = ${fmtNum(hIssFreeze, 2)} (${canFreeze ? 'issuer can freeze' : 'no freeze'}) + ${fmtNum(hIssClawback, 2)} (${canClawback ? 'issuer can claw back' : 'no clawback'})${card.issuer ? '' : ', assumed because a custom contract may do both'}. ` +
-          `Manipulation limit (1 − ${fmtPct(stressDrop)} stress drop − ${fmtPct(cfg.manipulation.safetyMargin, 0)} margin) / (1 + ${fmtPct(cap)} cap) = ${fmtNum(cManip, 2)}: ${c === cManip && cManip < floorToStep(Math.min(cHaircut, cfg.cFactor.max), cfg.cFactor.step) ? 'binding' : 'not binding'}.`,
+          `Manipulation limit (1 − ${fmtPct(stressDrop)} stress drop − ${fmtPct(cfg.manipulation.safetyMargin, 0)} margin) / (1 + ${fmtPct(cap)} cap) = ${fmtNum(cManip, 2)}: ${cLimitedByManipulation ? 'binding' : 'not binding'}.`,
       },
       l_factor: {
         value: 0,
