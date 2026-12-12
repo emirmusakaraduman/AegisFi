@@ -429,6 +429,20 @@ describe('http and locality', () => {
     expect((await handle(at('localhost:3000'), () => ({ ok: true }))).status).toBe(200);
   });
 
+  it('refuses a cross-site GET before the route runs, lets same-origin and address-bar GETs through', async () => {
+    const get = (headers: Record<string, string>) => new Request('http://127.0.0.1:3000/api/x', { headers: { host: '127.0.0.1:3000', ...headers } });
+    let ran = 0;
+    const run = () => {
+      ran++;
+      return { ok: true };
+    };
+    expect((await handle(get({ 'sec-fetch-site': 'cross-site' }), run)).status).toBe(403);
+    expect((await handle(get({ origin: 'http://evil.example' }), run)).status).toBe(403);
+    expect(ran).toBe(0);
+    for (const h of [{ 'sec-fetch-site': 'same-origin' }, { 'sec-fetch-site': 'none' }, {}] as Record<string, string>[]) expect((await handle(get(h), run)).status).toBe(200);
+    expect(ran).toBe(3);
+  });
+
   it('the example card is USTRY', () => {
     expect(card.token.code).toBe('USTRY');
   });

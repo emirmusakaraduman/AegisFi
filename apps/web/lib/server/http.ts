@@ -59,6 +59,16 @@ export async function handle(req: Request, fn: () => Promise<unknown> | unknown)
   if (!allowedHost(req.headers.get('host'))) {
     return Response.json({ error: 'unknown host' }, { status: 421, headers: noStore });
   }
+  // POST routes check this in body(); a GET reads no body, so check it here. A page on another
+  // site can still fire a GET (an <img>) at localhost, but it must not be able to read the answer
+  // or make a route do work for it: Sec-Fetch-Site says cross-site, and the route is not run.
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    try {
+      assertSameOrigin(req);
+    } catch {
+      return Response.json({ error: 'cross-site requests are refused' }, { status: 403, headers: noStore });
+    }
+  }
   let path = '';
   try {
     path = new URL(req.url).pathname;
