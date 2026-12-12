@@ -2122,7 +2122,7 @@ Decision text: `docs/decisions/D16.md`; governance: `GOVERNANCE.md` D16.
 | `lastprice` | writes nothing but TTL; emits `price_capped { asset, price, cap_price, ref_price, timestamp }` when clamped |
 | `poke(asset)` | the only writer of `LastGood`: a fresh record, newer than the stored one, not above the hard band, stored as `min(price, cap)` (pure fn `storable`) |
 | Below-band stand-in | a window record or stored price below `ref × (1 − low_band)` is used for at most `window_secs`, then the answer is raised to the low band (`usable_stored`, `last_good`) |
-| Queues | `QueuedConfig.base_ref_price`: apply fails with `QueuedChangeStale` (#15) if the ref moved; every queued item and admin proposal expires 7 days after its ETA (`QueuedChangeExpired` #16) |
+| Queues | `QueuedConfig.base_ref_price`: a Fixed target fails with `QueuedChangeStale` (#15) if the ref moved; a Guarded target applies with the live ref (amended 2026-12-12, §30.2); every queued item and admin proposal expires 7 days after its ETA (`QueuedChangeExpired` #16) |
 | Source swap | the new source's `base()` must equal the old one (`InvalidSourceBase` #17); applying it clears every `LastGood` |
 | `extend_ttl_range(start, count)` | TTL for a slice of the asset list |
 
@@ -2512,9 +2512,16 @@ unwritten for days before setup rewrote it) and an info `REF_NEVER_STEPPED`.
 Found by the project review: (1) `lastprice` read `LastGood` only on the
 above-band and standby branches, so a transaction simulated inside the band
 lacked it in its footprint if the source jumped above the band before it ran;
-it now reads it on every guarded call. The source's `prices()` and the NAV
-oracle calls are still conditional (making them unconditional costs CPU on
-every borrow); verify on testnet. (2) `lastprice` extends the `LastGood` TTL
+it now reads it on every guarded call. Measured on testnet with
+`pnpm --filter @aegisfi/testnet-scripts footprint` (simulates `lastprice(AEGRWA)`
+with the mock source in band, above the hard band and below the lower band,
+then restores the price): the in-band and above-band footprints are the same
+7 entries, so a transaction simulated in band still runs after a pump. A fall
+below the lower band adds 2 entries (the NAV mock's instance and its `History`
+record), because the D17 NAV check reads the NAV oracle only then; a
+transaction simulated before such a fall must be simulated again. Reading the
+NAV oracle on every call would close that, at a cross-contract call per borrow;
+not done. (2) `lastprice` extends the `LastGood` TTL
 while it exists (test `lastprice_keeps_the_stored_price_alive`). (3)
 `apply_asset_config` keeps the live ref for guarded targets instead of
 failing with `QueuedChangeStale`, so a moving ref no longer restarts the

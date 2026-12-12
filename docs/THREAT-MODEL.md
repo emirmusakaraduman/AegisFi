@@ -98,7 +98,7 @@ Adapter (`contracts/aegis-adapter/src/lib.rs`):
    returns `None` (no pause, D15). An answer below `ref × (1 − low_band)` that
    is not the latest source record is at most `window_secs` old (D16).
 5. A configured asset's config changes only through the 7-day queue (expiring
-   7 days after the ETA, refused if the ref moved since it was queued) or
+   7 days after the ETA; applied with the live ref, so it never restores an old one) or
    `set_ref_price`: upward at most `max_ref_step_bps` per
    `min_ref_interval_secs`; downward only while `new_ref × (10⁴ + cap) ≥
    p_src × 10⁴` for a fresh source price (else one step per interval); never

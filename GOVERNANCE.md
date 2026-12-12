@@ -36,7 +36,7 @@ three thresholds to M, so every adapter admin action needs M signatures.
 | Replace the guardian | `queue_guardian` → `apply_guardian` | 7 days; the guardian cannot cancel its own replacement |
 | Replace the ref updater | `queue_ref_updater` → `apply_ref_updater` | 7 days; admin or guardian can cancel. Until one is applied the ref updater is the current admin |
 | Remove the ref updater | `revoke_ref_updater(caller)` (admin or guardian, D16) | Immediate; the admin signs ref steps until a new one is applied |
-| A queued item that was not applied | — | Expires 7 days after its ETA (`QueuedChangeExpired`); a queued config whose ref moved since fails (`QueuedChangeStale`) (D16) |
+| A queued item that was not applied | — | Expires 7 days after its ETA (`QueuedChangeExpired`); a queued config is applied with the live ref (a Guarded asset) or fails if the ref moved since (`QueuedChangeStale`, a Fixed asset) (D16, amended 2026-12-12) |
 | Stop / restart new borrowing | pool guard `pause_borrowing` / `admin_call(set_status, [0])` | Immediate. The adapter has no pause (D15) |
 | Hand over the admin role | `set_admin` (propose) → `accept_admin` (by the new admin) | Two steps (D6) |
 
@@ -390,7 +390,7 @@ A fixed asset's ref changes only through the queue; a downward ref move may not
 take the cap below the live source; the admin or the guardian can revoke the
 ref updater at once; only `poke` stores prices (at most the cap); a stored
 drop stands in only for the window; queued items expire 7 days after their ETA
-and a queued config is refused if the ref moved since; the pool's admin moves
+and a queued config never restores an old ref (it applies with the live ref; a Fixed asset's is refused if its ref moved); the pool's admin moves
 only through the pool guard's 7-day queue. Decision: `docs/decisions/D16.md`.
 
 ## D17: a NAV feed confirms a fall (2026-12-07)
