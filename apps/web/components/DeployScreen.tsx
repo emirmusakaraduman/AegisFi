@@ -208,7 +208,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
         </p>
         {readOnly && (
           <p className="warning-box">
-            Read-only here: deploying needs the project&apos;s own testnet stack and keys, which this server does not hold. The plan below is exactly what a local run would put on chain. {readOnly}
+            Read-only here: deploying needs the project&apos;s own testnet stack and keys, which this server does not hold. The plan below is exactly what a local run would put on chain. Run the app locally and follow the README to deploy.
           </p>
         )}
         {error && <ErrorState error={error} />}
