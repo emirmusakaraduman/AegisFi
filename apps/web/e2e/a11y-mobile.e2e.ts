@@ -27,7 +27,8 @@ const PAGES: { name: string; path: string; ready: string }[] = [
   { name: 'workbench: token', path: '/workbench', ready: 'h2' },
   { name: 'workbench: parameters (demo)', path: '/workbench?demo=1&saved=1&step=2', ready: 'text=/2 · (Parameters|Parametreler)/' },
   { name: 'workbench: stress test (demo)', path: '/workbench?demo=1&saved=1&step=3', ready: 'text=/(Stress test|Stres testi)/' },
-  { name: 'workbench: deploy (demo)', path: '/workbench?demo=1&saved=1&step=4', ready: 'text=/(What you will sign|Neyi imzalayacaksın)/' },
+  // The signing panel needs the local testnet stack; a copy without it (CI) shows the read-only notice instead.
+  { name: 'workbench: deploy (demo)', path: '/workbench?demo=1&saved=1&step=4', ready: 'text=/(What you will sign|Neyi imzalayacaksın|Read-only here|Burada salt okunur)/' },
   { name: 'workbench: scan pools', path: '/workbench?tab=scan', ready: 'role=tablist' },
   { name: 'pools table', path: '/pools', ready: 'main' },
   { name: 'methodology', path: '/methodology', ready: 'main' },
