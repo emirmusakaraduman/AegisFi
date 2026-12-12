@@ -26,7 +26,11 @@ import { SCENARIO_COUNT } from '../lib/scenarios.ts';
 import { DeployScreen } from './DeployScreen.tsx';
 import { GROUPS, ParamsScreen, type Assumptions, type EditStrings } from './ParamsScreen.tsx';
 import { ScanScreen } from './ScanScreen.tsx';
-import { StressScreen, type Sim } from './StressScreen.tsx';
+import dynamic from 'next/dynamic';
+import type { Sim } from './StressScreen.tsx';
+
+// The stress-test screen carries the charts; it is fetched when step 3 is first opened.
+const StressScreen = dynamic(() => import('./StressScreen.tsx').then((m) => m.StressScreen), { loading: () => <p className="muted" role="status">Loading the stress test…</p> });
 import { AnnouncerProvider, EmptyState, ErrorState, Skeleton, useAnnounce } from './states.tsx';
 import { TokenScreen, analyzeBody, classConfirmed, type TokenForm } from './TokenScreen.tsx';
 import { freighterOnTestnet, type Wallet } from './wallet.ts';
