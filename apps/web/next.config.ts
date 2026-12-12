@@ -27,6 +27,20 @@ const config: NextConfig = {
   outputFileTracingRoot: root,
   turbopack: { root },
   poweredByHeader: false,
+  // Files the server reads at run time by path. Tracing cannot see them, so without this
+  // they are missing from the serverless bundle (and repoRoot() finds no workspace marker).
+  outputFileTracingIncludes: {
+    '/**': [
+      '../../pnpm-workspace.yaml',
+      '../../packages/analyzer/examples/*.json',
+      '../../packages/risk-engine/examples/*.json',
+      '../../packages/risk-engine/config/*.json',
+      '../../packages/simulator/config/*.json',
+      '../../docs/**/*.md',
+      '../../GOVERNANCE.md',
+      '../../scripts/proof/claims.json',
+    ],
+  },
   async headers() {
     return [
       {

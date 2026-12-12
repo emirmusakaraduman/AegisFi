@@ -15,9 +15,16 @@ const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variabl
 // Optional background clip (see Starfield); used only if the file is present.
 const skyVideo = existsSync(join(process.cwd(), 'public', 'sky.mp4')) || existsSync(join(process.cwd(), 'apps', 'web', 'public', 'sky.mp4')) ? '/sky.mp4' : null;
 
+const SITE_URL = process.env['NEXT_PUBLIC_SITE_URL'] ?? 'https://aegisfi-nu.vercel.app';
+const DESCRIPTION = 'Risk card, Blend parameters, stress tests and a wallet-approved testnet pool for tokenized RWAs.';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'AegisFi · RWA collateral for Blend',
-  description: 'Risk card, Blend parameters, stress tests and a wallet-approved testnet pool for tokenized RWAs.',
+  description: DESCRIPTION,
+  applicationName: 'AegisFi',
+  openGraph: { type: 'website', siteName: 'AegisFi', title: 'AegisFi · RWA collateral for Blend', description: DESCRIPTION, images: [{ url: '/logo.png' }] },
+  twitter: { card: 'summary', title: 'AegisFi · RWA collateral for Blend', description: DESCRIPTION, images: ['/logo.png'] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

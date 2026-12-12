@@ -41,3 +41,5 @@ Thumbs.db
 
 # Windows reserved device name created by stray "> nul" redirects
 nul
+.vercel
+.env*

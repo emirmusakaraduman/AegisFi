@@ -105,8 +105,9 @@ jobs:
         run: stellar contract build
       - name: Install cargo-mutants 25.3.1
         run: cargo install --locked cargo-mutants@25.3.1
+      # --in-place: the default copies the tree without target/, where the mock oracle wasm lives.
       - name: Mutants
-        run: cargo mutants -p aegis-adapter --file contracts/aegis-adapter/src/lib.rs --timeout 300 --no-shuffle -- --lib
+        run: cargo mutants --in-place -p aegis-adapter --file contracts/aegis-adapter/src/lib.rs --timeout 300 --no-shuffle -- --lib
       - name: Missed mutants
         if: always()
         run: cat mutants.out/missed.txt 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
