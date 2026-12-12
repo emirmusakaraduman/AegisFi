@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { EnvFile } from './env-file.ts';
+import { fundWithFriendbot } from './retry.ts';
 import {
   Soroban,
   addressScVal,
@@ -75,8 +76,7 @@ async function ensureKey(env: EnvFile, soroban: Soroban, friendbotUrl: string, n
   try {
     await soroban.server.getAccount(key.publicKey());
   } catch {
-    const res = await fetch(`${friendbotUrl}?addr=${encodeURIComponent(key.publicKey())}`);
-    if (!res.ok) throw new Error(`Friendbot failed for ${key.publicKey()}: HTTP ${res.status}`);
+    await fundWithFriendbot(friendbotUrl, key.publicKey());
     log('           funded by friendbot');
   }
   return key;
@@ -124,13 +124,29 @@ async function ensureContract(args: {
   return { id, hash, reused: false };
 }
 
+/** --dry-run: compare .env's contracts with the local wasm; read-only. */
+async function dryRun(vars: Record<string, string | undefined>, soroban: Soroban, local: { mock: string; adapter: string }): Promise<void> {
+  log('\nDry run: nothing is created, written or sent');
+  for (const [label, key, hash] of [
+    ['mock', 'MOCK_ORACLE_ID', local.mock],
+    ['NAV mock', 'MOCK_NAV_ORACLE_ID', local.mock],
+    ['adapter', 'AEGIS_ADAPTER_ID', local.adapter],
+  ] as const) {
+    const id = vars[key] ?? '';
+    const onChain = id ? await soroban.contractWasmHash(id) : null;
+    const verdict = !id ? 'not in .env: would deploy' : onChain === null ? 'in .env but not on testnet: would redeploy' : onChain === hash ? 'same wasm: would be reused' : 'older wasm: would need --force (and a new pool)';
+    log(`  ${label.padEnd(9)} ${(id || '-').padEnd(56)} local ${hash.slice(0, 12)}…  ${verdict}`);
+  }
+  for (const k of ['ADMIN_SECRET', 'GUARDIAN_SECRET']) log(`  ${k.padEnd(16)} ${vars[k] ? 'set' : 'empty: a new funded testnet key would be generated'}`);
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { force: { type: 'boolean', default: false }, 'force-mock': { type: 'boolean', default: false }, 'force-nav': { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
+    options: { force: { type: 'boolean', default: false }, 'force-mock': { type: 'boolean', default: false }, 'force-nav': { type: 'boolean', default: false }, 'dry-run': { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
     strict: true,
   });
   if (values.help) {
-    log('Usage: node scripts/testnet/src/deploy-oracles.ts [--force] [--force-mock] [--force-nav]\n--force replaces the adapter, --force-nav also the NAV mock (D17), --force-mock both mocks.\nDeploys mock-oracle (source and NAV stand-in) and aegis-adapter to testnet and writes their IDs to .env.');
+    log('Usage: node scripts/testnet/src/deploy-oracles.ts [--force] [--force-mock] [--force-nav] [--dry-run]\n--dry-run reads .env and the chain and prints what would happen; it creates no key, writes no file, sends nothing.\n--force replaces the adapter, --force-nav also the NAV mock (D17), --force-mock both mocks.\nDeploys mock-oracle (source and NAV stand-in) and aegis-adapter to testnet and writes their IDs to .env.');
     return;
   }
 
@@ -146,6 +162,10 @@ async function main(): Promise<void> {
 
   const mockWasm = readWasm('mock_oracle');
   const adapterWasm = readWasm('aegis_adapter');
+  if (values['dry-run']) {
+    await dryRun(env.read(), soroban, { mock: wasmHash(mockWasm), adapter: wasmHash(adapterWasm) });
+    return;
+  }
   const admin = await ensureKey(env, soroban, settings.friendbotUrl, 'ADMIN_SECRET', 'Admin');
   const guardian = await ensureKey(env, soroban, settings.friendbotUrl, 'GUARDIAN_SECRET', 'Guardian');
   if (guardian.publicKey() === admin.publicKey()) throw new Error('GUARDIAN_SECRET must differ from ADMIN_SECRET');

@@ -3,7 +3,7 @@
 The pool scanner (`pnpm scan-pool`, and the **Scan an existing Blend pool** tab on the site) gives an
 existing Blend v2 pool a grade from **A** to **F**. This page explains where that letter comes from.
 The code is `packages/risk-engine/src/pool-scan.ts`; the thresholds are in the `poolScan` section of
-`packages/risk-engine/config/risk-config.json` (config 1.4.0).
+`packages/risk-engine/config/risk-config.json` (config 1.6.0).
 
 > **Automated estimate from on-chain data. Not investment advice.** The grade is computed from a
 > single snapshot of the pool, its oracle and, where available, the collateral's Stellar markets.
@@ -79,7 +79,7 @@ For each collateral reserve (enabled, `c_factor > 0`) the scanner asks the Yield
 | Code | When |
 | --- | --- |
 | `PRICE_AGING` | a price is older than `staleWarnSecs` (1 h) |
-| `SUPPLY_CAP_DOES_NOT_BIND` | even with a price cap of `adapter.minCapBps` (2 %), the supply cap leaves the whole pool borrowable |
+| `SUPPLY_CAP_DOES_NOT_BIND` | even with a price cap of `adapter.minCapBps` (2 %), the supply cap leaves the whole pool borrowable (it binds when the cap room is at least `poolScan.capBindsMinShare`, 1 %, below the tokens the drain needs) |
 | `DEX_FED_ORACLE` | the collateral is priced from Stellar DEX trades (the YieldBlox feed) |
 | `ORACLE_MARKET_DEVIATION` | the oracle price is more than `prices.maxOracleMarketDeviation` (5 %) from the market mid |
 | `TOKEN_RED_LINES` | the token's risk card triggers a red line as collateral without an adapter |

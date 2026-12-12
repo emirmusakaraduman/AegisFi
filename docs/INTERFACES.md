@@ -2424,7 +2424,7 @@ for a bounded time; it never sets the price, the ref or the cap.
   (2,100 s at 300 s resolution).
 - `nav-feed-fail`: a real 30 % fall. A lagging or pumped NAV delays it by
   ~2,100 s; a cut, stale, missing or marked-down NAV gives exactly D16
-  (20 liquidated, bad debt 559.71).
+  (20 liquidated, bad debt 521.19).
 
 ### 28.3 Tooling
 
@@ -2583,7 +2583,7 @@ failing with `QueuedChangeStale`, so a moving ref no longer restarts the
 7-day wait; a Fixed target still needs the ref unchanged since queueing.
 `validate` and `nav_fields_fit` run again at apply time.
 
-`cargo test --workspace` 103 + 15 + 17 passed. Same steps as §30.1
+`cargo test --workspace` 115 + 16 + 28 passed. Same steps as §30.1
 (`deploy-oracles.ts --force`, `multisig-admin.ts`, `setup-pool.ts --fresh`, 11
 steps, 230 s). Addresses (the §30.1 pool, adapter and guard are superseded;
 the mocks are unchanged):

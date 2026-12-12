@@ -1,6 +1,6 @@
 # External audit: scope and how to get one funded
 
-Prepared 2026-12-07. Nothing has been requested or sent.
+Prepared 2026-12-07, figures re-checked against the code on 2026-12-12. Nothing has been requested or sent.
 
 ## Funding: Soroban Security Audit Bank
 
@@ -22,9 +22,9 @@ audit through the Audit Bank once the contracts are frozen.
 
 ## Scope
 
-| Contract | `src/lib.rs` lines | Tests | Release wasm sha256 (Windows build, 2026-12-07) |
+| Contract | `src/lib.rs` lines | Tests | Release wasm sha256 (Windows build; the testnet deployment) |
 | --- | --- | --- | --- |
-| `contracts/aegis-adapter` | 2,047 | 103 unit + 3,000+ parity vectors | `f502fdde…4e84535b` |
+| `contracts/aegis-adapter` | 2,077 | 115 unit + about 12,500 pure parity vectors (`packages/simulator/test/fixtures/adapter-vectors.json`) | `f502fdde…4e84535b` |
 | `contracts/pool-guard` | 727 | 17 | `7ab72a8b…13ecd22` |
 | `contracts/mock-oracle` | 230 | testnet only, **out of scope** | — |
 
@@ -60,12 +60,15 @@ price logic, tied to it by the parity vectors (`docs/INTERFACES.md` §18).
   references).
 - Reproduce: `stellar contract build`, `cargo test --workspace`,
   `cargo clippy --workspace --all-targets -- -D warnings`; mutation testing
-  runs weekly in CI (`.github/workflows/mutants.yml`) and on demand.
+  runs weekly in CI (`.github/workflows/mutants.yml`) and on demand. Every push
+  also runs `cargo deny check advisories`, `pnpm audit --prod` and a gitleaks
+  scan (`docs/THREAT-MODEL.md` A20); the contract steps are pinned to the
+  toolchain in `rust-toolchain.toml` and a SHA-256-checked stellar-cli.
 - Known accepted risks, stated up front so they are not reported as findings:
   USDC de-peg (D2), downward manipulation is measured not enforced (D12, D14),
   the cap price returned during a long hold above band (D15), the NAV oracle is an
   untrusted root (§27.2).
-- Testnet deployment addresses (`docs/INTERFACES.md` §25.4, §28.4). The D18
+- Testnet deployment addresses: `artifacts/deployment.json` (one source; the README table is generated from it). The D18
   guard and D19 adapter are deployed on testnet since 2026-12-12 (§30.1), so the
   auditor can read deployed code.
 

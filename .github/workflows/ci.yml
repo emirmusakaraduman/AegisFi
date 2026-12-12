@@ -19,8 +19,11 @@ jobs:
   contracts:
     name: contracts (fmt, clippy, test, wasm)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       # rust-toolchain.toml pins the channel, the wasm32v1-none target, rustfmt and clippy.
       - name: Install the pinned toolchain
         run: rustup show active-toolchain || rustup toolchain install
@@ -57,14 +60,17 @@ jobs:
         # Printed, not asserted: docs/INTERFACES.md §20.8 lists the hashes of the
         # deployed wasm, built on Windows; a Linux build may differ in panic paths.
         run: sha256sum target/wasm32v1-none/release/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
-      # The site's "What the tests show" badges: run exactly the tests behind each
-      # claim (scripts/proof/claims.json) and fail if one does not pass. The
-      # result records this commit and run, so the site can link to both.
+      - name: pnpm (the version in package.json, via corepack)
+        run: corepack enable
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-      - name: pnpm (for the simulator tests the claims use)
-        run: corepack enable && pnpm install --frozen-lockfile
+          cache: pnpm
+      - name: Install (for the simulator tests the claims use)
+        run: pnpm install --frozen-lockfile
+      # The site's "What the tests show" badges: run exactly the tests behind each
+      # claim (scripts/proof/claims.json) and fail if one does not pass. The
+      # result records this commit and run, so the site can link to both.
       - name: Proof (site claims)
         run: |
           set -o pipefail
@@ -76,16 +82,43 @@ jobs:
           name: proof
           path: ${{ runner.temp }}/proof.json
 
-  typescript:
-    name: typescript (build, typecheck, test)
+  # Cheap checks first and apart: a lint or docs drift fails in about a minute,
+  # without waiting for the build, the tests or the browser.
+  quality:
+    name: quality (lint, docs in step with sources)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: pnpm (the version in package.json, via corepack)
+        run: corepack enable
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Lint (biome: errors fail, warnings are listed)
+        run: pnpm lint
+      - name: Docs are in step with their sources (README addresses, INTERFACES index)
+        run: pnpm docs:check
+
+  typescript:
+    name: typescript (build, typecheck, test, a11y)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: pnpm (the version in package.json, via corepack)
         run: corepack enable
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Build (the web app and scripts import the packages' dist)
@@ -95,10 +128,6 @@ jobs:
           NEXT_TELEMETRY_DISABLED: '1'
       - name: Typecheck
         run: pnpm -r --if-present run typecheck
-      - name: Lint (biome: errors fail, warnings are listed)
-        run: pnpm lint
-      - name: Docs are in step with their sources (README addresses, INTERFACES index)
-        run: pnpm docs:check
       - name: Test
         run: pnpm -r --if-present run test
       - name: Accessibility (axe) and phone width, on the built site (installed Chrome)
@@ -112,16 +141,23 @@ jobs:
   security:
     name: security (dependency advisories, secret scan)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # The secret scan reads the whole history.
           fetch-depth: 0
+          persist-credentials: false
+      - name: pnpm (the version in package.json, via corepack)
+        run: corepack enable
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - name: npm advisories (production dependencies, high and above)
-        run: corepack enable && pnpm audit --prod --audit-level=high
+        run: pnpm audit --prod --audit-level=high
+      # The lockfile must be the one pnpm would write: no hand edit, no drift.
+      - name: Lockfile is consistent with package.json
+        run: pnpm install --frozen-lockfile --lockfile-only
       # RustSec advisories for the contracts' dependencies (deny.toml).
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
         with:

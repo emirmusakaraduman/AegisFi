@@ -41,6 +41,13 @@ For the USTRY example (NAV 1.08, backstop $62,500): c_factor 0.83, supply cap
 | 3–4 | Attack drills on testnet: pump, breaker griefing, downward push, stale source | AegisFi |
 | 4 | Report: what held, what did not, what a mainnet launch would need | AegisFi |
 
+Operations tooling for weeks 2-4 (testnet, all in `scripts/testnet`): `pnpm status`
+(one read, exit 0/1/2), `pnpm monitor` (continuous, webhook), `pnpm keeper`
+(stored price; `--mock-feed` while the source is a mock). Deploy, multisig and
+pool setup accept `--dry-run` to show the plan without sending anything, and
+they resume after a failure. A 15-minute walkthrough of the whole path is in
+[`DEMO.md`](DEMO.md).
+
 ## 4. What we need from partners
 
 - **Issuer:** a NAV feed (or published NAV history), the token's issuer and

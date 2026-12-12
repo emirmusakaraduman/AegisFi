@@ -37,6 +37,7 @@ import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { EnvFile } from './env-file.ts';
 import { DEFAULT_KEEPER_THRESHOLDS, formatDecision, planPokes, type KeeperAssetInput, type KeeperThresholds } from './keeper-core.ts';
 import { i128, u64 } from './blend.ts';
+import { errorText, fundWithFriendbot } from './retry.ts';
 import { Soroban, sep40AssetScVal, testnetSettings } from './soroban.ts';
 import { asConfig, asPrice } from './status.ts';
 
@@ -70,8 +71,7 @@ async function keeperKey(env: EnvFile, soroban: Soroban, friendbotUrl: string): 
   try {
     await soroban.server.getAccount(key.publicKey());
   } catch {
-    const res = await fetch(`${friendbotUrl}?addr=${encodeURIComponent(key.publicKey())}`);
-    if (!res.ok) throw new Error(`Friendbot failed for ${key.publicKey()}: HTTP ${res.status}`);
+    await fundWithFriendbot(friendbotUrl, key.publicKey(), { onRetry: (e, n) => log(`  friendbot busy (${errorText(e, 80)}), retry ${n}`) });
     log(`keeper key ${key.publicKey()} funded by friendbot`);
   }
   return key;
@@ -221,14 +221,22 @@ ${USAGE}
   }
   if (values.once) return (await round(soroban, adapterId, key, t, mock)) ? 0 : 1;
   log(`keeper: every ${interval} s, refresh at ${refresh} s${key ? '' : ' (dry run)'}; Ctrl+C to stop`);
-  for (;;) {
+  // Finish the round in progress, then leave: no half-sent poke on Ctrl+C or a service stop.
+  let stopping = false;
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { stopping = true; log(`keeper: ${sig}, stopping after this round`); });
+  let failures = 0;
+  while (!stopping) {
     try {
       await round(soroban, adapterId, key, t, mock);
+      failures = 0;
     } catch (e) {
-      log(`  read failed: ${e instanceof Error ? e.message.slice(0, 300) : String(e)}`);
+      failures++;
+      log(`  read failed (${failures} in a row): ${errorText(e)}`);
+      if (failures === 5) log('  WARNING: five rounds in a row failed; the stored price is ageing. Check RPC_URL and the network.');
     }
-    await sleep(interval * 1000);
+    for (let waited = 0; waited < interval * 1000 && !stopping; waited += 500) await sleep(500);
   }
+  return 0;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

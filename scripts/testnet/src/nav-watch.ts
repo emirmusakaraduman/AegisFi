@@ -30,6 +30,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Account, Contract, Keypair, Networks, StrKey, TransactionBuilder, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { DEFAULT_NAV_THRESHOLDS, compareToNav, divergenceBps, quoteValue, summarize, type NavSample, type Quote } from './nav-core.ts';
+import { withRetry } from './retry.ts';
 import { sep40AssetScVal } from './soroban.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -60,7 +61,7 @@ class MainnetReader {
       .addOperation(new Contract(id).call(fn, ...args))
       .setTimeout(30)
       .build();
-    const sim = await this.server.simulateTransaction(tx);
+    const sim = await withRetry(() => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw new Error(`${id.slice(0, 8)}.${fn}: ${String(sim.error).split('\n')[0]!.slice(0, 160)}`);
     return sim.result ? scValToNative(sim.result.retval) : null;
   }

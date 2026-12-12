@@ -390,7 +390,7 @@ node scripts/testnet/src/deploy-oracles.ts             # mock oracle + adapter
 node --conditions=aegisfi-source scripts/testnet/src/setup-pool.ts   # or: pnpm setup:pool
 ```
 
-The setup script builds the pool in logged, verified steps: a mock RWA with the same issuer flags as the real token, adapter configuration, a Blend v2 stack with the adapter as oracle, the risk engine's reserve parameters, backstop funding, activation, authorizing the pool and a demo liquidator on the token, a demo borrow, and handing the pool's admin to the guard. Details: [`scripts/testnet/README.md`](scripts/testnet/README.md).
+The setup script builds the pool in logged, verified steps: a mock RWA with the same issuer flags as the real token, adapter configuration, a Blend v2 stack with the adapter as oracle, the risk engine's reserve parameters, backstop funding, activation, authorizing the pool and a demo liquidator on the token, a demo borrow, and handing the pool's admin to the guard. Details: [`scripts/testnet/README.md`](scripts/testnet/README.md). `deploy-oracles.ts`, `multisig-admin.ts` and `setup-pool.ts` accept `--dry-run` (plan only, nothing sent or written) and resume after a failure. A 15-minute walkthrough: [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Testing
 
@@ -409,7 +409,7 @@ pnpm proof                     # runs the tests behind each public claim
 | **Browser end-to-end** | A real Chrome run through the whole workbench using a stand-in that speaks the Freighter wallet protocol ([`apps/web/e2e`](apps/web/e2e)) |
 | **Public claims** | `scripts/proof/claims.json` binds each statement on the site to named tests; `pnpm proof` runs only those and writes `apps/web/data/proof.json`. Badges and the `/proof` page come from that file, never from typed text. |
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) builds the wasm and runs formatting, clippy, contract tests, build, typecheck, the TypeScript tests and `pnpm proof --check`. Mutation testing of the adapter runs weekly in its own workflow ([`mutants.yml`](.github/workflows/mutants.yml)), because it takes hours. It needs no secrets and writes nothing to a network.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs four jobs in parallel: `contracts` (wasm build, rustfmt, clippy, contract tests, `pnpm proof --check`), `quality` (lint, `pnpm docs:check`), `typescript` (build, typecheck, tests, accessibility) and `security` (`pnpm audit`, `cargo deny` advisories, gitleaks). Dependabot proposes weekly updates. Mutation testing of the adapter runs weekly in its own workflow ([`mutants.yml`](.github/workflows/mutants.yml)), because it takes hours. It needs no secrets and writes nothing to a network.
 
 ## Repository layout
 
@@ -434,6 +434,7 @@ pnpm workspaces for TypeScript, a Cargo workspace for the contracts. TypeScript 
 | Read this | For |
 |---|---|
 | [`docs/README.md`](docs/README.md) | An index by reader (curator, reviewer, developer, operator) and by topic |
+| [`docs/DEMO.md`](docs/DEMO.md) | A 15-minute walkthrough: offline, read-only against testnet, or your own pool |
 | [`docs/INTERFACES.md`](docs/INTERFACES.md) | What Blend v2, SEP-40, Reflector and Horizon actually do, verified from source with line references. **Start here.** |
 | [`docs/decisions`](docs/decisions/README.md) | D1 to D19: what each rule does, why, and what it costs |
 | [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md) | The claim, trust assumptions, attacks, mitigations, invariants |

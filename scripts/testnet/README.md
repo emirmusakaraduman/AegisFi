@@ -3,6 +3,30 @@
 Testnet setup scripts. **Testnet only**: every script refuses any network
 passphrase other than `Test SDF Network ; September 2015`.
 
+## Conventions (all scripts)
+
+- **Dry run.** `deploy-oracles.ts`, `multisig-admin.ts` and `setup-pool.ts`
+  accept `--dry-run`: they read `.env` and the chain and print what would
+  happen. No key is generated, no file is written, nothing is sent. `keeper.ts`
+  has had `--dry-run` since D15. `status`, `monitor` and `nav-watch` are
+  read-only anyway.
+- **Retries.** Reads (simulations, ledger entries, Horizon) and friendbot calls
+  are retried with exponential backoff on network faults, timeouts, HTTP 429
+  and 5xx (`src/retry.ts`); a contract error or a 4xx is never retried.
+  A transaction is never rebuilt: `send` resends the same signed transaction
+  on `TRY_AGAIN_LATER` and polls past its time bound, so it cannot land twice.
+- **Idempotency.** `deploy-oracles` reuses contracts with the same wasm and
+  refuses to replace a live adapter without `--force` (a pool's oracle is
+  immutable). `setup-pool` saves each finished step and is bound to the Phase 2
+  contracts in `.env`; `deployOnce` derives contract IDs from a fixed salt.
+  `keeper` and `monitor` keep no state a restart can lose.
+- **Stopping.** `keeper` finishes the round in progress on Ctrl+C or SIGTERM;
+  five failed rounds in a row print a warning (the stored price is ageing).
+- **Secrets.** Generated into `.env` (git-ignored) before anything is sent,
+  never printed.
+- **Exit codes** (`--once`, `status`): 0 fine, 1 an alert or a failed poke, 2
+  bad input or a read that failed.
+
 ## Phase 2: deploy the oracles
 
 ```sh

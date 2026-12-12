@@ -24,6 +24,7 @@ import { parseArgs } from 'node:util';
 import { Contract, Keypair, StrKey } from '@stellar/stellar-sdk';
 import { EnvFile } from './env-file.ts';
 import { multisigProblems, multisigSetOptionsOps, parseSignerSecrets, validateMultisigPlan, type HorizonAccount } from './multisig.ts';
+import { fundWithFriendbot, withRetry } from './retry.ts';
 import { Soroban, addressScVal, testnetSettings } from './soroban.ts';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -33,12 +34,11 @@ function log(msg: string): void {
 }
 
 async function friendbot(url: string, account: string): Promise<void> {
-  const res = await fetch(`${url}?addr=${encodeURIComponent(account)}`);
-  if (!res.ok) throw new Error(`Friendbot failed for ${account}: HTTP ${res.status}`);
+  await fundWithFriendbot(url, account);
 }
 
 async function horizonAccount(horizonUrl: string, id: string): Promise<HorizonAccount> {
-  const res = await fetch(`${horizonUrl.replace(/\/+$/, '')}/accounts/${encodeURIComponent(id)}`);
+  const res = await withRetry(() => fetch(`${horizonUrl.replace(/\/+$/, '')}/accounts/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(30_000) }));
   if (!res.ok) throw new Error(`Horizon /accounts/${id}: HTTP ${res.status}`);
   return (await res.json()) as HorizonAccount;
 }
@@ -48,12 +48,13 @@ async function main(): Promise<void> {
     options: {
       signers: { type: 'string', default: '3' },
       threshold: { type: 'string', default: '2' },
+      'dry-run': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
     strict: true,
   });
   if (values.help) {
-    log('Usage: node scripts/testnet/src/multisig-admin.ts [--signers N] [--threshold M]\nMoves the aegis-adapter admin to an M-of-N testnet multisig account (default 2 of 3).');
+    log('Usage: node scripts/testnet/src/multisig-admin.ts [--signers N] [--threshold M] [--dry-run]\n--dry-run reads .env, Horizon and the adapter, and prints the plan; nothing is generated, saved or sent.\nMoves the aegis-adapter admin to an M-of-N testnet multisig account (default 2 of 3).');
     return;
   }
 
@@ -72,6 +73,22 @@ async function main(): Promise<void> {
     await soroban.view(adapterId, 'pending_admin');
   } catch {
     throw new Error(`${adapterId} has no two-step admin transfer (older wasm): redeploy with deploy-oracles.ts --force`);
+  }
+
+  if (values['dry-run']) {
+    const existing = vars['MULTISIG_ADMIN_ACCOUNT'] ?? '';
+    const admin = String(await soroban.view(adapterId, 'admin'));
+    log('Dry run: nothing is generated, saved or sent');
+    log(`Adapter    ${adapterId} admin ${admin}`);
+    if (existing === '') {
+      const plan = validateMultisigPlan({ signers: Number(values.signers), threshold: Number(values.threshold) });
+      log(`Would create a funded multisig account with ${plan.signers} signers, threshold ${plan.threshold}, then set_admin + accept_admin.`);
+    } else if (admin === existing) {
+      log(`The multisig ${existing} is already the admin: nothing to do.`);
+    } else {
+      log(`Multisig ${existing} is in .env but is not the admin yet: would run set_admin and accept_admin.`);
+    }
+    return;
   }
 
   // --- 1. The multisig account -------------------------------------------------

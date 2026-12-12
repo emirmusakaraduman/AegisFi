@@ -4,6 +4,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { withRetry } from './retry.ts';
 import {
   Account,
   Address,
@@ -57,7 +58,7 @@ export interface TestnetSettings {
 /** Refuse anything but testnet (project rule: testnet only). */
 export function testnetSettings(env: Record<string, string | undefined>): TestnetSettings {
   if (env['STELLAR_NETWORK'] !== 'testnet') {
-    throw new Error(`STELLAR_NETWORK must be "testnet", got "${env['STELLAR_NETWORK'] ?? ''}"`);
+    throw new Error(`STELLAR_NETWORK must be "testnet", got "${env['STELLAR_NETWORK'] ?? ''}" (copy .env.example to .env if it is missing; testnet only)`);
   }
   if (env['NETWORK_PASSPHRASE'] !== Networks.TESTNET) {
     throw new Error(`NETWORK_PASSPHRASE must be the testnet passphrase "${Networks.TESTNET}"`);
@@ -214,7 +215,7 @@ export class Soroban {
   /** True if a contract instance (wasm or SAC) lives at `contractId`. */
   async contractExists(contractId: string): Promise<boolean> {
     if (!StrKey.isValidContract(contractId)) return false;
-    const res = await this.server.getLedgerEntries(new Contract(contractId).getFootprint());
+    const res = await withRetry(() => this.server.getLedgerEntries(new Contract(contractId).getFootprint()));
     return res.entries.length > 0;
   }
 
@@ -227,7 +228,7 @@ export class Soroban {
   /** The deployed contract's wasm hash, or null if no contract lives at `contractId`. */
   async contractWasmHash(contractId: string): Promise<string | null> {
     if (!StrKey.isValidContract(contractId)) return null;
-    const res = await this.server.getLedgerEntries(new Contract(contractId).getFootprint());
+    const res = await withRetry(() => this.server.getLedgerEntries(new Contract(contractId).getFootprint()));
     const entry = res.entries[0];
     return entry ? instanceWasmHash(JSON.parse(JSON.stringify(entry.val))) : null;
   }
@@ -238,7 +239,8 @@ export class Soroban {
       .addOperation(new Contract(contractId).call(fn, ...args))
       .setTimeout(30)
       .build();
-    const sim = await this.server.simulateTransaction(tx);
+    // A read: a flaky RPC is retried, a contract error is not.
+    const sim = await withRetry(() => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw new Error(`${contractId}.${fn}: ${String(sim.error).slice(0, 300)}`);
     const retval = sim.result?.retval;
     // Option::None arrives as ScVal void.

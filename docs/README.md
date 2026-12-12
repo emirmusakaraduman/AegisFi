@@ -12,6 +12,7 @@ path says otherwise.
 | **A developer** | [`INTERFACES.md`](INTERFACES.md) (start here: what Blend, SEP-40 and Reflector really do) → [`decisions/`](decisions/README.md) → the root [`README.md`](../README.md) |
 | **An operator** running a guarded pool | [`../GOVERNANCE.md`](../GOVERNANCE.md) (roles, delays, runbooks) → [`INTERFACES.md`](INTERFACES.md) §21.8 (monitor), §24.6 (keeper) |
 | **Someone reading a pool grade** | [`METHODOLOGY.md`](METHODOLOGY.md) |
+| **Anyone who wants to see it run** | [`DEMO.md`](DEMO.md) (15 minutes, testnet) |
 
 ## By topic
 

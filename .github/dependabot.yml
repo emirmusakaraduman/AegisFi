@@ -1,0 +1,26 @@
+# Weekly update PRs. CI (contracts, typescript, docs, security) gates each one.
+# Actions are pinned by commit hash; Dependabot keeps the hash and the version comment in step.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    # soroban-sdk and the toolchain are pinned on purpose (CLAUDE.md, rust-toolchain.toml).
+    ignore:
+      - dependency-name: soroban-sdk
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Pinned to the version the testnet scripts were verified against.
+      - dependency-name: '@stellar/stellar-sdk'

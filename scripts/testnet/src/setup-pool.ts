@@ -71,6 +71,7 @@ import { EnvFile } from './env-file.ts';
 import { BACKSTOP_LP, BACKSTOP_TAKE_RATE, MAX_POSITIONS, POOL_NAME, USDC_RESERVE_BASE } from './pool-params.ts';
 import { parseSignerSecrets } from './multisig.ts';
 import { bindState, readState, writeState, type State } from './setup-state.ts';
+import { fundWithFriendbot } from './retry.ts';
 import { Soroban, sep40AssetScVal, testnetSettings, wasmHash } from './soroban.ts';
 
 const bigintJson = (_k: string, v: unknown): unknown => (typeof v === 'bigint' ? v.toString() : v);
@@ -164,8 +165,7 @@ async function friendbot(url: string, account: string, soroban: Soroban): Promis
     await soroban.server.getAccount(account);
     return false;
   } catch {
-    const res = await fetch(`${url}?addr=${encodeURIComponent(account)}`);
-    if (!res.ok) throw new Error(`Friendbot failed for ${account}: HTTP ${res.status}`);
+    await fundWithFriendbot(url, account);
     return true;
   }
 }
@@ -186,11 +186,12 @@ function keyFromEnv(env: EnvFile, name: string): Keypair {
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { fresh: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
+    options: { fresh: { type: 'boolean', default: false }, 'dry-run': { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
     strict: true,
   });
   if (values.help) {
-    log('Usage: node --conditions=aegisfi-source scripts/testnet/src/setup-pool.ts [--fresh]');
+    log('Usage: node --conditions=aegisfi-source scripts/testnet/src/setup-pool.ts [--fresh] [--dry-run]');
+    log('--dry-run checks the prerequisites and prints the saved progress; no key is created, nothing is sent.');
     log('Builds an AegisFi-guarded Blend v2 pool on testnet end to end. --fresh ignores the saved state.');
     return;
   }
@@ -223,6 +224,12 @@ async function main(): Promise<void> {
   const oracleDecimals = Number(await soroban.view(adapterId, 'decimals'));
   // Saved progress is only valid for the same Phase 2 contracts and admin.
   bindState(state, { mockOracle: mockId, adapter: adapterId, adapterAdmin: multisig });
+  if (values['dry-run']) {
+    log('\nDry run: prerequisites are in place (Phase 2 contracts, multisig admin). Nothing is created or sent.');
+    for (let n = 1; n <= STEPS; n++) log(`  step ${String(n).padStart(2)}  ${state[`step${n}`] === true ? 'done' : 'pending'}`);
+    log(`  ${Object.keys(state).filter((k) => k.startsWith('step') && state[k] === true).length}/${STEPS} steps done`);
+    return;
+  }
   saveState(state);
 
   const admin = keyFromEnv(env, 'ADMIN_SECRET');

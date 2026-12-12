@@ -13,7 +13,9 @@ are sourced in `docs/INTERFACES.md`; roles and procedures in `GOVERNANCE.md`.
 | Analyzer, risk engine | `packages/analyzer`, `packages/risk-engine` | Off-chain; produce *recommendations* a human approves |
 | Simulator | `packages/simulator` | TS copy of the adapter, pinned by parity vectors |
 | Web app | `apps/web` | Local demo; listens on 127.0.0.1 only |
-| Testnet scripts | `scripts/testnet` | Deploy and setup; testnet only |
+| Testnet scripts | `scripts/testnet` | Deploy, setup, keeper, monitor, status; testnet only. Reads are retried, writes never are; `--dry-run` on deploy, setup and keeper |
+| Pool guard | `contracts/pool-guard` | The pool's admin contract (D15, D16, D18); in scope with the adapter |
+| CI | `.github/workflows` | Actions pinned by commit hash; no secrets; advisories and secret scan (section 6) |
 
 Out of scope (this version): Blend v2 itself (unmodified, commit `0bf9b74`),
 Reflector, the Stellar network, TWAP, multi-source pricing, mainnet
@@ -81,6 +83,8 @@ not priced).
 | A17 | SSRF through the issuer's `home_domain` (SEP-1 fetch) | Public DNS names only (no IPs, ports, `localhost`, private suffixes), the name must resolve only to public addresses, `https`, no redirects, 100 KB streamed limit, timeout, generic errors | DNS rebinding between the check and the fetch; the web app runs locally |
 | A18 | A token naming itself after another (`name()` = `USDC:G…`) in a pool scan | The name is kept only if the address is that asset's SAC on the network (`verifiedSacName`) | — |
 | A19 | Footprint failure: a price-dependent write in `lastprice` | `lastprice` writes nothing but TTL; only `poke` stores (D16, tests `lastprice_writes_no_storage`, `d17_a_hold_writes_no_storage`) | The NAV read (D17) and the window's history read happen only on some prices, like any source read whose keys change with each record: a transaction simulated before a new record may need re-simulating |
+| A20 | Dependency or CI supply chain (npm, crates, GitHub Actions, the stellar-cli download) | `pnpm install --frozen-lockfile`; Actions pinned by commit hash; stellar-cli checked against a pinned SHA-256; CI has read-only permissions and no secrets; `pnpm audit --prod` (high), `cargo deny check advisories` and a gitleaks scan on every push; Dependabot proposes weekly updates (`.github/dependabot.yml`) | Advisories only (no licence or duplicate checks); a compromised pinned action hash is not detected until it is rotated |
+| A21 | A testnet script spends or deploys by accident, or loses a key | Scripts refuse any network but testnet; keys are written to `.env` (git-ignored) before anything is sent and are never printed; a re-run resumes from saved state (`setup-pool`) or reuses contracts with the same wasm (`deploy-oracles`); replacing the adapter needs `--force`; `--dry-run` prints the plan without a key, a file write or a transaction | `.env` is plain text on the operator's machine; testnet keys only |
 
 ## 5. Invariants for an auditor
 
@@ -131,17 +135,24 @@ through the contract never answer above the cap or older than the window), and
 ## 6. How to reproduce
 
 ```
+stellar contract build            # first: the tests load the mock oracle's wasm
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-stellar contract build            # wasm hashes: docs/INTERFACES.md §20.8
+cargo test --workspace            # 115 adapter, 28 pool guard, 16 mock oracle (2026-12-12)
 corepack pnpm install --frozen-lockfile
 corepack pnpm -r run build
 corepack pnpm -r run typecheck
 corepack pnpm -r run test
+corepack pnpm lint
+corepack pnpm docs:check          # README addresses and INTERFACES index match their sources
+corepack pnpm audit --prod --audit-level=high
+cargo deny check advisories       # deny.toml
 ```
 
-CI runs the same (`.github/workflows/ci.yml`).
+CI runs the same, split into jobs (`.github/workflows/ci.yml`): `contracts`,
+`quality` (lint, docs drift), `typescript` and `security`. The wasm hashes in
+`artifacts/deployment.json` are of the Windows build deployed on testnet; the
+`contracts` job prints the Linux hashes in its summary.
 
 ## 7. Known limitations
 
@@ -171,7 +182,10 @@ CI runs the same (`.github/workflows/ci.yml`).
 - On Templar Precept the adapter needs Templar's unaudited rescaler in front
   (`docs/PRECEPT.md`), and Precept has no backstop: the jump-risk cap does not
   apply there.
-- The D15 and D16 testnet adapters and pools stay on chain with their old
-  behaviour; the current pool (2026-12-07) uses the D17 adapter.
+- The D15, D16 and D17 testnet adapters and pools stay on chain with their old
+  behaviour; the current pool (2026-12-12, `artifacts/deployment.json`) uses the
+  D19 adapter and the D18 pool guard.
+- The `lastprice` footprint depends on the source's history: a transaction
+  simulated just before a new source record may need re-simulating (A19).
 - The adapter was not externally audited. Neither was Blend's
   `oracle-aggregator`, which it resembles.
