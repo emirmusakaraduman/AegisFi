@@ -100,7 +100,7 @@ jobs:
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
-      - name: Lint (biome: errors fail, warnings are listed)
+      - name: "Lint (biome: errors fail, warnings are listed)"
         run: pnpm lint
       - name: Docs are in step with their sources (README addresses, INTERFACES index)
         run: pnpm docs:check
