@@ -1,5 +1,6 @@
 'use client';
 import { useId, type ReactNode } from 'react';
+import { explain } from '../lib/glossary.ts';
 import { plainPieces } from '../lib/plain.ts';
 
 /** A plain word with its technical term in a tooltip that opens on hover and on keyboard focus. */
@@ -13,6 +14,13 @@ export function Term({ children, tip, info = false }: { children?: ReactNode; ti
       </span>
     </span>
   );
+}
+
+/** A parameter name that stays visible, with its plain meaning in a tooltip (lib/glossary.ts). Unknown names render as plain text. */
+export function Gl({ k, children }: { k: string; children?: ReactNode }) {
+  const tip = explain(k);
+  if (tip === null) return <>{children ?? k}</>;
+  return <Term tip={tip}>{children ?? k}</Term>;
 }
 
 /** Text with internal terms (decision numbers, contract error names, jargon) said plainly. */

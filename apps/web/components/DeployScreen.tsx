@@ -10,6 +10,8 @@ import { num, pct, price, short, units7, usd } from './format.ts';
 import type { Request } from './ParamsScreen.tsx';
 import { connectFreighter, devWallet, type Wallet } from './wallet.ts';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
+import { Gl } from './Plain.tsx';
+import { signingSummary } from '../lib/signing.ts';
 
 type StepId = 'fund' | 'deploy' | 'queue-usdc' | 'set-usdc' | 'queue-rwa' | 'set-rwa' | 'fund-lp' | 'deposit' | 'authorize' | 'activate';
 const STEPS: { id: StepId; title: string; by: 'wallet' | 'service' | 'friendbot' }[] = [
@@ -229,21 +231,21 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
               <tr>
                 <td>{info?.stack.rwa.code ?? 'RWA'} reserve</td>
                 <td>
-                  c_factor {num(plan.plan.rwaReserve.c_factor / 1e7, 2)} · l_factor 0 · supply_cap {num(Number(BigInt(plan.plan.rwaReserve.supply_cap)) / 1e7)} tokens
+                  <Gl k="c_factor" /> {num(plan.plan.rwaReserve.c_factor / 1e7, 2)} · <Gl k="l_factor" /> 0 · <Gl k="supply_cap" /> {num(Number(BigInt(plan.plan.rwaReserve.supply_cap)) / 1e7)} tokens
                 </td>
               </tr>
               <tr>
                 <td>USDC reserve</td>
                 <td>
-                  util {num(plan.plan.usdcReserve.util / 1e7, 2)} · max_util {num(plan.plan.usdcReserve.max_util / 1e7, 2)}
+                  <Gl k="util" /> {num(plan.plan.usdcReserve.util / 1e7, 2)} · <Gl k="max_util" /> {num(plan.plan.usdcReserve.max_util / 1e7, 2)}
                 </td>
               </tr>
               <tr>
-                <td>min_collateral</td>
+                <td><Gl k="min_collateral" /></td>
                 <td>{usd(Number(BigInt(plan.plan.minCollateral)) / 1e14)}</td>
               </tr>
               <tr>
-                <td>B_max</td>
+                <td><Gl k="B_max" /></td>
                 <td>
                   {usd(plan.derived.maxBorrowUsd)} ({pct(plan.derived.maxBorrowShareOfPool)} of a {usd(request.targetPoolSizeUsd)} pool) at cap price {price(plan.derived.capPriceUsd)}
                 </td>
@@ -257,8 +259,10 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
             {onChainAdapter!.window_secs} s, max age {onChainAdapter!.max_age_secs} s) until the adapter&apos;s 2-of-3 multisig queues the change with <span className="mono">queue_asset_config</span> and applies it after the 7-day timelock.
           </p>
         )}
-        <p className="warning-box">After setup the pool admin is your single wallet key. For anything beyond a demo, hand it to a multisig (propose_admin / accept_admin): after the 7-day timelock the admin can raise c_factor and supply_cap, and with them B_max.</p>
+        <p className="warning-box">After setup the pool admin is your single wallet key. For anything beyond a demo, hand it to a <Gl k="multisig">multisig</Gl> (propose_admin / accept_admin): after the 7-day <Gl k="timelock">timelock</Gl> the admin can raise <Gl k="c_factor" /> and <Gl k="supply_cap" />, and with them <Gl k="B_max" />.</p>
       </div>
+
+      {!readOnly && plan && <SigningPanel done={new Set(Object.entries(progress.steps).filter(([, s]) => s?.status === 'done').map(([id]) => id))} adminKnown={wallet !== null} />}
 
       {!readOnly && (
       <div className="panel">
@@ -362,7 +366,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
             <Check ok={final.status === 0}>Pool is active (status {final.status})</Check>
             {final.reserves.map((r) => (
               <Check key={r.asset} ok={r.matchesPlan}>
-                {r.label} reserve matches your parameters (c_factor {num(r.c_factor / 1e7, 2)}, max_util {num(r.max_util / 1e7, 2)}, supply_cap {num(Number(BigInt(r.supply_cap)) / 1e7)})
+                {r.label} reserve matches your parameters (<Gl k="c_factor" /> {num(r.c_factor / 1e7, 2)}, <Gl k="max_util" /> {num(r.max_util / 1e7, 2)}, supply_cap {num(Number(BigInt(r.supply_cap)) / 1e7)})
               </Check>
             ))}
             <Check ok={final.backstop.thresholdMet}>
@@ -381,5 +385,28 @@ function Check({ ok, children }: { ok: boolean; children: React.ReactNode }) {
     <li>
       <span className={`flag ${ok ? 'on-good' : 'off-bad'}`}>{ok ? '✓' : '✗'}</span> {children}
     </li>
+  );
+}
+
+/** Before anything is signed: how many signatures, for what, and what each side does. */
+function SigningPanel({ done, adminKnown }: { done: ReadonlySet<string>; adminKnown: boolean }) {
+  const s = signingSummary(STEPS, done);
+  return (
+    <section className="panel signing" aria-labelledby="signing-title">
+      <h3 id="signing-title">What you will sign</h3>
+      <p>{s.headline}</p>
+      <ol className="small">
+        {s.wallet.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ol>
+      <ul className="facts small">
+        <li><span>Network: Stellar <b>testnet</b>. The XLM and tokens have no real value; nothing here can spend real funds.</span></li>
+        <li><span>Each signature is a separate wallet prompt. Check the network and the contract address shown in the wallet before you approve.</span></li>
+        <li><span>{adminKnown ? 'Your wallet' : 'The wallet you connect'} becomes the pool&apos;s admin, so it can change the pool later (reserve changes wait 7 days).</span></li>
+        {s.service.length > 0 && <li><span>{s.service.length} step{s.service.length === 1 ? '' : 's'} run on the AegisFi testnet service with its own keys, no signature from you: {s.service.join('; ').toLowerCase()}.</span></li>}
+        {s.friendbot.length > 0 && <li><span>Friendbot adds testnet XLM to your account when it is new.</span></li>}
+      </ul>
+    </section>
   );
 }

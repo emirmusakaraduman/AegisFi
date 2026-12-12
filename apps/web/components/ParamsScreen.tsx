@@ -5,7 +5,7 @@ import type { RiskReport } from '@aegisfi/risk-engine';
 import type { Applied, EDIT_KEYS } from '../lib/server/params.ts';
 import { errorText, post } from './api.ts';
 import { costRatio, num, pct, price, usd } from './format.ts';
-import { Plain } from './Plain.tsx';
+import { Gl, Plain } from './Plain.tsx';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
 
 export type EditKey = (typeof EDIT_KEYS)[number];
@@ -282,7 +282,7 @@ export function ParamsScreen(props: {
                     return (
                       <tr key={row.key} className={changed ? 'changed' : ''}>
                         <td>
-                          <b>{row.label}</b>
+                          <b><Gl k={row.label} /></b>
                           <div className="muted small">{row.unit}</div>
                         </td>
                         <td className="mono">{num(r, row.unit === 'ratio' ? 2 : 0)}</td>
@@ -340,7 +340,7 @@ export function ParamsScreen(props: {
               <div className="tile-value">{applied.derived.lowBandPriceUsd === null ? 'off' : price(applied.derived.lowBandPriceUsd)}</div>
             </div>
             <div className="tile hero">
-              <div className="tile-label">B_max: the most anyone can borrow against this token</div>
+              <div className="tile-label"><Gl k="B_max" />: the most anyone can borrow against this token</div>
               <div className="tile-value">{usd(applied.derived.maxBorrowUsd)}</div>
               <div className="tile-sub">supply_cap × cap price × c_factor · {pct(applied.derived.maxBorrowShareOfPool)} of the pool</div>
             </div>
