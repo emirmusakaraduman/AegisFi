@@ -24,7 +24,7 @@ audit through the Audit Bank once the contracts are frozen.
 
 | Contract | `src/lib.rs` lines | Tests | Release wasm sha256 (Windows build; the testnet deployment) |
 | --- | --- | --- | --- |
-| `contracts/aegis-adapter` | 2,077 | 115 unit + about 12,500 pure parity vectors (`packages/simulator/test/fixtures/adapter-vectors.json`) | `f502fdde…4e84535b` |
+| `contracts/aegis-adapter` | 2,077 | 116 unit + about 12,500 pure parity vectors (`packages/simulator/test/fixtures/adapter-vectors.json`) | `f502fdde…4e84535b` |
 | `contracts/pool-guard` | 727 | 17 | `7ab72a8b…13ecd22` |
 | `contracts/mock-oracle` | 230 | testnet only, **out of scope** | — |
 

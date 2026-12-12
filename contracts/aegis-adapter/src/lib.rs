@@ -260,6 +260,10 @@ pub enum AdapterError {
     InvalidNavOracle = 18,
     /// `nav_off` for an asset without a NAV check.
     NoNavCheck = 19,
+    /// A queued source oracle whose resolution is too fine for the
+    /// `confirm_secs` of an asset with a NAV check (D17): the adapter would
+    /// not read enough records to confirm a fall and would fail open.
+    InvalidSourceResolution = 20,
 }
 
 /// Basis points in 1.
@@ -1499,6 +1503,18 @@ impl AegisAdapter {
         if let Ok(Ok(old_base)) = source(&env).try_base() {
             if next.base() != old_base {
                 panic_with_error!(&env, AdapterError::InvalidSourceBase);
+            }
+        }
+        // D17: every NAV-checked asset needs `confirm_secs` to fit in the
+        // records read from the new source; else the check fails open.
+        let next_resolution = next.resolution() as u64;
+        for asset in Self::assets(env.clone()).iter() {
+            if let Some(config) = Self::asset_config(env.clone(), asset) {
+                if config.nav_asset != NavAsset::Off
+                    && config.confirm_secs > (MAX_WINDOW_RECORDS as u64 - 1) * next_resolution
+                {
+                    panic_with_error!(&env, AdapterError::InvalidSourceResolution);
+                }
             }
         }
         let s = env.storage().instance();

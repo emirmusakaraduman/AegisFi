@@ -3239,3 +3239,23 @@ fn d19_property_the_standby_stays_between_the_nav_line_and_the_cap() {
 /// TypeScript tests replay. `AEGIS_WRITE_VECTORS=1 cargo test` rewrites it.
 mod parity;
 mod properties;
+
+#[test]
+fn a_source_swap_is_refused_when_its_resolution_cannot_confirm_a_fall() {
+    let n = nav_setup();
+    let fine = n.s.env.register(
+        MOCK_WASM,
+        (
+            n.s.admin.clone(),
+            mock_oracle::Asset::Other(symbol_short!("USD")),
+            DECIMALS,
+            60u32,
+        ),
+    );
+    n.s.adapter.queue_source_oracle(&fine);
+    after_delay(&n.s.env);
+    assert_eq!(
+        n.s.adapter.try_apply_source_oracle(),
+        Err(Ok(AdapterError::InvalidSourceResolution.into()))
+    );
+}
