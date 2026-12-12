@@ -740,3 +740,5 @@ fn precept_a_pool_behind_an_unaliased_7_decimal_rescaler_of_the_adapter_is_accep
         "another source"
     );
 }
+
+mod edges;

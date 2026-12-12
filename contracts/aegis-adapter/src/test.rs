@@ -3238,3 +3238,4 @@ fn d19_property_the_standby_stays_between_the_nav_line_and_the_cap() {
 /// `set_asset_config`) — and compares them with the committed fixture that the
 /// TypeScript tests replay. `AEGIS_WRITE_VECTORS=1 cargo test` rewrites it.
 mod parity;
+mod properties;

@@ -248,3 +248,62 @@ fn prices_with_zero_records_is_none() {
         Some(vec![&s.env, pd(1, 1)])
     );
 }
+
+#[test]
+fn history_matches_a_reference_model_over_random_writes() {
+    // Model: a Vec of records, oldest first, same-timestamp replaces the last,
+    // older timestamps are rejected, at most MAX_HISTORY kept.
+    let mut x: u64 = 0x0AC1E;
+    let mut next = move || {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        x
+    };
+    let s = setup();
+    let other = Asset::Stellar(Address::generate(&s.env));
+    let mut model: std::vec::Vec<PriceData> = std::vec::Vec::new();
+    let mut ts = 1_000u64;
+    for _ in 0..300 {
+        match next() % 4 {
+            0 => {} // same timestamp: replaces
+            1 => {
+                // An older one is refused and changes nothing.
+                if let Some(last) = model.last() {
+                    let older = last.timestamp - 1 - next() % last.timestamp.min(500);
+                    assert_eq!(
+                        s.oracle.try_set_price(&s.rwa, &1, &older),
+                        Err(Ok(MockOracleError::TimestampNotIncreasing.into()))
+                    );
+                }
+                continue;
+            }
+            _ => ts += 1 + next() % 600,
+        }
+        let price = (next() % 2_000_000) as i128 - 1_000_000;
+        s.oracle.set_price(&s.rwa, &price, &ts);
+        // A second asset must not disturb the first one's history.
+        s.oracle.set_price(&other, &7, &ts);
+        match model.last() {
+            Some(l) if l.timestamp == ts => *model.last_mut().unwrap() = pd(price, ts),
+            _ => {
+                model.push(pd(price, ts));
+                if model.len() > MAX_HISTORY as usize {
+                    model.remove(0);
+                }
+            }
+        }
+        assert_eq!(s.oracle.lastprice(&s.rwa), model.last().cloned());
+        let n = (next() % 80) as u32;
+        let got = s.oracle.prices(&s.rwa, &n);
+        let want: std::vec::Vec<PriceData> = model.iter().rev().take(n as usize).cloned().collect();
+        match got {
+            None => assert!(want.is_empty()),
+            Some(got) => assert_eq!(got.iter().collect::<std::vec::Vec<_>>(), want),
+        }
+        // `price(ts)` finds exactly the retained records.
+        let probe = model[(next() % model.len() as u64) as usize].clone();
+        assert_eq!(s.oracle.price(&s.rwa, &probe.timestamp), Some(probe));
+    }
+    assert_eq!(s.oracle.assets().len(), 2, "each asset listed once");
+}
