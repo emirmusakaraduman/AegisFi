@@ -1,7 +1,7 @@
 {
   "schema": "aegisfi.simulation-report",
   "schemaVersion": "1.8.0",
-  "generatedAt": "2026-12-07T09:41:59.078Z",
+  "generatedAt": "2026-12-12T14:48:45.410Z",
   "inputs": {
     "config": "config/sim-config.json",
     "card": "../analyzer/examples/ustry-mainnet.json",
@@ -4119,7 +4119,7 @@
           "liquidatedPositions": 20,
           "blockedPositions": 0,
           "unfilledPositions": 0,
-          "badDebtUsd": 559.71,
+          "badDebtUsd": 521.19,
           "extra": {
             "liquidationDelaySecs": 0,
             "liquidatedOncePassed": 20,
@@ -4139,7 +4139,7 @@
           "liquidatedPositions": 20,
           "blockedPositions": 0,
           "unfilledPositions": 0,
-          "badDebtUsd": 559.71,
+          "badDebtUsd": 521.19,
           "extra": {
             "liquidationDelaySecs": 0,
             "liquidatedOncePassed": 20,
@@ -4179,7 +4179,7 @@
           "liquidatedPositions": 20,
           "blockedPositions": 0,
           "unfilledPositions": 0,
-          "badDebtUsd": 559.71,
+          "badDebtUsd": 521.19,
           "extra": {
             "liquidationDelaySecs": 0,
             "liquidatedOncePassed": 20,
@@ -4199,7 +4199,7 @@
           "liquidatedPositions": 20,
           "blockedPositions": 0,
           "unfilledPositions": 0,
-          "badDebtUsd": 559.71,
+          "badDebtUsd": 521.19,
           "extra": {
             "liquidationDelaySecs": 0,
             "liquidatedOncePassed": 20,
@@ -4219,7 +4219,7 @@
           "liquidatedPositions": 20,
           "blockedPositions": 0,
           "unfilledPositions": 0,
-          "badDebtUsd": 559.71,
+          "badDebtUsd": 521.19,
           "extra": {
             "liquidationDelaySecs": 0,
             "liquidatedOncePassed": 20,
@@ -4270,12 +4270,12 @@
           0
         ],
         "badDebtUsd": [
-          559.71,
-          559.71,
+          521.19,
+          521.19,
           0,
-          559.71,
-          559.71,
-          559.71,
+          521.19,
+          521.19,
+          521.19,
           0
         ],
         "backstopCoverage": [

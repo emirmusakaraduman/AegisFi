@@ -35,7 +35,7 @@ export function withStandby(pool: PoolParams, nc: NavConfirm, fallbackSecs: numb
 }
 
 /** The price Blend loads at `secs` into the outage, or null (revert). */
-function outagePrice(pool: PoolParams, config: AssetConfig, secs: number, navFactor: number | null): number | null {
+export function outagePrice(pool: PoolParams, config: AssetConfig, secs: number, navFactor: number | null): number | null {
   const now = NOW;
   const t = BigInt(secs);
   const last: PriceData = { price: sourceUnits(pool.adapter.refPrice, 1), timestamp: now - t };

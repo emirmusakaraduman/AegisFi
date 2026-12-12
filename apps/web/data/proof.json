@@ -1,7 +1,7 @@
 {
   "schema": "aegisfi.proof",
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-12T14:23:40.686Z",
+  "generatedAt": "2026-12-12T14:50:41.260Z",
   "environment": "local",
   "commit": null,
   "repoUrl": null,
@@ -43,7 +43,7 @@
           "runner": "vitest",
           "name": "YieldBlox replay > reproduces 1,000,196.70 USDC without the adapter and ~11,141 with it",
           "file": "packages/simulator/test/scenarios.test.ts",
-          "line": 204,
+          "line": 211,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"reproduces 1,000,196.70 USDC without the adapter and ~11,141 with it\""
         },
@@ -84,7 +84,7 @@
           "runner": "vitest",
           "name": "a real 25% fall in one day (D14) > the adapter never loses the price and liquidations run hour by hour, as with no adapter",
           "file": "packages/simulator/test/scenarios.test.ts",
-          "line": 415,
+          "line": 422,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"the adapter never loses the price and liquidations run hour by hour, as with no adapter\""
         }
@@ -109,7 +109,7 @@
           "runner": "vitest",
           "name": "hold above the band (D15) > a pump held above the band for 3 h never halts liquidations: a position stays liquidatable throughout",
           "file": "packages/simulator/test/scenarios.test.ts",
-          "line": 311,
+          "line": 318,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"a pump held above the band for 3 h never halts liquidations: a position stays liquidatable throughout\""
         },
@@ -117,7 +117,7 @@
           "runner": "vitest",
           "name": "hold above the band (D15) > never returns None even if nobody read the adapter; without it the positions escape",
           "file": "packages/simulator/test/scenarios.test.ts",
-          "line": 319,
+          "line": 326,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"never returns None even if nobody read the adapter; without it the positions escape\""
         }
@@ -158,7 +158,7 @@
           "runner": "vitest",
           "name": "panel review scenarios (D16) > ref-cut-usdc: a stolen ref-updater key can no longer value USDC debt at ~0",
           "file": "packages/simulator/test/scenarios.test.ts",
-          "line": 449,
+          "line": 456,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"ref-cut-usdc: a stolen ref-updater key can no longer value USDC debt at ~0\""
         },
@@ -166,7 +166,7 @@
           "runner": "vitest",
           "name": "panel review scenarios (D16) > ref-cut-rwa: the cut is refused and nobody healthy becomes liquidatable",
           "file": "packages/simulator/test/scenarios.test.ts",
-          "line": 455,
+          "line": 462,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"ref-cut-rwa: the cut is refused and nobody healthy becomes liquidatable\""
         }
@@ -297,7 +297,7 @@
           "runner": "vitest",
           "name": "NAV confirmation (D17) > push-down-nav (D17): a pushed record is held at the NAV line until two thirds of the records confirm it",
           "file": "packages/simulator/test/scenarios.test.ts",
-          "line": 481,
+          "line": 488,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"push-down-nav (D17): a pushed record is held at the NAV line until two thirds of the records confirm it\""
         },
@@ -305,7 +305,7 @@
           "runner": "vitest",
           "name": "NAV confirmation (D17) > nav-feed-fail (D17): only a lagging NAV delays a real fall; a wrong NAV feed gives D16 or a bounded line",
           "file": "packages/simulator/test/scenarios.test.ts",
-          "line": 494,
+          "line": 501,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"nav-feed-fail (D17): only a lagging NAV delays a real fall; a wrong NAV feed gives D16 or a bounded line\""
         }
@@ -395,9 +395,232 @@
           "runner": "vitest",
           "name": "NAV confirmation (D17) > source-outage (D19): the standby answers through the outage, the NAV never decides alone",
           "file": "packages/simulator/test/scenarios.test.ts",
-          "line": 511,
+          "line": 518,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"source-outage (D19): the standby answers through the outage, the NAV never decides alone\""
+        }
+      ]
+    },
+    {
+      "id": "multi-asset-bound",
+      "statement": "A pool with two RWA collaterals and fixed-price USDC, every source pushed 100x. With the adapter the total borrow capacity is the sum of each asset's supply cap x cap price x c_factor and USDC stays at 1.00; without it the same push drains the pool's liquidity.",
+      "source": "Simulator · multi-asset pool",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "multi-asset pool > bounds the total borrow capacity by the sum of the per-asset bounds, however far every source is pushed",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 55,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"bounds the total borrow capacity by the sum of the per-asset bounds, however far every source is pushed\""
+        },
+        {
+          "runner": "vitest",
+          "name": "multi-asset pool > shows the same attack without the adapter exceeding the bound and draining the pool liquidity",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 66,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"shows the same attack without the adapter exceeding the bound and draining the pool liquidity\""
+        },
+        {
+          "runner": "vitest",
+          "name": "multi-asset pool > keeps fixed-price USDC at its reference with the adapter (D2) and lets the raw source move",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 73,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"keeps fixed-price USDC at its reference with the adapter (D2) and lets the raw source move\""
+        }
+      ]
+    },
+    {
+      "id": "gradual-creep",
+      "statement": "The source is walked up record by record for 6 hours (0.5%, 2% and 5% a record), window after window. The adapter never answers above the cap price, with or without a keeper poking it; the raw source follows the creep out of the bound.",
+      "source": "Simulator · gradual manipulation",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "gradual manipulation across windows > never answers above the cap price, with or without a keeper, however many windows the creep spans",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 85,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"never answers above the cap price, with or without a keeper, however many windows the creep spans\""
+        },
+        {
+          "runner": "vitest",
+          "name": "gradual manipulation across windows > gives a keeper and no keeper the same bound; a fast creep leaves the band quickly and sits at the cap",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 97,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"gives a keeper and no keeper the same bound; a fast creep leaves the band quickly and sits at the cap\""
+        }
+      ]
+    },
+    {
+      "id": "liquidity-crunch",
+      "statement": "A 20% fall over 8 hours while the market's depth drains: the adapter passes the honest fall at once, so the same positions are liquidated in every variant; the loss comes only from the market paying less, and grows with how fast depth drains.",
+      "source": "Simulator · liquidity crunch",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "liquidity crunch > passes the honest fall at once in every variant: the same positions are liquidated",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 116,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"passes the honest fall at once in every variant: the same positions are liquidated\""
+        },
+        {
+          "runner": "vitest",
+          "name": "liquidity crunch > loses nothing while depth holds and more bad debt the faster depth drains",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 121,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"loses nothing while depth holds and more bad debt the faster depth drains\""
+        }
+      ]
+    },
+    {
+      "id": "nav-disagreement",
+      "statement": "A single source record pushed down while the market stays put: a push within the 3% disagreement threshold passes as before, a deeper one is held at the NAV line and no healthy position is liquidated. A missing, stale or agreeing NAV holds nothing, and the NAV never lowers a price.",
+      "source": "Simulator · NAV disagreement (D17)",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "NAV disagreement > passes a push no deeper than the disagreement threshold exactly as D16 does",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 131,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"passes a push no deeper than the disagreement threshold exactly as D16 does\""
+        },
+        {
+          "runner": "vitest",
+          "name": "NAV disagreement > holds a deeper push at the NAV line and stops the false liquidations D16 allows",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 137,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"holds a deeper push at the NAV line and stops the false liquidations D16 allows\""
+        },
+        {
+          "runner": "vitest",
+          "name": "NAV disagreement > never lowers a price: a missing, stale or agreeing NAV gives the D16 answer",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 149,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"never lowers a price: a missing, stale or agreeing NAV gives the D16 answer\""
+        }
+      ]
+    },
+    {
+      "id": "outage-expiry",
+      "statement": "The source is silent for 12 hours. The standby answers for exactly fallback_secs and then the adapter answers None again, blocking liquidation of positions under water; a standby that outlasts the outage never answers above the stored price.",
+      "source": "Simulator · outage longer than the standby (D19)",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "outage expiry (D19) > answers for exactly fallback_secs and then returns None, blocking positions that are under water",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 168,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"answers for exactly fallback_secs and then returns None, blocking positions that are under water\""
+        },
+        {
+          "runner": "vitest",
+          "name": "outage expiry (D19) > keeps answering through the whole outage when the standby is longer, and never above the stored price",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 177,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"keeps answering through the whole outage when the standby is longer, and never above the stored price\""
+        },
+        {
+          "runner": "vitest",
+          "name": "outage expiry (D19) > seconds answered never decrease as the standby gets longer",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 184,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"seconds answered never decrease as the standby gets longer\""
+        }
+      ]
+    },
+    {
+      "id": "yieldblox-variants",
+      "statement": "The YieldBlox attack at 2x, 10x, 100x and 1,000x, with the typical band, the 10,000% band and a stored honest price: the adapter's borrow never exceeds supplied x cap price x c_factor (11,140.97 USDC), while without it the borrow grows with the push until the pool is empty.",
+      "source": "Simulator · YieldBlox variants",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "YieldBlox variants > keeps every adapter variant at or under supplied × cap price × c_factor, at every push size",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 194,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"keeps every adapter variant at or under supplied × cap price × c_factor, at every push size\""
+        },
+        {
+          "runner": "vitest",
+          "name": "YieldBlox variants > shows the no-adapter borrow growing with the push until the pool is empty, past the bound",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 204,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"shows the no-adapter borrow growing with the push until the pool is empty, past the bound\""
+        },
+        {
+          "runner": "vitest",
+          "name": "YieldBlox variants > agrees with the main replay on the numbers both report",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 211,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"agrees with the main replay on the numbers both report\""
+        },
+        {
+          "runner": "vitest",
+          "name": "YieldBlox variants > answers the honest price when a keeper stored it, even at a ×1000 push",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 219,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"answers the honest price when a keeper stored it, even at a ×1000 push\""
+        }
+      ]
+    },
+    {
+      "id": "simulator-deterministic",
+      "statement": "The simulator is deterministic: the same inputs give the same bytes, however many suites ran before, and no scenario consumes the shared market ladder.",
+      "source": "Simulator · determinism",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "extended report > is deterministic: fresh inputs, another suite run in between and the same spec give identical JSON",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 35,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"is deterministic: fresh inputs, another suite run in between and the same spec give identical JSON\""
+        },
+        {
+          "runner": "vitest",
+          "name": "extended CLI > parses --extended and writes the same bytes twice",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 226,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"parses --extended and writes the same bytes twice\""
+        },
+        {
+          "runner": "vitest",
+          "name": "report > runs the main suite idempotently: a second run on the same context gives the same scenarios",
+          "file": "packages/simulator/test/scenarios.test.ts",
+          "line": 54,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"runs the main suite idempotently: a second run on the same context gives the same scenarios\""
         }
       ]
     }

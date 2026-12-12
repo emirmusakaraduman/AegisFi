@@ -167,7 +167,7 @@ export function refCutRwa(ctx: SimContext): ScenarioResult {
       ['before', 'AegisFi adapter before D16: the cut applies', beforeUsd],
     ] as [string, string, number | null][]
   ).map(([id, label, oracle]) => {
-    const r = liquidationRound({ positions: ctx.portfolio, oraclePriceUsd: oracle, marketPriceUsd: market, ladder: ctx.ladder, cFactor: pool.cFactor, liquidatorMargin: ctx.liquidatorMargin });
+    const r = liquidationRound({ positions: ctx.portfolio, oraclePriceUsd: oracle, marketPriceUsd: market, ladder: shiftLadder(ctx.ladder, 1), cFactor: pool.cFactor, liquidatorMargin: ctx.liquidatorMargin });
     const wrong = oracle === null ? 0 : ctx.portfolio.filter((p) => healthFactor(p, oracle, pool.cFactor) < 1 && healthFactor(p, market, pool.cFactor) >= 1).length;
     return variant(ctx, {
       id: `ref-cut-rwa-${id}`,

@@ -51,6 +51,13 @@ describe('report', () => {
     expect(Math.max(...report.portfolio.healthFactors)).toBe(2);
   });
 
+  it('runs the main suite idempotently: a second run on the same context gives the same scenarios', () => {
+    // Regression: ref-cut-rwa sold into the shared ladder and so changed nav-feed-fail (and the next run).
+    const again = runAll(inputs, new Date('2026-12-04T00:00:00Z'));
+    expect(JSON.stringify(again)).toBe(JSON.stringify(report));
+    expect(JSON.stringify(runAll(loadInputs(), new Date('2026-12-04T00:00:00Z')))).toBe(JSON.stringify(report));
+  });
+
   it('gives every scenario chart columns aligned with its variants', () => {
     for (const s of report.scenarios) {
       expect(s.variants.length).toBeGreaterThan(0);

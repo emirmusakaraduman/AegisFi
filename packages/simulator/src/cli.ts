@@ -2,7 +2,7 @@
 /**
  * AegisFi stress-test simulator CLI.
  *
- *   node --conditions=aegisfi-source src/cli.ts [--config config/sim-config.json] [--out report.json]
+ *   node --conditions=aegisfi-source src/cli.ts [--config config/sim-config.json] [--out report.json] [--extended]
  *
  * JSON goes to stdout (or --out); a short human summary goes to stderr.
  * Exit codes: 0 report written, 2 bad input, 1 other errors.
@@ -11,29 +11,34 @@ import { writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { CardError } from '@aegisfi/risk-engine';
 import { DEFAULT_SIM_CONFIG_PATH, SimConfigError, loadInputs } from './config.ts';
+import { extendedSummary, runExtended } from './extended.ts';
 import { runAll, summary } from './report.ts';
 
-export const USAGE = `Usage: simulate [--config <sim-config.json>] [--out <file>]
+export const USAGE = `Usage: simulate [--config <sim-config.json>] [--out <file>] [--extended]
 
   --config <file>   simulator config (default: config/sim-config.json); its
                     card and riskReport paths are relative to the config file
   --out <file>      write JSON to a file instead of stdout
+  --extended        run the extended suite (multi-asset, gradual manipulation, ...)
+                    instead of the main report; its JSON has no timestamp, so
+                    the same inputs give the same bytes
 `;
 
 export interface CliRequest {
   configPath: string;
   out: string | undefined;
+  extended: boolean;
 }
 
 export function parseCliArgs(argv: string[]): CliRequest | null {
   let values;
   try {
-    ({ values } = parseArgs({ args: argv, options: { config: { type: 'string' }, out: { type: 'string' }, help: { type: 'boolean', short: 'h' } }, strict: true }));
+    ({ values } = parseArgs({ args: argv, options: { config: { type: 'string' }, out: { type: 'string' }, extended: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } }, strict: true }));
   } catch (e) {
     throw new SimConfigError(e instanceof Error ? e.message : String(e));
   }
   if (values.help) return null;
-  return { configPath: values.config ?? DEFAULT_SIM_CONFIG_PATH, out: values.out };
+  return { configPath: values.config ?? DEFAULT_SIM_CONFIG_PATH, out: values.out, extended: values.extended ?? false };
 }
 
 export function main(argv: string[], now?: Date): number {
@@ -43,7 +48,8 @@ export function main(argv: string[], now?: Date): number {
       process.stdout.write(USAGE);
       return 0;
     }
-    const report = runAll(loadInputs(req.configPath), now);
+    const loaded = loadInputs(req.configPath);
+    const report = req.extended ? runExtended(loaded) : runAll(loaded, now);
     const json = `${JSON.stringify(report, null, 2)}\n`;
     if (req.out) {
       writeFileSync(req.out, json);
@@ -51,7 +57,7 @@ export function main(argv: string[], now?: Date): number {
     } else {
       process.stdout.write(json);
     }
-    process.stderr.write(summary(report));
+    process.stderr.write(req.extended ? extendedSummary(report as ReturnType<typeof runExtended>) : summary(report as ReturnType<typeof runAll>));
     return 0;
   } catch (e) {
     if (e instanceof SimConfigError || e instanceof CardError) {

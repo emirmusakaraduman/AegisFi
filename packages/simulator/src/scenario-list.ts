@@ -30,3 +30,19 @@ export const SCENARIO_IDS = [
 ] as const;
 
 export type ScenarioId = (typeof SCENARIO_IDS)[number];
+
+/**
+ * The extended suite (`runExtended`), in report order. Kept apart from
+ * SCENARIO_IDS so the main report (and what the web page reads from it) does
+ * not change when a scenario is added here.
+ */
+export const EXTENDED_SCENARIO_IDS = [
+  'multi-asset-pool',
+  'gradual-manipulation',
+  'liquidity-crunch',
+  'nav-disagreement',
+  'outage-expiry',
+  'yieldblox-variants',
+] as const;
+
+export type ExtendedScenarioId = (typeof EXTENDED_SCENARIO_IDS)[number];
