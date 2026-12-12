@@ -1,0 +1,47 @@
+{
+  "schema": "aegisfi.deployment",
+  "schemaVersion": "1.0.0",
+  "network": "testnet",
+  "passphrase": "Test SDF Network ; September 2015",
+  "design": "D17 (adapter and guarded pool redeployed 2026-12-07)",
+  "wasmHashesReadFromChain": "2026-12-12",
+  "note": "Public identifiers only. Contract wasm hashes were read from testnet with `stellar contract fetch` and SHA-256; the secrets live in .env and are never committed. D18 (pool-guard reserve limits) and D19 (standby) are tested but not deployed here.",
+  "contracts": {
+    "guardedPool": {
+      "id": "CAMDEL2JLTK6QSIV7QSHUGBULIBCNEARSQZUVOQWE2VDOX7PUFPXKLLG",
+      "wasmSha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "source": "Blend v2 pool, unmodified (blend-utils wasm_v2); oracle = aegis-adapter, admin = pool-guard"
+    },
+    "aegisAdapter": {
+      "id": "CBNKCYELQFTFG7PV4ZKSGGBLGAZ34XG3VYCCQOTEVYU3ZWZOJG6LEDVI",
+      "wasmSha256": "c9abfa7fc4c7eaff66fa16dd58c60ce322be271b7edbd08035d24b6d5d947360",
+      "source": "contracts/aegis-adapter"
+    },
+    "poolGuard": {
+      "id": "CDVJM2XCL5V4WOHSXSZ4PBOW3PVQQZWTYYWR23CWEEPOWWVXGESUJLPQ",
+      "wasmSha256": "1ee43296731f0681bc37c3985c4edbc052e0654d2678a2c74fb0e3c538930a3e",
+      "source": "contracts/pool-guard (the build before D18)"
+    },
+    "mockSourceOracle": {
+      "id": "CBYROHVWABLMB3TZYWQWVAL6GVILTWWFT6AEVFTQDQCOQEU23DE26RKI",
+      "wasmSha256": "c8c3f164c7c4d230e4ccab2e57beebbb474cf849ad2ad49e99f41a5cf8b923a1",
+      "source": "contracts/mock-oracle (base Other(USD), 14 decimals, 300 s)"
+    },
+    "mockNavOracle": {
+      "id": "CANYTY54P2CGZJL5WZ7Z6HOEQ6GJG27RODF22I6JEPPFYMVQVP57MRMW",
+      "wasmSha256": "c8c3f164c7c4d230e4ccab2e57beebbb474cf849ad2ad49e99f41a5cf8b923a1",
+      "source": "contracts/mock-oracle (8 decimals, 43,200 s)"
+    }
+  },
+  "accounts": {
+    "adapterAdminMultisig": {
+      "id": "GCL2ZX4IDJ4OTZOD6R63MM4QAJXOU2EE6DCMHLZNXM5Q2AH2AK7WPGAY",
+      "role": "2-of-3 multisig; adapter admin and (through pool-guard) pool admin"
+    },
+    "guardian": {
+      "id": "GBXB5ODYGC5Y25UAJASI6HP7DBFQMVTGAUAPSKVUXDQSNSOTRXTRBE6Y",
+      "role": "single-key guardian: cancels queued changes, stops new borrowing"
+    }
+  },
+  "verify": "stellar contract fetch --id <contract> --rpc-url https://soroban-testnet.stellar.org --network-passphrase \"Test SDF Network ; September 2015\" --out-file x.wasm && sha256sum x.wasm"
+}

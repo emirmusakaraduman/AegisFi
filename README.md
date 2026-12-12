@@ -14,6 +14,10 @@ However far a price feed is pushed **up**, the debt that can be drawn against an
 ![Next.js](https://img.shields.io/badge/app-Next.js%2016-black?logo=nextdotjs)
 ![Lending](https://img.shields.io/badge/lending-Blend%20v2-1f9d6b)
 ![Status](https://img.shields.io/badge/status-unaudited-red)
+[![CI](https://github.com/emirmusakaraduman/AegisFi/actions/workflows/ci.yml/badge.svg)](https://github.com/emirmusakaraduman/AegisFi/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Live demo](https://img.shields.io/badge/live%20demo-aegisfi--nu.vercel.app-7d00ff)](https://aegisfi-nu.vercel.app)
+[![Proof](https://img.shields.io/badge/claims-%2Fproof-1f9d6b)](https://aegisfi-nu.vercel.app/proof)
 
 **[Core claim](#the-core-claim)** · **[The YieldBlox replay](#the-yieldblox-replay)** · **[Quick start](#quick-start)** · **[Design decisions](docs/decisions/README.md)** · **[Threat model](docs/THREAT-MODEL.md)** · **[Governance](GOVERNANCE.md)**
 
@@ -339,7 +343,7 @@ Current D17 deployment (testnet, 2026-12-07):
 | Adapter admin (2-of-3 multisig) | [`GCL2ZX4IDJ4OTZOD6R63MM4QAJXOU2EE6DCMHLZNXM5Q2AH2AK7WPGAY`](https://stellar.expert/explorer/testnet/account/GCL2ZX4IDJ4OTZOD6R63MM4QAJXOU2EE6DCMHLZNXM5Q2AH2AK7WPGAY) |
 | Guardian | [`GBXB5ODYGC5Y25UAJASI6HP7DBFQMVTGAUAPSKVUXDQSNSOTRXTRBE6Y`](https://stellar.expert/explorer/testnet/account/GBXB5ODYGC5Y25UAJASI6HP7DBFQMVTGAUAPSKVUXDQSNSOTRXTRBE6Y) |
 
-The Blend v2 stack (backstop, factory, comet pool, emitter) is deployed from blend-utils' wasm; its hashes are checked by the setup script. Earlier deployments (D15 and D16 pools) remain on chain. Details and wasm hashes: [`docs/INTERFACES.md`](docs/INTERFACES.md) §25.4 and §28.4.
+The Blend v2 stack (backstop, factory, comet pool, emitter) is deployed from blend-utils' wasm; its hashes are checked by the setup script. Earlier deployments (D15 and D16 pools) remain on chain. Details and wasm hashes: [`docs/INTERFACES.md`](docs/INTERFACES.md) §25.4 and §28.4. The same list, with each contract's wasm hash read from chain, is in [`artifacts/deployment.json`](artifacts/deployment.json); [`docs/README.md`](docs/README.md#check-what-is-deployed) shows how to check one.
 
 ## Quick start
 
@@ -417,7 +421,8 @@ packages/simulator          Stress tests using the adapter's exact logic
 apps/web                    Next.js workbench with Freighter signing
 scripts/testnet             Deployment, keeper, monitor, status, NAV watcher
 scripts/proof               Binds public claims to the tests behind them
-docs/                       Interfaces, decisions, threat model, methodology, pilot
+docs/                       Interfaces, decisions, threat model, methodology, pilot (index: docs/README.md)
+artifacts/                  Public deployment record: contract ids and wasm hashes
 ```
 
 pnpm workspaces for TypeScript, a Cargo workspace for the contracts. TypeScript runs directly from source through a `aegisfi-source` package condition during development and tests.
@@ -426,6 +431,7 @@ pnpm workspaces for TypeScript, a Cargo workspace for the contracts. TypeScript 
 
 | Read this | For |
 |---|---|
+| [`docs/README.md`](docs/README.md) | An index by reader (curator, reviewer, developer, operator) and by topic |
 | [`docs/INTERFACES.md`](docs/INTERFACES.md) | What Blend v2, SEP-40, Reflector and Horizon actually do, verified from source with line references. **Start here.** |
 | [`docs/decisions`](docs/decisions/README.md) | D1 to D19: what each rule does, why, and what it costs |
 | [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md) | The claim, trust assumptions, attacks, mitigations, invariants |
