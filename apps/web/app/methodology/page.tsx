@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'How the pool grade is computed · Ae
 // docs/METHODOLOGY.md is the single source; the page renders it at build time.
 export default function MethodologyPage() {
   return (
-    <main className="method">
+    <main id="main" tabIndex={-1} className="method">
       <a className="method-back" href="/">← AegisFi</a>
       {render(readDoc('METHODOLOGY.md'))}
     </main>

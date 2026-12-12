@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Metadata } from 'next';
 import { IBM_Plex_Mono, Inter, Lora } from 'next/font/google';
 import { Backdrop } from '../components/Backdrop.tsx';
+import { SkipLink } from '../components/SkipLink.tsx';
 import { SiteNav } from '../components/SiteNav.tsx';
 import { LangProvider } from '../lib/i18n.tsx';
 import './globals.css';
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body>
         <LangProvider>
+          <SkipLink />
           <Backdrop video={skyVideo} />
           <SiteNav />
           {children}

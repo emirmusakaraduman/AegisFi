@@ -22,7 +22,7 @@ export default async function DecisionPage({ params }: Props) {
   const id = known((await params).id);
   if (!id) notFound();
   return (
-    <main className="method">
+    <main id="main" tabIndex={-1} className="method">
       <a className="method-back" href="/decisions">← All decisions</a>
       {render(readDoc('decisions', `${id}.md`))}
     </main>

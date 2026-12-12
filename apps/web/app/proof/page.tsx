@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'What the tests show · AegisFi' };
 export default function ProofPage() {
   const r = PROOF;
   return (
-    <main className="method proof-page">
+    <main id="main" tabIndex={-1} className="method proof-page">
       <a className="method-back" href="/#proof-title">← AegisFi</a>
       <h1>What the tests show</h1>
       <p>

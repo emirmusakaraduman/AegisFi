@@ -800,3 +800,11 @@ details p, details ul { margin-top: 6px; }
   .summary-table .group-row { padding: 0; }
   .summary-table .group-row th { display: block; }
 }
+
+/* Skip link, boundary pages, focus target and a global reduced-motion floor. */
+.skip-link { position: fixed; left: 12px; top: -64px; z-index: 100; padding: 10px 16px; border-radius: 999px; background: var(--gold); color: var(--on-accent); font-weight: 600; text-decoration: none; transition: top 0.15s ease; }
+.skip-link:focus, .skip-link:focus-visible { top: 12px; outline: 2px solid #fff; outline-offset: 2px; }
+#main:focus { outline: none; }
+.boundary-title { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.01em; color: #fff; }
+.method > .error-state, .method > .empty-state { max-width: 640px; margin: 96px auto; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }

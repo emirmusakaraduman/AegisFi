@@ -39,6 +39,7 @@ export default function Home({ landing }: { landing: LandingData }) {
 
   return (
     <>
+      <main id="main" tabIndex={-1}>
       <header className="hero" id="top">
         <div className="hero-grid">
           <div className="hero-copy">
@@ -190,6 +191,7 @@ export default function Home({ landing }: { landing: LandingData }) {
       <Trust />
 
       <Closing />
+      </main>
       <SiteFooter />
     </>
   );

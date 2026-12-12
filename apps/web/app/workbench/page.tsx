@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'Workbench · AegisFi', description: 
 
 export default function WorkbenchPage() {
   return (
-    <main className="wb-page" id="main">
+    <main className="wb-page" id="main" tabIndex={-1}>
       <WorkbenchApp />
     </main>
   );

@@ -23,6 +23,7 @@ const AXE_PATH: string = require.resolve('axe-core/axe.min.js');
 
 const PAGES: { name: string; path: string; ready: string }[] = [
   { name: 'landing', path: '/', ready: 'h1' },
+  { name: 'not found', path: '/no-such-page', ready: 'h1' },
   { name: 'workbench: token', path: '/workbench', ready: 'h2' },
   { name: 'workbench: parameters (demo)', path: '/workbench?demo=1&saved=1&step=2', ready: 'text=/2 · (Parameters|Parametreler)/' },
   { name: 'workbench: stress test (demo)', path: '/workbench?demo=1&saved=1&step=3', ready: 'text=/(Stress test|Stres testi)/' },

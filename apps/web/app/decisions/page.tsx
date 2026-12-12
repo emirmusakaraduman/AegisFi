@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Design decisions · AegisFi' };
 // docs/decisions/README.md is the index; each decision has its own page.
 export default function DecisionsPage() {
   return (
-    <main className="method">
+    <main id="main" tabIndex={-1} className="method">
       <a className="method-back" href="/">← AegisFi</a>
       {render(readDoc('decisions', 'README.md'))}
     </main>

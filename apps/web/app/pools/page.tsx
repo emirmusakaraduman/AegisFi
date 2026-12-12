@@ -9,7 +9,7 @@ export default function PoolsPage() {
   const t = POOL_TABLE;
   const staleDays = TABLE_STALE_DAYS;
   return (
-    <main className="method pools-page">
+    <main id="main" tabIndex={-1} className="method pools-page">
       <a className="method-back" href="/">← AegisFi</a>
       <h1>Blend pool safety table</h1>
       <blockquote className="pools-disclaimer">
