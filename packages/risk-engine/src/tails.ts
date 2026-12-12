@@ -104,6 +104,8 @@ export interface TailZ {
  * No kurtosis, or kurtosis ≤ 0 (thin tails): the normal z.
  */
 export function fatTailZ(zNormal: number, excessKurtosis: number | null, minDf: number): TailZ {
+  if (!(minDf > 2)) throw new RangeError(`fatTailZ: minDf must be > 2 (the unit-variance scaling needs it), got ${minDf}`);
+  if (!(zNormal > 0)) throw new RangeError(`fatTailZ: zNormal must be > 0, got ${zNormal}`);
   if (excessKurtosis === null || !(excessKurtosis > 0)) return { z: zNormal, df: null };
   const df = Math.max(minDf, 4 + 6 / excessKurtosis);
   const p = normalCdf(zNormal);

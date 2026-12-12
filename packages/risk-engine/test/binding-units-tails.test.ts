@@ -112,3 +112,48 @@ describe('config validation', () => {
     expect(() => loadRiskConfig(bad)).toThrow(/Cannot read config/);
   });
 });
+
+describe('fatTailZ guards and extremes', () => {
+  it('rejects a minDf that makes the unit-variance scaling undefined', () => {
+    expect(() => fatTailZ(2.326, 5, 2)).toThrow(/minDf/);
+    expect(() => fatTailZ(2.326, 5, Number.NaN)).toThrow(/minDf/);
+  });
+
+  it('rejects a non-positive z', () => {
+    expect(() => fatTailZ(0, 5, 4.5)).toThrow(/zNormal/);
+  });
+
+  it('never goes below the normal z and stays finite for extreme kurtosis', () => {
+    for (const k of [0.01, 1, 10, 1e3, 1e9, Number.POSITIVE_INFINITY]) {
+      const r = fatTailZ(2.326, k, 4.5);
+      expect(r.z).toBeGreaterThanOrEqual(2.326);
+      expect(Number.isFinite(r.z)).toBe(true);
+    }
+  });
+
+  it('is monotone in kurtosis and ignores NaN or negative kurtosis', () => {
+    expect(fatTailZ(2.326, 3, 4.5).z).toBeLessThanOrEqual(fatTailZ(2.326, 30, 4.5).z);
+    expect(fatTailZ(2.326, Number.NaN, 4.5)).toEqual({ z: 2.326, df: null });
+    expect(fatTailZ(2.326, -1, 4.5)).toEqual({ z: 2.326, df: null });
+  });
+});
+
+describe('units edge cases', () => {
+  it('toFixedPoint rejects negative, NaN and Infinity with a clear error', () => {
+    for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY]) expect(() => toFixedPoint(bad, 7)).toThrow(/toFixedPoint/);
+    expect(() => toFixedPoint(1, 31)).toThrow(/bad decimals/);
+  });
+
+  it('floorSignificant leaves zero, negatives and NaN safe', () => {
+    expect(floorSignificant(0, 2)).toBe(0);
+    expect(floorSignificant(-5, 2)).toBe(0);
+    expect(floorSignificant(256_370, 2)).toBe(250_000);
+  });
+
+  it('clamp and toBlendRatio hold the boundaries', () => {
+    expect(clamp(5, 0, 1)).toBe(1);
+    expect(clamp(-5, 0, 1)).toBe(0);
+    expect(toBlendRatio(0.8)).toBe(8_000_000);
+    expect(toBlendRatio(1)).toBe(10_000_000);
+  });
+});

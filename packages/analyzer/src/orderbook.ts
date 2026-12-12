@@ -47,6 +47,11 @@ export interface OrderBookSummary {
   askDepth: DepthBand[];
 }
 
+/** A level is usable only if price and amount are finite and positive (Horizon strings can be malformed). */
+function isUsableLevel(l: Level): boolean {
+  return Number.isFinite(l.price) && Number.isFinite(l.amount) && l.price > 0 && l.amount > 0;
+}
+
 /**
  * Convert Horizon's order book into base-unit levels.
  * Horizon bid amounts are in the COUNTER asset, so base = amount / price.
@@ -54,11 +59,11 @@ export interface OrderBookSummary {
 export function normalizeOrderBook(book: HorizonOrderBook, limit: number): NormalizedBook {
   const bids = book.bids
     .map((l) => ({ price: Number(l.price), amount: Number(l.amount) / Number(l.price) }))
-    .filter((l) => l.price > 0 && l.amount > 0)
+    .filter(isUsableLevel)
     .sort((a, b) => b.price - a.price);
   const asks = book.asks
     .map((l) => ({ price: Number(l.price), amount: Number(l.amount) }))
-    .filter((l) => l.price > 0 && l.amount > 0)
+    .filter(isUsableLevel)
     .sort((a, b) => a.price - b.price);
   return {
     bids,
@@ -141,6 +146,7 @@ export interface MarketSellResult {
 
 /** Walk the bids to sell `baseAmount` of the token at market (SDEX only). */
 export function simulateMarketSell(bids: Level[], baseAmount: number): MarketSellResult {
+  if (!Number.isFinite(baseAmount) || baseAmount < 0) throw new RangeError(`simulateMarketSell: baseAmount must be a finite non-negative number, got ${baseAmount}`);
   let remaining = baseAmount;
   let received = 0;
   let worst: number | null = null;

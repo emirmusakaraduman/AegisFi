@@ -97,6 +97,7 @@ export interface AmmDepth {
  *   x' = x / sqrt(1 + b), counter in = y · (sqrt(1 + b) − 1).
  */
 export function ammDepth(pool: AmmPoolView, bandPct: number, side: 'down' | 'up'): AmmDepth {
+  if (!Number.isFinite(bandPct) || bandPct < 0) throw new RangeError(`ammDepth: bandPct must be a finite non-negative number, got ${bandPct}`);
   const x = pool.tokenReserve;
   const y = pool.counterReserve;
   const b = bandPct / 100;
