@@ -66,8 +66,8 @@ price logic, tied to it by the parity vectors (`docs/INTERFACES.md` §18).
   the cap price returned during a long hold above band (D15), the NAV oracle is an
   untrusted root (§27.2).
 - Testnet deployment addresses (`docs/INTERFACES.md` §25.4, §28.4). The D18
-  guard and D19 adapter are **not deployed yet**: deploy them on a new pool
-  before the audit so the auditor reads deployed code.
+  guard and D19 adapter are deployed on testnet since 2026-12-12 (§30.1), so the
+  auditor can read deployed code.
 
 ## Before requesting
 

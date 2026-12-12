@@ -2454,7 +2454,7 @@ map, so it does not depend on the `data` layout.
   `B_max` the limits allow. An older guard without `reserve_limit` is read as
   "no limits known" (no finding).
 
-Not deployed: the testnet guard `CDVJM2XC…` is the D17 one without limits.
+Deployed 2026-12-12: see §30.1. (The earlier testnet guard `CDVJM2XC…` is the D17 one without limits.)
 
 ## 30. Standby on a source outage (D19, 2026-12-07)
 
@@ -2474,6 +2474,38 @@ Decision: `docs/decisions/D19.md`.
   1.8.0, 23 scenarios).
 - Monitor: `SOURCE_STANDBY` (status, alert; state `standby`), `PRICE_STANDBY`
   (event, at most hourly per asset).
+
+### 30.1 Testnet redeploy after D18 and D19 (2026-12-12, protocol 30)
+
+`stellar contract build`, `cargo test --workspace` (102 + 15 + 17 passed),
+`deploy-oracles.ts --force` (adapter only; the two mocks were reused),
+`multisig-admin.ts --signers 3 --threshold 2` (set_admin, then accept_admin by
+2 of 3 keys), `setup-pool.ts --fresh` (all 11 steps, 236 s; `--fresh` because
+the saved state belonged to the previous adapter, which also redeploys the
+Blend stack and mock tokens).
+
+| Contract | Address |
+| --- | --- |
+| mock-oracle, NAV mock-oracle | unchanged (§28.4) |
+| aegis-adapter (wasm `d23fa061…ba1b`) | `CCYS7K73AENT2DBJ7ZSWRGXXQPCPTLXPAZI5TXTU5DCYLQDIAMSTKFKL` |
+| pool-guard (wasm `7ab72a8b…cd22`) | `CCWQB7WXUF2KEULLQXDB75VXOLJL2QGPRTN2ZBGJQ2SFBLWJBAKZRWR2` |
+| pool "AegisFi RWA" (Blend v2 wasm `a41fc53d…`) | `CBGMEYQA3CT72WCPQRUNPTYGBJKWWXHZSLAGLVCVHPIARG57ZQF722CF` |
+| comet factory | `CCEOPJJIL22LGAW6GB4PNSYDWSYATAODJPDEFWADVL7AWHIHAHQ5GJ5V` |
+| comet LP | `CAVJFENW2ECZDB7IPMBDFFMEUQ6RTPAR5AOCPVBSMC64VHNRDYR2YP2L` |
+| emitter | `CDCCKWD6PAZ24N66RZERV2BLGXJLIYBNLTO7KJHQPIJUAOZST2YJQWGO` |
+| pool factory | `CAJSOK3HXEQR2ZH4BUZNJLCS7AAHZPCMQZZFGOSKMIHRV2QUT5OUAC6M` |
+| backstop | `CCD2CYGIL4QHSRL7PMQCBHZSVZUBEGBCZZMBQSR4V5XAEI7A6I5YCFIR` |
+
+Checked live by setup step 11 and `pnpm status`: the pool is active (status 0)
+with `oracle = adapter` and admin = pool-guard, guard admin = the 2-of-3
+multisig, `guardian()` = the adapter's guardian. D18: a `queue_set_reserve`
+raising AEGRWA's `c_factor` from 0.83 to 0.88 fails with `ReserveOverLimit`
+(#9); `bMaxLimit` = `B_max` = 62,174.30. D19: AEGRWA's on-chain config has
+`fallback_secs` 21,600 next to the D17 NAV check (300 bps, 3,300 s, 46,800 s).
+Guardian `pause_borrowing` put the pool on ice (borrow fails with #1206,
+`lastprice` still answers) and `admin_call(set_status, [0])` reopened it.
+`pnpm status` ends in WARNING only for `SOURCE_GAPS` (the mock source went
+unwritten for days before setup rewrote it) and an info `REF_NEVER_STEPPED`.
 
 ## 31. Thin markets, Precept, pool table, audit (2026-12-07)
 

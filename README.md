@@ -331,19 +331,19 @@ The full list of trust assumptions, attacks, mitigations and invariants, with co
 
 ## Deployed addresses (testnet)
 
-Current D17 deployment (testnet, 2026-12-07):
+Current D19 deployment (testnet, 2026-12-12; includes the D18 pool-guard limits):
 
 | Contract | Address |
 |---|---|
-| Guarded Blend v2 pool | [`CAMDEL2JLTK6QSIV7QSHUGBULIBCNEARSQZUVOQWE2VDOX7PUFPXKLLG`](https://stellar.expert/explorer/testnet/contract/CAMDEL2JLTK6QSIV7QSHUGBULIBCNEARSQZUVOQWE2VDOX7PUFPXKLLG) |
-| aegis-adapter | [`CBNKCYELQFTFG7PV4ZKSGGBLGAZ34XG3VYCCQOTEVYU3ZWZOJG6LEDVI`](https://stellar.expert/explorer/testnet/contract/CBNKCYELQFTFG7PV4ZKSGGBLGAZ34XG3VYCCQOTEVYU3ZWZOJG6LEDVI) |
-| pool-guard (the pool's admin) | [`CDVJM2XCL5V4WOHSXSZ4PBOW3PVQQZWTYYWR23CWEEPOWWVXGESUJLPQ`](https://stellar.expert/explorer/testnet/contract/CDVJM2XCL5V4WOHSXSZ4PBOW3PVQQZWTYYWR23CWEEPOWWVXGESUJLPQ) |
+| Guarded Blend v2 pool | [`CBGMEYQA3CT72WCPQRUNPTYGBJKWWXHZSLAGLVCVHPIARG57ZQF722CF`](https://stellar.expert/explorer/testnet/contract/CBGMEYQA3CT72WCPQRUNPTYGBJKWWXHZSLAGLVCVHPIARG57ZQF722CF) |
+| aegis-adapter | [`CCYS7K73AENT2DBJ7ZSWRGXXQPCPTLXPAZI5TXTU5DCYLQDIAMSTKFKL`](https://stellar.expert/explorer/testnet/contract/CCYS7K73AENT2DBJ7ZSWRGXXQPCPTLXPAZI5TXTU5DCYLQDIAMSTKFKL) |
+| pool-guard (the pool's admin) | [`CCWQB7WXUF2KEULLQXDB75VXOLJL2QGPRTN2ZBGJQ2SFBLWJBAKZRWR2`](https://stellar.expert/explorer/testnet/contract/CCWQB7WXUF2KEULLQXDB75VXOLJL2QGPRTN2ZBGJQ2SFBLWJBAKZRWR2) |
 | mock source oracle | [`CBYROHVWABLMB3TZYWQWVAL6GVILTWWFT6AEVFTQDQCOQEU23DE26RKI`](https://stellar.expert/explorer/testnet/contract/CBYROHVWABLMB3TZYWQWVAL6GVILTWWFT6AEVFTQDQCOQEU23DE26RKI) |
 | mock NAV oracle | [`CANYTY54P2CGZJL5WZ7Z6HOEQ6GJG27RODF22I6JEPPFYMVQVP57MRMW`](https://stellar.expert/explorer/testnet/contract/CANYTY54P2CGZJL5WZ7Z6HOEQ6GJG27RODF22I6JEPPFYMVQVP57MRMW) |
 | Adapter admin (2-of-3 multisig) | [`GCL2ZX4IDJ4OTZOD6R63MM4QAJXOU2EE6DCMHLZNXM5Q2AH2AK7WPGAY`](https://stellar.expert/explorer/testnet/account/GCL2ZX4IDJ4OTZOD6R63MM4QAJXOU2EE6DCMHLZNXM5Q2AH2AK7WPGAY) |
 | Guardian | [`GBXB5ODYGC5Y25UAJASI6HP7DBFQMVTGAUAPSKVUXDQSNSOTRXTRBE6Y`](https://stellar.expert/explorer/testnet/account/GBXB5ODYGC5Y25UAJASI6HP7DBFQMVTGAUAPSKVUXDQSNSOTRXTRBE6Y) |
 
-The Blend v2 stack (backstop, factory, comet pool, emitter) is deployed from blend-utils' wasm; its hashes are checked by the setup script. Earlier deployments (D15 and D16 pools) remain on chain. Details and wasm hashes: [`docs/INTERFACES.md`](docs/INTERFACES.md) §25.4 and §28.4. The same list, with each contract's wasm hash read from chain, is in [`artifacts/deployment.json`](artifacts/deployment.json); [`docs/README.md`](docs/README.md#check-what-is-deployed) shows how to check one.
+The Blend v2 stack (backstop, factory, comet pool, emitter) is deployed from blend-utils' wasm; its hashes are checked by the setup script. Earlier deployments (the D15, D16 and D17 pools) remain on chain; the Blend stack and mock tokens were redeployed with the pool. Details and wasm hashes: [`docs/INTERFACES.md`](docs/INTERFACES.md) §25.4 and §28.4. The same list, with each contract's wasm hash read from chain, is in [`artifacts/deployment.json`](artifacts/deployment.json); [`docs/README.md`](docs/README.md#check-what-is-deployed) shows how to check one.
 
 ## Quick start
 

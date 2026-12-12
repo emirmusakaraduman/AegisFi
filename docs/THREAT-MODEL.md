@@ -165,8 +165,9 @@ CI runs the same (`.github/workflows/ci.yml`).
 - The testnet mock oracle has no keeper of its own: its admin key writes every
   price (`pnpm keeper --mock-feed` rewrites them), so it proves nothing about a
   real source's freshness or depth.
-- D18 (pool guard limits) and D19 (standby) are tested but not deployed on
-  testnet: both need a new pool. The current testnet guard has no limits.
+- D18 (pool guard limits) and D19 (standby) are tested and, since 2026-12-12,
+  deployed on a new testnet pool (`docs/INTERFACES.md` §30.1). The earlier
+  D15–D17 pools remain on chain; their guards have no limits.
 - On Templar Precept the adapter needs Templar's unaudited rescaler in front
   (`docs/PRECEPT.md`), and Precept has no backstop: the jump-risk cap does not
   apply there.
