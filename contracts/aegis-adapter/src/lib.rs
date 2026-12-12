@@ -1131,10 +1131,22 @@ impl AegisAdapter {
                 let src = source(env);
                 let good_key = DataKey::LastGood(asset.clone());
                 let now = env.ledger().timestamp();
+                // The stored price is read on every call, not only on the branches
+                // that use it: a transaction simulated inside the band must still
+                // carry it in its footprint when the source jumps above the band
+                // before it runs. Its TTL is extended while it exists, so a stopped
+                // keeper cannot archive it under a later read.
+                let stored_good = env.storage().persistent().get::<_, PriceData>(&good_key);
+                if stored_good.is_some() {
+                    extend_persistent(env, &good_key);
+                }
                 let data = match src.try_lastprice(asset) {
                     Ok(Ok(Some(data))) => data,
                     // D19: no source price at all: standby (or `None`, D3).
-                    _ => return standby(env, asset, &config, now).map(|out| (out, None)),
+                    _ => {
+                        return standby(env, asset, &config, now, stored_good)
+                            .map(|out| (out, None))
+                    }
                 };
                 let source_record = data.clone();
                 let source_price = data.price;
@@ -1146,12 +1158,15 @@ impl AegisAdapter {
                         Ok(Ok(Some(records))) => Some(records),
                         _ => None,
                     },
-                    || env.storage().persistent().get::<_, PriceData>(&good_key),
+                    || stored_good.clone(),
                     || read_nav(env, config.nav_asset.asset()?),
                 ) {
                     Some(c) => c,
                     // D19: a stale, non-positive or unusable source price: standby (or `None`, D3).
-                    None => return standby(env, asset, &config, now).map(|out| (out, None)),
+                    None => {
+                        return standby(env, asset, &config, now, stored_good)
+                            .map(|out| (out, None))
+                    }
                 };
                 let out = checked.out;
                 // The answer before the NAV check (D17), for the band events.
@@ -1331,26 +1346,39 @@ impl AegisAdapter {
 
     /// Apply a queued config once its `eta` has passed, until
     /// `eta + QUEUE_GRACE_SECS`. Anyone can call it: the admin approved the
-    /// content when queueing it. Refused if the ref price moved since it was
-    /// queued (D16), so an old snapshot cannot restore an old ref.
+    /// content when queueing it. The queued `ref_price` is never applied: the
+    /// live ref stays, so an old snapshot cannot restore an old ref (D16) and
+    /// the `ref_updater` moving the ref meanwhile cannot make the change stale
+    /// again and again (it restarted the 7-day wait). `base_ref_price` is kept
+    /// for storage compatibility only.
     pub fn apply_asset_config(env: Env, asset: Asset) {
         let key = DataKey::QueuedConfig(asset.clone());
         let Some(queued) = env.storage().persistent().get::<_, QueuedConfig>(&key) else {
             panic_with_error!(&env, AdapterError::NothingQueued);
         };
         check_eta(&env, queued.eta);
-        let live = read_config(&env, &asset).map(|c| c.ref_price);
-        if live != Some(queued.base_ref_price) {
-            panic_with_error!(&env, AdapterError::QueuedChangeStale);
+        let Some(live) = read_config(&env, &asset) else {
+            panic_with_error!(&env, AdapterError::AssetNotConfigured);
+        };
+        let mut config = queued.config;
+        if config.mode == PriceMode::Fixed {
+            // A Fixed ref moves only through this queue (D16), so the queued
+            // ref is the content: refuse it if the ref moved since queueing.
+            if live.ref_price != queued.base_ref_price {
+                panic_with_error!(&env, AdapterError::QueuedChangeStale);
+            }
+        } else {
+            config.ref_price = live.ref_price;
+        }
+        // The queue-time checks again: the NAV oracle or the source may have
+        // changed in the 7 days.
+        if !validate(&config) || !nav_fields_fit(&env, &config) {
+            panic_with_error!(&env, AdapterError::InvalidConfig);
         }
         env.storage().persistent().remove(&key);
-        write_config(&env, &asset, &queued.config);
+        write_config(&env, &asset, &config);
         extend_instance(&env);
-        AssetConfigSet {
-            asset,
-            config: queued.config,
-        }
-        .publish(&env);
+        AssetConfigSet { asset, config }.publish(&env);
     }
 
     /// Drop a queued config. The admin or the guardian (`caller`) can.
@@ -1935,15 +1963,17 @@ fn read_nav(env: &Env, nav_asset: &Asset) -> Option<PriceData> {
 }
 
 /// D19: the standby answer of `asset` with its event, or `None`.
-fn standby(env: &Env, asset: &Asset, config: &AssetConfig, now: u64) -> Option<PriceData> {
+fn standby(
+    env: &Env,
+    asset: &Asset,
+    config: &AssetConfig,
+    now: u64,
+    stored: Option<PriceData>,
+) -> Option<PriceData> {
     let feed = config.nav_asset.asset()?;
     if config.fallback_secs == 0 {
         return None;
     }
-    let stored = env
-        .storage()
-        .persistent()
-        .get::<_, PriceData>(&DataKey::LastGood(asset.clone()));
     let last_good = stored.as_ref().map(|s| s.price).unwrap_or(0);
     let (out, nav) = standby_price(config, stored, now, || read_nav(env, feed))?;
     PriceStandby {

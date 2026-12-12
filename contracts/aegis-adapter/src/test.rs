@@ -2232,11 +2232,11 @@ fn a_queued_config_cannot_restore_an_old_ref_and_expires() {
     s.source_price(&s.ustry, down, NOW);
     s.adapter.set_ref_price(&s.ustry, &down);
     after_delay(&s.env);
-    assert_eq!(
-        s.adapter.try_apply_asset_config(&s.ustry),
-        Err(Ok(AdapterError::QueuedChangeStale.into()))
-    );
-    assert_eq!(s.adapter.asset_config(&s.ustry).unwrap().ref_price, down);
+    // The change still applies, but with the live ref, never the queued one.
+    s.adapter.apply_asset_config(&s.ustry);
+    let applied = s.adapter.asset_config(&s.ustry).unwrap();
+    assert_eq!(applied.ref_price, down);
+    assert_eq!(applied.cap_bps, tighter().cap_bps);
     // Queued again from the live ref, it applies within the grace period only.
     s.adapter.queue_asset_config(
         &s.ustry,
@@ -2336,6 +2336,29 @@ fn lastprice_writes_no_storage() {
         s.last(&s.ustry);
         assert_eq!(s.adapter.last_good_price(&s.ustry), None, "{price}");
     }
+}
+
+#[test]
+fn lastprice_keeps_the_stored_price_alive() {
+    // A stopped keeper must not let `LastGood` expire under a later read.
+    let s = setup();
+    s.source_price(&s.ustry, REF, NOW);
+    s.adapter.poke(&s.ustry);
+    let key = crate::DataKey::LastGood(s.ustry.clone());
+    use soroban_sdk::testutils::storage::Persistent as _;
+    let ttl = |s: &Setup| {
+        s.env.as_contract(&s.adapter.address, || {
+            s.env.storage().persistent().get_ttl(&key)
+        })
+    };
+    let before = ttl(&s);
+    s.env
+        .ledger()
+        .with_mut(|l| l.sequence_number += before - 1_000);
+    s.env.ledger().set_timestamp(NOW + 1);
+    s.source_price(&s.ustry, REF, NOW + 1);
+    s.last(&s.ustry);
+    assert!(ttl(&s) > 500_000, "TTL extended by lastprice");
 }
 
 #[test]
