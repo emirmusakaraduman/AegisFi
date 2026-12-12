@@ -407,7 +407,7 @@ pnpm proof                     # runs the tests behind each public claim
 | **Browser end-to-end** | A real Chrome run through the whole workbench using a stand-in that speaks the Freighter wallet protocol ([`apps/web/e2e`](apps/web/e2e)) |
 | **Public claims** | `scripts/proof/claims.json` binds each statement on the site to named tests; `pnpm proof` runs only those and writes `apps/web/data/proof.json`. Badges and the `/proof` page come from that file, never from typed text. |
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) builds the wasm and runs formatting, clippy, contract tests, mutation testing of the adapter, build, typecheck, the TypeScript tests and `pnpm proof --check`. It needs no secrets and writes nothing to a network.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) builds the wasm and runs formatting, clippy, contract tests, build, typecheck, the TypeScript tests and `pnpm proof --check`. Mutation testing of the adapter runs weekly in its own workflow ([`mutants.yml`](.github/workflows/mutants.yml)), because it takes hours. It needs no secrets and writes nothing to a network.
 
 ## Repository layout
 

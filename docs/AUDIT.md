@@ -60,7 +60,7 @@ price logic, tied to it by the parity vectors (`docs/INTERFACES.md` §18).
   references).
 - Reproduce: `stellar contract build`, `cargo test --workspace`,
   `cargo clippy --workspace --all-targets -- -D warnings`; mutation testing
-  runs in CI (`.github/workflows/ci.yml`, job `mutants`).
+  runs weekly in CI (`.github/workflows/mutants.yml`) and on demand.
 - Known accepted risks, stated up front so they are not reported as findings:
   USDC de-peg (D2), downward manipulation is measured not enforced (D12, D14),
   the cap price returned during a long hold above band (D15), the NAV oracle is an

@@ -76,47 +76,6 @@ jobs:
           name: proof
           path: ${{ runner.temp }}/proof.json
 
-  mutants:
-    # Mutation testing of the adapter's pure price logic: which changed lines no
-    # test notices. Informational (main only, does not block a PR); the missed
-    # mutants are listed in the run summary and uploaded.
-    name: mutants (aegis-adapter)
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install the pinned toolchain
-        run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - name: Install stellar-cli 30.0.1
-        env:
-          STELLAR_CLI_VERSION: 30.0.1
-          STELLAR_CLI_SHA256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
-        run: |
-          asset="stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
-          curl -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/$asset"
-          echo "${STELLAR_CLI_SHA256}  $RUNNER_TEMP/$asset" | sha256sum --check
-          mkdir -p "$RUNNER_TEMP/stellar-cli" "$HOME/.local/bin"
-          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/stellar-cli"
-          install "$(find "$RUNNER_TEMP/stellar-cli" -type f -name stellar | head -n 1)" "$HOME/.local/bin/stellar"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Release wasm (the adapter tests import the mock oracle's wasm)
-        run: stellar contract build
-      - name: Install cargo-mutants 25.3.1
-        run: cargo install --locked cargo-mutants@25.3.1
-      # --in-place: the default copies the tree without target/, where the mock oracle wasm lives.
-      - name: Mutants
-        run: cargo mutants --in-place -p aegis-adapter --file contracts/aegis-adapter/src/lib.rs --timeout 300 --no-shuffle -- --lib
-      - name: Missed mutants
-        if: always()
-        run: cat mutants.out/missed.txt 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: mutants
-          path: mutants.out
-
   typescript:
     name: typescript (build, typecheck, test)
     runs-on: ubuntu-latest
