@@ -340,6 +340,16 @@ describe('plain wording', () => {
     expect(visible).not.toMatch(internal);
   });
 
+  it('command-line flags become the workbench field names', () => {
+    const out = plainText("Give the issuer's NAV (--reference-nav). Size it (--backstop-usd); or pass --reference-nav.");
+    expect(out).not.toMatch(/--/);
+    expect(out).toContain('(step 2, Issuer NAV field)');
+    expect(out).toContain('(step 2, Pool backstop field)');
+    expect(out).toContain('the Issuer NAV field');
+    const tips = plainPieces('NAV (--reference-nav)').filter((p) => p.kind === 'term');
+    expect(tips.some((p) => p.kind === 'term' && p.tip.includes('command-line flag'))).toBe(true);
+  });
+
   it('the scenario texts the stress screen shows have none left', () => {
     const texts: string[] = [];
     for (const s of report0().scenarios) texts.push(s.title, s.description, ...s.assumptions, ...s.variants.map((x: { label: string }) => x.label));

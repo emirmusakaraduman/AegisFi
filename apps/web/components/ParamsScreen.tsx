@@ -139,6 +139,12 @@ export function ParamsScreen(props: {
   }, [report, JSON.stringify(request.edits)]);
 
   const rec = report?.recommendations ?? null;
+  // Which answers the engine is waiting for (its reason codes), so the screen can point at the field.
+  const waiting = report?.verdict.status === 'NEEDS_INPUT' ? report.verdict.reasons : [];
+  const needs = {
+    nav: waiting.some((r) => /^(REFERENCE_NAV_REQUIRED|NO_PRICE_SOURCE_OR_NAV)\b|--reference-nav/.test(r)),
+    backstop: waiting.some((r) => /^BACKSTOP\b/.test(r)),
+  };
   // Next needs a recommendation and edits the server accepted for it.
   const paramsOk = report?.verdict.status === 'RECOMMENDED' && applied !== null && applied.errors.length === 0;
   const ok = paramsOk;
@@ -148,7 +154,14 @@ export function ParamsScreen(props: {
       <div className="panel">
         <h2>2 · Parameters</h2>
         <p className="muted">The risk engine turns the card into Blend and adapter parameters, each with its reason. Change any value; it is re-checked with the same rules the contracts enforce.</p>
-        <div className="form-grid">
+        <form
+          className="form-grid"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy && JSON.stringify(draft) !== JSON.stringify(assumptions)) setAssumptions(draft);
+          }}
+        >
           <label>
             Liquidation time (days)
             <input type="number" min="0.05" max="30" step="0.5" value={draft.liquidationDays} onChange={(e) => setDraft({ ...draft, liquidationDays: Number(e.target.value) })} />
@@ -161,6 +174,7 @@ export function ParamsScreen(props: {
             Issuer NAV (USD), becomes ref_price
             <input
               id="in-nav"
+              aria-invalid={needs.nav && draft.referenceNavUsd === null ? true : undefined}
               type="number"
               min="0"
               step="0.01"
@@ -172,6 +186,8 @@ export function ParamsScreen(props: {
           <label>
             Pool backstop (USD)
             <input
+              id="in-backstop"
+              aria-invalid={needs.backstop && draft.backstopUsd === null ? true : undefined}
               type="number"
               min="0"
               step="10000"
@@ -181,11 +197,35 @@ export function ParamsScreen(props: {
             />
           </label>
           <div className="align-end">
-            <button disabled={busy || JSON.stringify(draft) === JSON.stringify(assumptions)} onClick={() => setAssumptions(draft)}>
+            <button type="submit" disabled={busy || JSON.stringify(draft) === JSON.stringify(assumptions)}>
               Recompute
             </button>
           </div>
-        </div>
+        </form>
+        {(needs.nav || needs.backstop) && (
+          <div className="missing-inputs" role="status">
+            <b>The recommendation is waiting for you</b>
+            <ul>
+              {needs.nav && (
+                <li>
+                  Enter the issuer&apos;s NAV{request.card.sep1?.homeDomain ? ` (published by ${request.card.sep1.homeDomain})` : ''}. It becomes the reference price, so it is never taken from the market.{' '}
+                  <button type="button" className="link" onClick={() => document.getElementById('in-nav')?.focus()}>
+                    Go to the NAV field
+                  </button>
+                </li>
+              )}
+              {needs.backstop && (
+                <li>
+                  Enter the pool backstop in USD. The issuer can freeze or claw back, so the supply cap is sized to it. Use 0 if there is none.{' '}
+                  <button type="button" className="link" onClick={() => document.getElementById('in-backstop')?.focus()}>
+                    Go to the backstop field
+                  </button>
+                </li>
+              )}
+            </ul>
+            <p className="muted small">Then press Recompute (or Enter in the field).</p>
+          </div>
+        )}
         {error && <ErrorState error={error} onRetry={() => setAssumptions({ ...assumptions })} retryLabel="Recompute" />}
         {busy && !report && <Skeleton label="Computing the recommendation" lines={3} />}
         {busy && report && <p className="muted" role="status">Computing the recommendation…</p>}

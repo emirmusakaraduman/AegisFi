@@ -48,6 +48,10 @@ export const TERMS: TermSpec[] = [
   { pattern: /price_capped/g, plain: 'capped-price alert', tech: 'price_capped: the contract event emitted when a price was cut to the ceiling' },
   { pattern: /\bhard band\b/g, plain: 'upper limit', tech: 'hard band (hard_band_bps): the share above the reference price where the adapter stops using the source price' },
   { pattern: /\bref_price\b/g, plain: 'reference price', tech: 'ref_price: the adapter’s reference price for the asset' },
+  { pattern: /\(--reference-nav\)/g, plain: '(step 2, Issuer NAV field)', tech: '--reference-nav is the command-line flag; in the workbench the same answer goes in the Issuer NAV field of step 2' },
+  { pattern: /--reference-nav/g, plain: 'the Issuer NAV field', tech: '--reference-nav is the command-line flag; in the workbench the same answer goes in the Issuer NAV field of step 2' },
+  { pattern: /\(--backstop-usd\)/g, plain: '(step 2, Pool backstop field)', tech: '--backstop-usd is the command-line flag; in the workbench the same answer goes in the Pool backstop field of step 2' },
+  { pattern: /--backstop-usd/g, plain: 'the Pool backstop field', tech: '--backstop-usd is the command-line flag; in the workbench the same answer goes in the Pool backstop field of step 2' },
   { pattern: /\bNone\b/g, plain: 'no price', tech: 'None: the adapter returns nothing and Blend reverts every action that needs that price' },
 ];
 

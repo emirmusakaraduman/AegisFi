@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { RiskCard } from '@aegisfi/analyzer';
 import { errorText, get, post } from './api.ts';
 import { num, pct, price, short, usd } from './format.ts';
+import { Plain } from './Plain.tsx';
 import { EmptyState, ErrorState, Skeleton, useAnnounce } from './states.tsx';
 
 export interface TokenForm {
@@ -501,7 +502,7 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
           <ul className="findings">
             {findings.map((f, i) => (
               <li key={`${f.code}-${i}`} className={f.severity}>
-                <b>{f.code.replaceAll('_', ' ').toLowerCase()}</b> · {f.message}
+                <b>{f.code.replaceAll('_', ' ').toLowerCase()}</b> · <Plain text={f.message} />
               </li>
             ))}
           </ul>
