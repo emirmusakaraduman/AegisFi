@@ -411,7 +411,7 @@ export function SiteFooter() {
   const s = n.footer;
   return (
     <footer className="site-foot">
-      <p className="foot-mark" aria-hidden="true">AegisFi</p>
+      <p className="foot-mark" aria-hidden="true" data-text="AegisFi" />
       <div className="foot-cols">
         <div>
           <span className="brand small-brand">

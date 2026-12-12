@@ -101,6 +101,13 @@ jobs:
         run: pnpm docs:check
       - name: Test
         run: pnpm -r --if-present run test
+      - name: Accessibility (axe) and phone width, on the built site (installed Chrome)
+        run: |
+          pnpm --filter @aegisfi/web start &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          pnpm --filter @aegisfi/web e2e:a11y
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
 
   security:
     name: security (dependency advisories, secret scan)

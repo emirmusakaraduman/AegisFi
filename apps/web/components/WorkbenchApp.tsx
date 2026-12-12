@@ -475,7 +475,7 @@ function Workbench() {
               )}
             </div>
 
-            <aside className="wb-summary" aria-label="Your setup">
+            <aside className="wb-summary" aria-label="Your setup" tabIndex={0}>
               <button type="button" className="wb-summary-toggle" aria-expanded={summaryOpen} aria-controls="wb-summary-body" onClick={() => setSummaryOpen((o) => !o)}>
                 Your setup {applied ? `· B_max ${usd(applied.derived.maxBorrowUsd, 0)}` : ''} <span aria-hidden="true">{summaryOpen ? '−' : '+'}</span>
               </button>

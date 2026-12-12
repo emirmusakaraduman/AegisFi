@@ -13,7 +13,8 @@
     "start": "next start --hostname 127.0.0.1 --port 3000",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "e2e:freighter": "node e2e/freighter.e2e.ts"
+    "e2e:freighter": "node e2e/freighter.e2e.ts",
+    "e2e:a11y": "node e2e/a11y-mobile.e2e.ts"
   },
   "dependencies": {
     "@aegisfi/analyzer": "workspace:*",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "axe-core": "^4.14.1",
     "playwright-core": "^1.65.2"
   }
 }

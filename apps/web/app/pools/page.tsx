@@ -23,7 +23,7 @@ export default function PoolsPage() {
         Scanned <strong>{tableDate(t.generatedAt)}</strong>. A table older than {staleDays} days is out of date; reproduce it with{' '}
         <code>pnpm pool-table</code>.
       </p>
-      <div className="method-table">
+      <div className="method-table" tabIndex={0} role="region" aria-label="Table (scrolls sideways on a narrow screen)">
         <table className="pools-table">
           <thead>
             <tr>
@@ -88,7 +88,7 @@ export default function PoolsPage() {
       ))}
       <h2>History</h2>
       <p>Grades of the last {HISTORY_WEEKS} scans, newest first.</p>
-      <div className="method-table">
+      <div className="method-table" tabIndex={0} role="region" aria-label="Table (scrolls sideways on a narrow screen)">
         <table>
           <thead>
             <tr>

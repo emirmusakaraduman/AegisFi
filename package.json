@@ -13,6 +13,7 @@
     "build": "pnpm -r --if-present run build",
     "typecheck": "pnpm -r --if-present run typecheck",
     "lint": "biome lint .",
+    "e2e:a11y": "pnpm --filter @aegisfi/web e2e:a11y",
     "docs:sync": "node scripts/docs/sync-addresses.ts && node scripts/docs/sync-interfaces-index.ts",
     "docs:check": "node scripts/docs/sync-addresses.ts --check && node scripts/docs/sync-interfaces-index.ts --check",
     "test": "pnpm -r --if-present run test",

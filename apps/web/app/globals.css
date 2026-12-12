@@ -173,7 +173,7 @@ span.chip { display: inline-flex; align-items: center; gap: 6px; align-self: fle
 .stat-row dt { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; }
 .stat-row dd { margin: 4px 0 0; white-space: nowrap; font-weight: 500; font-size: clamp(18px, 1.6vw, 24px); line-height: 1.05; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; color: #fff; }
 .stat-row .unit { font-size: 0.5em; font-weight: 600; letter-spacing: 0.06em; margin-left: 2px; }
-.stat-note { display: block; margin-top: 4px; font-size: 12.5px; color: #fff; }
+.stat-row dd.stat-note { display: block; margin: 4px 0 0; white-space: normal; font-size: 12.5px; font-weight: 400; line-height: 1.4; letter-spacing: 0; font-variant-numeric: normal; color: #fff; }
 .warn-ink { color: var(--series-raw) !important; }
 .gold-ink { color: var(--gold) !important; }
 @media (max-width: 560px) { .stat-row { grid-template-columns: 1fr; } .stat-row > div + div { border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.14); } }
@@ -237,6 +237,7 @@ span.chip { display: inline-flex; align-items: center; gap: 6px; align-self: fle
 
 /* Footer: giant wordmark, then link columns. */
 .site-foot { padding: 48px clamp(20px, 2.2vw, 32px) 36px; background: rgba(0, 0, 0, 0.82); text-shadow: none; overflow: hidden; }
+.foot-mark::before { content: attr(data-text); } /* decorative wordmark: pseudo-element text is not content for contrast checks or screen readers */
 .foot-mark { margin: 0 0 40px -0.04em; font-family: var(--font-sans); font-weight: 500; font-size: clamp(88px, 29.6vw, 600px); line-height: 0.9; letter-spacing: -0.055em; color: rgba(251, 247, 238, 0.14); white-space: nowrap; }
 .foot-cols { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 24px 32px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.18); font-size: 14px; }
 .foot-cols nav, .foot-cols > div { display: flex; flex-direction: column; gap: 6px; }
@@ -426,7 +427,7 @@ details p, details ul { margin-top: 6px; }
 .method ul, .method ol { padding-left: 22px; }
 .method-table { overflow-x: auto; margin: 12px 0; }
 .method table { border-collapse: collapse; width: 100%; font-size: 14px; }
-@media (max-width: 760px) { .method table { display: block; overflow-x: auto; overflow-wrap: normal; } }
+@media (max-width: 760px) { .method table { overflow-wrap: normal; } } /* the .method-table wrapper scrolls, not the table */
 .method th, .method td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.12); vertical-align: top; }
 .method th { color: rgba(255,255,255,0.7); font-weight: 600; }
 .method p a, .method li a, .method td a { color: #FDDA24; }

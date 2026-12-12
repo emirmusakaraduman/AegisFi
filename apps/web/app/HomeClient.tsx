@@ -113,21 +113,21 @@ export default function Home({ landing }: { landing: LandingData }) {
                 <dd>
                   13,003 <span className="unit">USTRY</span>
                 </dd>
-                <span className="stat-note">{s.lesson.suppliedNote}</span>
+                <dd className="stat-note">{s.lesson.suppliedNote}</dd>
               </div>
               <div>
                 <dt>{s.lesson.borrowedNo}</dt>
                 <dd className="warn-ink">
                   1,000,196.70 <span className="unit">USDC</span>
                 </dd>
-                <span className="stat-note">{s.lesson.borrowedNoNote}</span>
+                <dd className="stat-note">{s.lesson.borrowedNoNote}</dd>
               </div>
               <div>
                 <dt>{s.lesson.maxWith}</dt>
                 <dd className="gold-ink">
                   11,140.97 <span className="unit">USDC</span>
                 </dd>
-                <span className="stat-note">{s.lesson.maxWithNote}</span>
+                <dd className="stat-note">{s.lesson.maxWithNote}</dd>
               </div>
             </dl>
           </figure>

@@ -69,7 +69,7 @@ export function render(md: string): ReactNode[] {
       const rows = take((l) => l.startsWith('|')).filter((r) => !/^\|[\s|:-]+\|$/.test(r.trim()));
       const [head, ...body] = rows.map(cells);
       out.push(
-        <div className="method-table" key={i}>
+        <div className="method-table" key={i} tabIndex={0} role="region" aria-label="Table (scrolls sideways on a narrow screen)">
           <table>
             <thead><tr>{head!.map((c, j) => <th key={j}>{inline(c)}</th>)}</tr></thead>
             <tbody>{body.map((r, k) => <tr key={k}>{r.map((c, j) => <td key={j}>{inline(c)}</td>)}</tr>)}</tbody>
