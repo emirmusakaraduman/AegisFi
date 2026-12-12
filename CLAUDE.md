@@ -15,7 +15,7 @@ Ana iddia: AegisFi'den geçen bir havuzda fiyat ne kadar manipüle edilirse edil
 - Bir arayüzden emin değilsen tahmin etme: kaynak kodu oku, `docs/INTERFACES.md`'ye not düş.
 - Test geçmeden iş bitmiş sayılmaz. Sistem yalnızca öneri verir; kullanıcı onaylamadan hiçbir şey kurulmaz.
 - Adaptör mantığı değişirse: `AEGIS_WRITE_VECTORS=1 cargo test` (parity vektörleri), sonra `pnpm proof` (site kanıtları; test satırları kayarsa yenilenir).
-- Değişen kontrat testnette yeni wasm ister (upgrade yok): `stellar contract build`, `node scripts/testnet/src/deploy-oracles.ts --force`, `multisig-admin.ts`, `setup-pool.ts --fresh`. Sonra `artifacts/deployment.json`, README ve `docs/INTERFACES.md` adreslerini güncelle.
+- Değişen kontrat testnette yeni wasm ister (upgrade yok): `stellar contract build`, `node scripts/testnet/src/deploy-oracles.ts --force`, `multisig-admin.ts`, `setup-pool.ts --fresh`. Sonra `artifacts/deployment.json`'u güncelle ve `pnpm docs:sync` çalıştır (README adres tablosu oradan üretilir; `docs/INTERFACES.md` başlık dizini de). `pnpm docs:check` CI'da çalışır; `docs/INTERFACES.md`'ye yeni bölüm eklersen `docs:sync` dizini yeniler.
 
 ## Repo
 ```

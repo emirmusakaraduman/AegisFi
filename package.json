@@ -13,6 +13,8 @@
     "build": "pnpm -r --if-present run build",
     "typecheck": "pnpm -r --if-present run typecheck",
     "lint": "biome lint .",
+    "docs:sync": "node scripts/docs/sync-addresses.ts && node scripts/docs/sync-interfaces-index.ts",
+    "docs:check": "node scripts/docs/sync-addresses.ts --check && node scripts/docs/sync-interfaces-index.ts --check",
     "test": "pnpm -r --if-present run test",
     "test:contracts": "stellar contract build && cargo test --workspace",
     "build:contracts": "stellar contract build",

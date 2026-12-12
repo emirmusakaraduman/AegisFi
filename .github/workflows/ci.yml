@@ -97,6 +97,8 @@ jobs:
         run: pnpm -r --if-present run typecheck
       - name: Lint (biome: errors fail, warnings are listed)
         run: pnpm lint
+      - name: Docs are in step with their sources (README addresses, INTERFACES index)
+        run: pnpm docs:check
       - name: Test
         run: pnpm -r --if-present run test
 
