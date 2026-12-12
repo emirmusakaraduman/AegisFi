@@ -3,22 +3,22 @@
   "schemaVersion": "1.0.0",
   "network": "testnet",
   "passphrase": "Test SDF Network ; September 2015",
-  "design": "D19 (adapter rebuilt and guarded pool redeployed 2026-12-12 with the footprint, TTL and queue fixes; pool-guard with D18 limits redeployed)",
+  "design": "D19 (adapter rebuilt and guarded pool redeployed 2026-12-12 with the footprint, TTL and queue fixes; pool-guard redeployed; adapter and guarded pool redeployed again for the D17 source-resolution check)",
   "wasmHashesReadFromChain": "2026-12-12",
   "note": "Public identifiers only. Contract wasm hashes were read from testnet with `stellar contract fetch` and SHA-256; the secrets live in .env and are never committed. Earlier pools (D15, D16, D17) remain on chain.",
   "contracts": {
     "guardedPool": {
-      "id": "CBCFMPVSOPFT7DUUF5PIXWLWOHEQ3DTFZKUNPTD52C4YQ4FE6EMLIGHW",
+      "id": "CASX3Y5J426L3LSEHZLW5SIHTWO4Q4EOHIHHQYMWYSYNMRK2MOGDSK4K",
       "wasmSha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
       "source": "Blend v2 pool, unmodified (blend-utils wasm_v2); oracle = aegis-adapter, admin = pool-guard"
     },
     "aegisAdapter": {
-      "id": "CAX3HQJN6XATZFS36V7NFHHIO3BGEM6PWBVSHX52IXXMLW2HPSJNNZGD",
-      "wasmSha256": "f502fdde44427ab624a0b33863e1f5fe538b26dc02a1ba03851122ae4e84535b",
-      "source": "contracts/aegis-adapter (D19: NAV check and standby, fallback_secs 21,600; 2026-12-12 rebuild: stored price read and TTL on every lastprice, live ref kept on queued config apply)"
+      "id": "CATXOM63Q2NHY26RX7CWP3JCV6GYOBAXNL3ZQMNZMZWFIML5YCEVZWR3",
+      "wasmSha256": "7adb4f9314776daae77479189a61094a1a47c29a1135faa73b5d160cdebff507",
+      "source": "contracts/aegis-adapter (D19: NAV check and standby, fallback_secs 21,600; 2026-12-12 rebuild: stored price read and TTL on every lastprice, live ref kept on queued config apply; source swap refused when its resolution cannot confirm a NAV fall)"
     },
     "poolGuard": {
-      "id": "CDWMO7BNTV2FXEIJZNCIHW2DBT4GQ52WPEM57P2HKUL6OWU7TZXAVDMW",
+      "id": "CDAYOXAJIEFD5YK4F5ONUQXY2MFPEEUOFF4RU55HLC5CEJ7YHYT4DO5H",
       "wasmSha256": "7ab72a8b1fc8eabd4838bce41d5af68a247e1d4f425f05cf4def6756a13ecd22",
       "source": "contracts/pool-guard (D18: per-reserve limits)"
     },
