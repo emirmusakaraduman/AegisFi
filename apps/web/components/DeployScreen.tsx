@@ -280,7 +280,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
             <a className="mono" href={`${ex}/account/${wallet.address}`} target="_blank" rel="noreferrer">
               {short(wallet.address)}
             </a>
-            <span className="muted">{account?.exists ? `${num(Number(account.xlm ?? 0), 2)} XLM` : 'not funded yet'}</span>
+            <span className="muted">{account === null ? 'checking the account…' : account.exists ? `${num(Number(account.xlm ?? 0), 2)} XLM` : 'not funded yet'}</span>
             <button className="link" onClick={() => { setWallet(null); onWalletProblem?.(null); }}>
               Disconnect
             </button>

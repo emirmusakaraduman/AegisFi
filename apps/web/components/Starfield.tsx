@@ -206,7 +206,7 @@ function makeSprites(scale: number): Map<string, HTMLCanvasElement> {
 
 // Paint the sky once into its canvas, plus a faint grain like a video.
 function renderSky(target: HTMLCanvasElement) {
-  const ctx = target.getContext('2d');
+  const ctx = target.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
   paintSky(ctx);
   const img = ctx.getImageData(0, 0, SKY_W, SKY_H);

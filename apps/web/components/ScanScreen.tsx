@@ -138,7 +138,7 @@ export function ScanScreen({ pool: selected = '', onPool }: { pool?: string; onP
           <label>
             Oracle is made from
             <select value={form.oracleKind} onChange={(e) => setForm({ ...form, oracleKind: e.target.value })}>
-              <option value="">don&apos;t know</option>
+              <option value="">read it from the chain (recommended)</option>
               <option value="dex">Stellar DEX trades</option>
               <option value="aggregated">off-chain venues (aggregated)</option>
               <option value="admin">an admin key</option>
