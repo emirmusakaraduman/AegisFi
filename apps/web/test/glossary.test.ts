@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GLOSSARY, explain } from '../lib/glossary.ts';
-import { signingSummary, type SigningStep } from '../lib/signing.ts';
+import { GLOSSARY, GLOSSARY_TR, explain } from '../lib/glossary.ts';
+import { STEP_TITLES_TR, signingSummary, type SigningStep } from '../lib/signing.ts';
 
 const STEPS: SigningStep[] = [
   { id: 'fund', title: 'Fund the account', by: 'friendbot' },
@@ -25,6 +25,29 @@ describe('glossary', () => {
 
   it('knows nothing about an unknown name', () => {
     expect(explain('nope')).toBeNull();
+  });
+});
+
+describe('Turkish glossary and signing text', () => {
+  it('has an entry for every English one, with the same technical names left alone', () => {
+    expect(Object.keys(GLOSSARY_TR).sort()).toEqual(Object.keys(GLOSSARY).sort());
+    for (const [k, v] of Object.entries(GLOSSARY_TR)) {
+      expect(v.length, k).toBeLessThan(300);
+      expect(v.endsWith('.'), k).toBe(true);
+    }
+    expect(GLOSSARY_TR['B_max']).toContain('supply_cap × fiyat tavanı × c_factor');
+    expect(explain('c_factor', 'tr')).toBe(GLOSSARY_TR['c_factor']);
+    expect(explain('c_factor')).toBe(GLOSSARY['c_factor']);
+    expect(explain('nope', 'tr')).toBeNull();
+  });
+
+  it('translates the step titles by id and the headline, and falls back to English for an unknown step', () => {
+    const steps: SigningStep[] = [...Object.keys(STEP_TITLES_TR).map((id) => ({ id, title: id, by: 'wallet' as const })), { id: 'other', title: 'Other', by: 'wallet' }];
+    const s = signingSummary(steps, new Set(), 'tr');
+    expect(s.wallet[0]).toBe(STEP_TITLES_TR['fund']);
+    expect(s.wallet.at(-1)).toBe('Other');
+    expect(s.headline).toBe('Cüzdanından 11 işlemi tek tek imzalaması istenecek.');
+    expect(signingSummary([], new Set(), 'tr').headline).toBe('Cüzdanının imzalayacağı bir şey kalmadı.');
   });
 });
 

@@ -26,5 +26,28 @@ export const GLOSSARY: Record<string, string> = {
   clawback: 'The issuer can take tokens back from any holder, including the pool.',
 };
 
+/** The same entries in Turkish. Parameter names stay as the contracts spell them. */
+export const GLOSSARY_TR: Record<string, string> = {
+  c_factor: 'Teminat faktörü: teminatın değerinin borçlanmaya sayılan payı. 0,80, bu tokenin 100 $\'ı ile en çok 80 $ borçlanılabileceği anlamına gelir (diğer limitlerden önce).',
+  l_factor: 'Borç faktörü: borçlanılan varlığa verilen ek ağırlık. RWA için 0 kalır; RWA teminat olur ama asla borç alınamaz.',
+  supply_cap: 'Havuzun bu tokenden toplamda kabul ettiği en yüksek miktar. B_max ona orantılı olduğu için en kötü durumun ana ayarıdır.',
+  max_util: 'Kullanım tavanı: borç verilen varlığın (USDC) arz edilenin ne kadarının borç alınabileceği. Bir oracle saldırısının alabileceği tutarı sınırlar.',
+  util: 'Hedef kullanım: faiz oranlarının sert yükselmeye başladığı borçlanma payı.',
+  min_collateral: 'Bir pozisyonun tutması gereken en düşük teminat değeri (USD). Likidasyona değmeyecek kadar küçük pozisyonları önler.',
+  B_max: 'Bu token karşılığında en çok borçlanılabilecek tutar: supply_cap × fiyat tavanı × c_factor. Piyasa fiyatı ne kadar itilirse itilsin geçerlidir.',
+  NAV: 'Net varlık değeri: ihraççının kendi yayımladığı, token başına fiyat. İnce bir piyasanın oynatamayacağı bir referanstır.',
+  ref_price: 'Adaptörün piyasa fiyatlarını karşılaştırdığı referans fiyat; genellikle ihraççının NAV\'ı.',
+  backstop: 'Borç verenlerin zararlarının ilk karşılandığı fon: backstop sağlayıcılarının yatırdığı BLND:USDC havuz payları. Havuz yalnızca bir büyüklük eşiğinin üstünde etkinleşir.',
+  'on-ice': 'Yeni borçlanmanın kapalı, ama arz etme, geri ödeme, çekme ve likidasyonun çalıştığı havuz durumu.',
+  health_factor: 'Teminat değerinin (c_factor sonrası) borç değerine (l_factor sonrası) oranı. 1\'in altında pozisyon likide edilebilir.',
+  liquidation: 'Bir pozisyonun sağlık faktörü 1\'in altına düşünce herkes borcunun bir kısmını ödeyip karşılığında teminat alabilir.',
+  oracle: 'Blend\'in fiyat sorduğu kontrat. Burada, piyasa fiyatını döndürmeden önce denetleyen AegisFi adaptörüdür.',
+  adapter: 'AegisFi oracle kontratı: kaynak fiyatı okur, tavana kırpar ve Blend\'e yanıt verir.',
+  multisig: 'Bir şeyi değiştirebilmesi için birden fazla anahtarın (burada 3 üzerinden 2) imzası gereken hesap.',
+  timelock: 'Bir değişikliğin kuyruğa alınması ile uygulanması arasındaki bekleme (7 gün); başkaları görüp tepki verebilsin diye.',
+  freeze: 'İhraççı bir sahibin bakiyesini kilitleyebilir. Havuzun bakiyesini kilitlerse teminat hareket edemez.',
+  clawback: 'İhraççı havuz dahil her sahipten tokenleri geri alabilir.',
+};
+
 /** The explanation for a name, or null when there is none. */
-export const explain = (key: string): string | null => GLOSSARY[key] ?? null;
+export const explain = (key: string, lang: 'en' | 'tr' = 'en'): string | null => (lang === 'tr' ? (GLOSSARY_TR[key] ?? GLOSSARY[key]) : GLOSSARY[key]) ?? null;

@@ -12,6 +12,7 @@ import { connectFreighter, devWallet, type Wallet } from './wallet.ts';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
 import { Gl } from './Plain.tsx';
 import { signingSummary } from '../lib/signing.ts';
+import { useI18n } from '../lib/i18n.tsx';
 
 type StepId = 'fund' | 'deploy' | 'queue-usdc' | 'set-usdc' | 'queue-rwa' | 'set-rwa' | 'fund-lp' | 'deposit' | 'authorize' | 'activate';
 const STEPS: { id: StepId; title: string; by: 'wallet' | 'service' | 'friendbot' }[] = [
@@ -390,10 +391,12 @@ function Check({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 
 /** Before anything is signed: how many signatures, for what, and what each side does. */
 function SigningPanel({ done, adminKnown }: { done: ReadonlySet<string>; adminKnown: boolean }) {
-  const s = signingSummary(STEPS, done);
+  const { lang } = useI18n();
+  const tr = lang === 'tr';
+  const s = signingSummary(STEPS, done, lang);
   return (
     <section className="panel signing" aria-labelledby="signing-title">
-      <h3 id="signing-title">What you will sign</h3>
+      <h3 id="signing-title">{tr ? 'Neyi imzalayacaksın' : 'What you will sign'}</h3>
       <p>{s.headline}</p>
       <ol className="small">
         {s.wallet.map((t) => (
@@ -401,11 +404,11 @@ function SigningPanel({ done, adminKnown }: { done: ReadonlySet<string>; adminKn
         ))}
       </ol>
       <ul className="facts small">
-        <li><span>Network: Stellar <b>testnet</b>. The XLM and tokens have no real value; nothing here can spend real funds.</span></li>
-        <li><span>Each signature is a separate wallet prompt. Check the network and the contract address shown in the wallet before you approve.</span></li>
-        <li><span>{adminKnown ? 'Your wallet' : 'The wallet you connect'} becomes the pool&apos;s admin, so it can change the pool later (reserve changes wait 7 days).</span></li>
-        {s.service.length > 0 && <li><span>{s.service.length} step{s.service.length === 1 ? '' : 's'} run on the AegisFi testnet service with its own keys, no signature from you: {s.service.join('; ').toLowerCase()}.</span></li>}
-        {s.friendbot.length > 0 && <li><span>Friendbot adds testnet XLM to your account when it is new.</span></li>}
+        <li><span>{tr ? <>Ağ: Stellar <b>testnet</b>. XLM ve tokenlerin gerçek değeri yok; burada gerçek para harcanamaz.</> : <>Network: Stellar <b>testnet</b>. The XLM and tokens have no real value; nothing here can spend real funds.</>}</span></li>
+        <li><span>{tr ? 'Her imza ayrı bir cüzdan isteğidir. Onaylamadan önce cüzdanda gösterilen ağı ve kontrat adresini kontrol et.' : 'Each signature is a separate wallet prompt. Check the network and the contract address shown in the wallet before you approve.'}</span></li>
+        <li><span>{tr ? `${adminKnown ? 'Cüzdanın' : 'Bağladığın cüzdan'} havuzun admini olur; havuzu sonradan değiştirebilir (rezerv değişiklikleri 7 gün bekler).` : `${adminKnown ? 'Your wallet' : 'The wallet you connect'} becomes the pool's admin, so it can change the pool later (reserve changes wait 7 days).`}</span></li>
+        {s.service.length > 0 && <li><span>{tr ? `${s.service.length} adım AegisFi testnet servisinde kendi anahtarlarıyla çalışır, senden imza istemez: ${s.service.join('; ')}.` : `${s.service.length} step${s.service.length === 1 ? '' : 's'} run on the AegisFi testnet service with its own keys, no signature from you: ${s.service.join('; ').toLowerCase()}.`}</span></li>}
+        {s.friendbot.length > 0 && <li><span>{tr ? 'Hesap yeniyse Friendbot ona testnet XLM ekler.' : 'Friendbot adds testnet XLM to your account when it is new.'}</span></li>}
       </ul>
     </section>
   );
