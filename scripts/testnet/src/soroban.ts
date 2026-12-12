@@ -24,6 +24,8 @@ import {
 /** SEP-40 `Asset`: `Stellar(Address)` or `Other(Symbol)`. */
 /** Time bound of every transaction this script sends (s). */
 export const TX_TIMEOUT_SECS = 120;
+/** How often `send` repeats a transaction the node answered TRY_AGAIN_LATER. */
+const SEND_RETRIES = 4;
 
 export type Sep40Asset = { kind: 'stellar'; address: string } | { kind: 'other'; symbol: string };
 
@@ -123,7 +125,13 @@ export class Soroban {
     tx: ReturnType<TransactionBuilder['build']>,
     label: string,
   ): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
-    const sent = await this.server.sendTransaction(tx);
+    // TRY_AGAIN_LATER (a busy node) and a rate-limited RPC (HTTP 429) are retried
+    // with backoff; the same signed transaction is sent again, so it cannot land twice.
+    let sent = await this.server.sendTransaction(tx);
+    for (let attempt = 1; sent.status === 'TRY_AGAIN_LATER' && attempt <= SEND_RETRIES; attempt++) {
+      await sleep(attempt * 2_000);
+      sent = await this.server.sendTransaction(tx);
+    }
     if (sent.status !== 'PENDING') {
       throw new Error(`${label}: sendTransaction returned ${sent.status} ${JSON.stringify(sent.errorResult ?? '')}`);
     }
@@ -134,7 +142,8 @@ export class Soroban {
       const res = await this.server.getTransaction(sent.hash);
       if (res.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash: sent.hash, returnValue: res.returnValue };
       if (res.status === rpc.Api.GetTransactionStatus.FAILED) {
-        throw new Error(`${label}: transaction ${sent.hash} failed`);
+        const detail = res.resultXdr ? ` result ${res.resultXdr.toXDR('base64')}` : '';
+        throw new Error(`${label}: transaction ${sent.hash} failed${detail}`);
       }
       await sleep(1_000);
     }

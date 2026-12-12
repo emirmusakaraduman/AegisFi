@@ -23,6 +23,8 @@ describe('setup state', () => {
     expect(() => readState(path, false)).toThrow(/not a JSON object/);
     writeFileSync(path, '{"step1": 1}');
     expect(() => readState(path, false)).toThrow(/not a string or boolean/);
+    writeFileSync(path, '{"step1": tr');
+    expect(() => readState(path, false)).toThrow(/not valid JSON.*--fresh/);
   });
 
   it('binds a new state and accepts the same contracts later', () => {

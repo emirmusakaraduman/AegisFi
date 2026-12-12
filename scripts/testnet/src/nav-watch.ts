@@ -98,7 +98,14 @@ function readLog(file: string): NavSample[] {
   return readFileSync(file, 'utf8')
     .split('\n')
     .filter(Boolean)
-    .map((l) => JSON.parse(l) as NavSample);
+    .flatMap((l) => {
+      // A torn last line (the process died mid-append) is skipped, not fatal.
+      try {
+        return [JSON.parse(l) as NavSample];
+      } catch {
+        return [];
+      }
+    });
 }
 
 async function main(): Promise<number> {

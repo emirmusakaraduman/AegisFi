@@ -6,7 +6,7 @@
  * mock oracle, adapter or adapter admin in `.env` changed since, its finished
  * steps describe other contracts and must not be trusted.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 export type State = Record<string, string | boolean>;
@@ -26,7 +26,12 @@ const BINDING_KEYS: Record<keyof Binding, string> = {
 
 export function readState(path: string, fresh: boolean): State {
   if (fresh || !existsSync(path)) return {};
-  const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    throw new Error(`${path} is not valid JSON (a write was cut short?). Delete it or run with --fresh to start over.`);
+  }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error(`${path} is not a JSON object`);
   for (const [k, v] of Object.entries(parsed)) {
     if (typeof v !== 'string' && typeof v !== 'boolean') throw new Error(`${path}: ${k} is not a string or boolean`);
@@ -36,7 +41,9 @@ export function readState(path: string, fresh: boolean): State {
 
 export function writeState(path: string, state: State): void {
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(state, null, 2)}\n`);
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(state, null, 2)}\n`);
+  renameSync(tmp, path);
 }
 
 /**

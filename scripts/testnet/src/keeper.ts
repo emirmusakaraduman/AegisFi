@@ -56,12 +56,13 @@ const log = (msg: string) => process.stdout.write(`${msg}\n`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function keeperKey(env: EnvFile, soroban: Soroban, friendbotUrl: string): Promise<Keypair> {
-  const secret = env.read()['KEEPER_SECRET'] ?? '';
+  // The process environment wins over .env (CI, a service manager).
+  const secret = process.env['KEEPER_SECRET'] || (env.read()['KEEPER_SECRET'] ?? '');
   let key: Keypair;
   if (StrKey.isValidEd25519SecretSeed(secret)) {
     key = Keypair.fromSecret(secret);
   } else {
-    if (secret !== '') throw new Error('KEEPER_SECRET in .env is not a valid S... secret key');
+    if (secret !== '') throw new Error('KEEPER_SECRET is not a valid S... secret key');
     key = Keypair.random();
     env.set({ KEEPER_SECRET: key.secret() });
     log(`keeper key ${key.publicKey()} (new testnet key, secret saved to .env)`);
@@ -144,10 +145,18 @@ async function feedNavMock(soroban: Soroban, adapterId: string, navId: string, m
 
 /** One round: read, decide, poke. Returns true when nothing needs attention. */
 async function round(soroban: Soroban, adapterId: string, key: Keypair | null, t: KeeperThresholds, mock: { id: string; admin: Keypair; navId: string } | null = null): Promise<boolean> {
-  if (mock && key) await feedMock(soroban, adapterId, mock.id, mock.admin, mock.navId);
+  let ok = true;
+  if (mock && key) {
+    // A failing demo feed must not skip the pokes of this round.
+    try {
+      await feedMock(soroban, adapterId, mock.id, mock.admin, mock.navId);
+    } catch (e) {
+      ok = false;
+      log(`  mock feed failed: ${e instanceof Error ? e.message.slice(0, 300) : String(e)}`);
+    }
+  }
   const [now, assets] = await Promise.all([ledgerTime(soroban), readAssets(soroban, adapterId)]);
   const decisions = planPokes(assets, now, t);
-  let ok = true;
   log(`${new Date(now * 1000).toISOString()}  adapter ${adapterId}`);
   for (const d of decisions) {
     log(`  ${formatDecision(d)}`);

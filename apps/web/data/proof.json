@@ -1,11 +1,11 @@
 {
   "schema": "aegisfi.proof",
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-12T11:57:21.286Z",
-  "environment": "ci",
-  "commit": "acdfbab10bfa4e6fe9adaaa55986b43f2f7637c9",
-  "repoUrl": "https://github.com/emirmusakaraduman/AegisFi",
-  "runUrl": "https://github.com/emirmusakaraduman/AegisFi/actions/runs/48971234221",
+  "generatedAt": "2026-12-12T14:00:29.970Z",
+  "environment": "local",
+  "commit": null,
+  "repoUrl": null,
+  "runUrl": null,
   "claims": [
     {
       "id": "crash-passes",
@@ -249,7 +249,7 @@
           "runner": "cargo",
           "name": "d17_a_one_record_push_is_held_at_the_nav_line",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 2514,
+          "line": 2537,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_a_one_record_push_is_held_at_the_nav_line"
         },
@@ -257,7 +257,7 @@
           "runner": "cargo",
           "name": "d17_a_fall_confirmed_by_two_thirds_of_the_records_passes",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 2546,
+          "line": 2569,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_a_fall_confirmed_by_two_thirds_of_the_records_passes"
         },
@@ -265,7 +265,7 @@
           "runner": "cargo",
           "name": "d17_a_nav_markdown_passes_at_once",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 2559,
+          "line": 2582,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_a_nav_markdown_passes_at_once"
         },
@@ -273,7 +273,7 @@
           "runner": "cargo",
           "name": "d17_a_missing_stale_or_cut_nav_gives_d16",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 2593,
+          "line": 2616,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_a_missing_stale_or_cut_nav_gives_d16"
         },
@@ -281,7 +281,7 @@
           "runner": "cargo",
           "name": "d17_a_pumped_nav_never_lifts_the_line_above_the_ref",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 2579,
+          "line": 2602,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_a_pumped_nav_never_lifts_the_line_above_the_ref"
         },
@@ -289,7 +289,7 @@
           "runner": "cargo",
           "name": "d17_never_lowers_an_answer_and_never_exceeds_ref_less_disagree_when_holding",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 3026,
+          "line": 3049,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_never_lowers_an_answer_and_never_exceeds_ref_less_disagree_when_holding"
         },
@@ -363,7 +363,7 @@
           "runner": "cargo",
           "name": "d19_a_source_outage_is_bridged_by_the_last_good_price_and_the_nav",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 3142,
+          "line": 3165,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_a_source_outage_is_bridged_by_the_last_good_price_and_the_nav"
         },
@@ -371,7 +371,7 @@
           "runner": "cargo",
           "name": "d19_the_nav_alone_never_decides",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 3167,
+          "line": 3190,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_the_nav_alone_never_decides"
         },
@@ -379,7 +379,7 @@
           "runner": "cargo",
           "name": "d19_the_standby_ends_after_fallback_secs_and_needs_a_keeper",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 3189,
+          "line": 3212,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_the_standby_ends_after_fallback_secs_and_needs_a_keeper"
         },
@@ -387,7 +387,7 @@
           "runner": "cargo",
           "name": "d19_property_the_standby_stays_between_the_nav_line_and_the_cap",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 3253,
+          "line": 3276,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_property_the_standby_stays_between_the_nav_line_and_the_cap"
         },

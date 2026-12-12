@@ -351,6 +351,17 @@ function Workbench() {
     announce(t === 'scan' ? 'Scan pools' : 'Set up a guarded pool');
   };
 
+  /** Arrow keys, Home and End move between the two tabs (WAI-ARIA tabs pattern). */
+  const onTabKey = (e: { key: string; preventDefault(): void }) => {
+    const order = ['setup', 'scan'] as const;
+    const i = order.indexOf(tab);
+    const next = e.key === 'ArrowRight' ? order[(i + 1) % 2] : e.key === 'ArrowLeft' ? order[(i + 1) % 2] : e.key === 'Home' ? order[0] : e.key === 'End' ? order[1] : null;
+    if (!next) return;
+    e.preventDefault();
+    selectTab(next);
+    document.getElementById(`wb-tab-${next}`)?.focus();
+  };
+
   const openPool = useCallback((p: string) => setPool(p), []);
 
   const needsHint = (i: number) => lockReason(i, { card: card !== null, classConfirmed: classOk, params: paramsOk });
@@ -371,10 +382,10 @@ function Workbench() {
       <StatusBar network={form.network} wallet={wallet} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={useSaved} />
 
       <div className="modes wb-tabs" role="tablist" aria-label="What to do">
-        <button type="button" role="tab" id="wb-tab-setup" aria-selected={tab === 'setup'} aria-controls="wb-panel" tabIndex={tab === 'setup' ? 0 : -1} className={`mode ${tab === 'setup' ? 'active' : ''}`} onClick={() => selectTab('setup')}>
+        <button type="button" role="tab" id="wb-tab-setup" aria-selected={tab === 'setup'} aria-controls="wb-panel" tabIndex={tab === 'setup' ? 0 : -1} className={`mode ${tab === 'setup' ? 'active' : ''}`} onClick={() => selectTab('setup')} onKeyDown={onTabKey}>
           Set up a guarded pool
         </button>
-        <button type="button" role="tab" id="wb-tab-scan" aria-selected={tab === 'scan'} aria-controls="wb-panel" tabIndex={tab === 'scan' ? 0 : -1} className={`mode ${tab === 'scan' ? 'active' : ''}`} onClick={() => selectTab('scan')}>
+        <button type="button" role="tab" id="wb-tab-scan" aria-selected={tab === 'scan'} aria-controls="wb-panel" tabIndex={tab === 'scan' ? 0 : -1} className={`mode ${tab === 'scan' ? 'active' : ''}`} onClick={() => selectTab('scan')} onKeyDown={onTabKey}>
           Scan pools
         </button>
       </div>

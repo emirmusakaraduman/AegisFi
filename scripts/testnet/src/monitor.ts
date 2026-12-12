@@ -62,7 +62,19 @@ Exit codes (--once): 0 no open alert, 1 an alert is open, 2 bad input or the rea
 
 export function loadState(file: string, adapter: string, pool: string | null): MonitorState {
   if (!existsSync(file)) return initialState(adapter, pool);
-  const s = JSON.parse(readFileSync(file, 'utf8')) as MonitorState;
+  let s: MonitorState;
+  try {
+    s = JSON.parse(readFileSync(file, 'utf8')) as MonitorState;
+  } catch {
+    // A torn or hand-edited file must not crash the monitor on every start:
+    // keep it for inspection and begin again (every open finding is reported anew).
+    try {
+      renameSync(file, `${file}.corrupt`);
+    } catch {
+      /* best effort */
+    }
+    return initialState(adapter, pool);
+  }
   // A state for another adapter or pool would mark every finding as already seen.
   if (s.version !== MONITOR_STATE_VERSION || s.adapter !== adapter || s.pool !== pool) return initialState(adapter, pool);
   return s;
@@ -70,7 +82,7 @@ export function loadState(file: string, adapter: string, pool: string | null): M
 
 function saveState(file: string, s: MonitorState): void {
   mkdirSync(dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
+  const tmp = `${file}.${process.pid}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(s, null, 2)}\n`);
   renameSync(tmp, file);
 }
