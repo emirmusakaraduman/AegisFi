@@ -1,11 +1,11 @@
 {
   "schema": "aegisfi.proof",
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-10T11:32:20.194Z",
-  "environment": "local",
-  "commit": null,
-  "repoUrl": null,
-  "runUrl": null,
+  "generatedAt": "2026-12-12T11:57:21.286Z",
+  "environment": "ci",
+  "commit": "acdfbab10bfa4e6fe9adaaa55986b43f2f7637c9",
+  "repoUrl": "https://github.com/emirmusakaraduman/AegisFi",
+  "runUrl": "https://github.com/emirmusakaraduman/AegisFi/actions/runs/48971234221",
   "claims": [
     {
       "id": "crash-passes",
