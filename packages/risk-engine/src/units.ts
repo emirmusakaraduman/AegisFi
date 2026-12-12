@@ -38,6 +38,8 @@ export function clamp(x: number, lo: number, hi: number): number {
 export function toFixedPoint(value: number, decimals: number): string {
   if (!(value >= 0) || !Number.isFinite(value)) throw new RangeError(`toFixedPoint: ${value} is not a finite non-negative number`);
   if (!Number.isInteger(decimals) || decimals < 0 || decimals > 30) throw new RangeError(`toFixedPoint: bad decimals ${decimals}`);
+  // toFixed switches to exponent notation from 1e21; such doubles are whole numbers, so scale them exactly.
+  if (value >= 1e21) return (BigInt(value) * 10n ** BigInt(decimals)).toString();
   const [int, frac = ''] = value.toFixed(decimals).split('.');
   return BigInt(`${int}${frac}`).toString();
 }

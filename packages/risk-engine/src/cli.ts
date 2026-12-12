@@ -54,6 +54,8 @@ function parseBool(name: string, v: string | undefined): boolean | undefined {
   throw new InputError(`--${name} must be true or false`);
 }
 
+const MAX_INPUT = 1e15;
+
 function parseNum(name: string, v: string | undefined, required: true): number;
 function parseNum(name: string, v: string | undefined, required: false): number | undefined;
 function parseNum(name: string, v: string | undefined, required: boolean): number | undefined {
@@ -61,8 +63,9 @@ function parseNum(name: string, v: string | undefined, required: boolean): numbe
     if (required) throw new InputError(`--${name} is required`);
     return undefined;
   }
-  const n = Number(v);
-  if (v.trim() === '' || !Number.isFinite(n) || n <= 0) throw new InputError(`--${name} must be a positive number`);
+  // Plain decimals only: Number() would also take 0x10, 1e3 and ' 5 '.
+  const n = /^\d+(\.\d+)?$/.test(v) ? Number(v) : NaN;
+  if (!Number.isFinite(n) || n <= 0 || n > MAX_INPUT) throw new InputError(`--${name} must be a positive number in plain digits (at most ${MAX_INPUT.toExponential(0)})`);
   return n;
 }
 
@@ -96,8 +99,8 @@ export function parseCliArgs(argv: string[]): CliRequest | null {
   const backstopRaw = values['backstop-usd'];
   let backstop: number | undefined;
   if (backstopRaw !== undefined) {
-    backstop = Number(backstopRaw);
-    if (backstopRaw.trim() === '' || !Number.isFinite(backstop) || backstop < 0) throw new InputError('--backstop-usd must be a non-negative number');
+    backstop = /^\d+(\.\d+)?$/.test(backstopRaw) ? Number(backstopRaw) : NaN;
+    if (!Number.isFinite(backstop) || backstop > MAX_INPUT) throw new InputError('--backstop-usd must be a non-negative plain number');
   }
   return {
     cardPath: values.card,

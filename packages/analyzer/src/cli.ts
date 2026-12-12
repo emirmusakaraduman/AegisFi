@@ -43,10 +43,13 @@ function parseBool(name: string, value: string | undefined): boolean | null {
   throw new InputError(`--${name} must be true or false`);
 }
 
+const MAX_INPUT = 1e15;
+
 function parseNumber(name: string, value: string | undefined): number | null {
   if (value === undefined) return null;
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) throw new InputError(`--${name} must be a positive number`);
+  // Plain decimals only: Number() would also take 0x10, 1e3 and ' 5 '.
+  const n = /^\d+(\.\d+)?$/.test(value) ? Number(value) : NaN;
+  if (!Number.isFinite(n) || n <= 0 || n > MAX_INPUT) throw new InputError(`--${name} must be a positive number in plain digits (at most ${MAX_INPUT.toExponential(0)})`);
   return n;
 }
 

@@ -34,6 +34,10 @@ describe('units', () => {
   it('converts to on-chain integers', () => {
     expect(toFixedPoint(1.0798, 14)).toBe('107980000000000');
     expect(toFixedPoint(250_000, 7)).toBe('2500000000000');
+    // From 1e21 toFixed prints an exponent; the value is scaled exactly instead.
+    expect(toFixedPoint(1e21, 7)).toBe('10000000000000000000000000000');
+    expect(() => toFixedPoint(Number.NaN, 7)).toThrow(RangeError);
+    expect(() => toFixedPoint(-1, 7)).toThrow(RangeError);
     expect(toFixedPoint(200, 14)).toBe('20000000000000000');
     expect(toFixedPoint(1, 0)).toBe('1');
     expect(() => toFixedPoint(-1, 7)).toThrow(RangeError);

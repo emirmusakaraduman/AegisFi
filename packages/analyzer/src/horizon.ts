@@ -21,14 +21,28 @@ export interface HttpOptions {
   timeoutMs?: number;
   /** Retries after a network error, a timeout, 429 or 5xx (default 2). 4xx other than 429 is never retried. */
   retries?: number;
-  /** First backoff; doubles per retry, capped at 5 s (default 500 ms). */
+  /** First backoff; doubles per retry, capped at 5 s, with jitter (default 500 ms). */
   retryDelayMs?: number;
+  /** Longest wait a `Retry-After` header can ask for; a larger one is capped (default 30 s). */
+  maxRetryAfterMs?: number;
   /** Injected for tests. */
   sleep?: (ms: number) => Promise<void>;
+  /** Injected for tests: a number in [0, 1) for the backoff jitter. */
+  random?: () => number;
 }
 
-const DEFAULT_HTTP: Required<Omit<HttpOptions, 'sleep'>> = { timeoutMs: 15_000, retries: 2, retryDelayMs: 500 };
+const DEFAULT_HTTP: Required<Omit<HttpOptions, 'sleep' | 'random'>> = { timeoutMs: 15_000, retries: 2, retryDelayMs: 500, maxRetryAfterMs: 30_000 };
 const MAX_BACKOFF_MS = 5_000;
+
+/** `Retry-After` as milliseconds: delta-seconds or an HTTP date. `null` when absent or unusable. */
+export function parseRetryAfter(value: string | null | undefined, nowMs: number): number | null {
+  if (value === null || value === undefined || value.trim() === '') return null;
+  const v = value.trim();
+  if (/^\d+(\.\d+)?$/.test(v)) return Number(v) * 1000;
+  if (!/[A-Za-z]/.test(v)) return null; // a date has a month or day name; '-3' must not parse as a year
+  const at = Date.parse(v);
+  return Number.isNaN(at) ? null : Math.max(0, at - nowMs);
+}
 const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function retryable(status: number): boolean {
@@ -48,7 +62,8 @@ export async function fetchWithRetry(
   const o = { ...DEFAULT_HTTP, ...http };
   const sleep = http.sleep ?? realSleep;
   for (let attempt = 0; ; attempt++) {
-    const backoff = Math.min(MAX_BACKOFF_MS, o.retryDelayMs * 2 ** attempt);
+    // Equal jitter: half the backoff plus a random half, so parallel callers do not retry in step.
+    const backoff = Math.min(MAX_BACKOFF_MS, o.retryDelayMs * 2 ** attempt) * (0.5 + 0.5 * (http.random ?? Math.random)());
     let res: FetchResponseLike;
     try {
       res = await fetchFn(url, { ...init, signal: AbortSignal.timeout(o.timeoutMs) });
@@ -61,8 +76,8 @@ export async function fetchWithRetry(
       continue;
     }
     if (res.ok || !retryable(res.status) || attempt >= o.retries) return res;
-    const after = Number(res.headers?.get('retry-after'));
-    await sleep(Number.isFinite(after) && after > 0 ? Math.min(MAX_BACKOFF_MS, after * 1000) : backoff);
+    const after = parseRetryAfter(res.headers?.get('retry-after'), Date.now());
+    await sleep(after !== null && after > 0 ? Math.min(o.maxRetryAfterMs, after) : backoff);
   }
 }
 

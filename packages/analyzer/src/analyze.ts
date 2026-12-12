@@ -34,6 +34,20 @@ import type { ContractInstance, SorobanReader } from './soroban.ts';
 import { estimateVolatility } from './volatility.ts';
 import { hourlyBars, summarizeVolume } from './volume.ts';
 
+/** Parallel pairs per analysis; each pair makes two Horizon calls. */
+const PAIR_CONCURRENCY = 2;
+
+/** `Promise.all(items.map(fn))` with at most `limit` calls running; results keep the input order. */
+export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    for (let i = next++; i < items.length; i = next++) out[i] = await fn(items[i]!);
+  };
+  await Promise.all(Array.from({ length: Math.min(Math.max(1, limit), items.length) }, worker));
+  return out;
+}
+
 const SEVEN_DAYS_MS = 7 * 24 * ONE_HOUR_MS;
 
 export interface AnalyzeOptions {
@@ -249,8 +263,11 @@ export async function analyzeToken(input: AnalyzerInput, opts: AnalyzeOptions, d
   const quoteUsd = await resolveQuoteUsd(deps.horizon, quotes, net.usdAsset);
   const window = { startMs: now.getTime() - SEVEN_DAYS_MS, endMs: now.getTime(), resolutionMs: ONE_HOUR_MS };
 
-  const pairs: PairMarket[] = await Promise.all(
-    quotes.map(async (q): Promise<PairMarket> => {
+  // Two pairs at a time (four Horizon calls): all of them at once makes Horizon answer 429.
+  const pairs: PairMarket[] = await mapLimit(
+    quotes,
+    PAIR_CONCURRENCY,
+    async (q): Promise<PairMarket> => {
       const [book, aggs] = await Promise.all([
         deps.horizon.getOrderBook(credit, q),
         deps.horizon.getTradeAggregations({
@@ -270,7 +287,7 @@ export async function analyzeToken(input: AnalyzerInput, opts: AnalyzeOptions, d
         volume7d: summarizeVolume(aggs),
         hourly: hourlyBars(aggs),
       };
-    }),
+    },
   );
 
   const [rawPools, sorobanPools] = await Promise.all([
