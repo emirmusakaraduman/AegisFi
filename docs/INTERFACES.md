@@ -2507,6 +2507,38 @@ Guardian `pause_borrowing` put the pool on ice (borrow fails with #1206,
 `pnpm status` ends in WARNING only for `SOURCE_GAPS` (the mock source went
 unwritten for days before setup rewrote it) and an info `REF_NEVER_STEPPED`.
 
+### 30.2 Adapter fixes and redeploy (2026-12-12, protocol 30)
+
+Found by the project review: (1) `lastprice` read `LastGood` only on the
+above-band and standby branches, so a transaction simulated inside the band
+lacked it in its footprint if the source jumped above the band before it ran;
+it now reads it on every guarded call. The source's `prices()` and the NAV
+oracle calls are still conditional (making them unconditional costs CPU on
+every borrow); verify on testnet. (2) `lastprice` extends the `LastGood` TTL
+while it exists (test `lastprice_keeps_the_stored_price_alive`). (3)
+`apply_asset_config` keeps the live ref for guarded targets instead of
+failing with `QueuedChangeStale`, so a moving ref no longer restarts the
+7-day wait; a Fixed target still needs the ref unchanged since queueing.
+`validate` and `nav_fields_fit` run again at apply time.
+
+`cargo test --workspace` 103 + 15 + 17 passed. Same steps as §30.1
+(`deploy-oracles.ts --force`, `multisig-admin.ts`, `setup-pool.ts --fresh`, 11
+steps, 230 s). Addresses (the §30.1 pool, adapter and guard are superseded;
+the mocks are unchanged):
+
+| Contract | Address |
+| --- | --- |
+| aegis-adapter (wasm `f502fdde…4535b`) | `CAX3HQJN6XATZFS36V7NFHHIO3BGEM6PWBVSHX52IXXMLW2HPSJNNZGD` |
+| pool-guard (wasm `7ab72a8b…cd22`) | `CDWMO7BNTV2FXEIJZNCIHW2DBT4GQ52WPEM57P2HKUL6OWU7TZXAVDMW` |
+| pool "AegisFi RWA" | `CBCFMPVSOPFT7DUUF5PIXWLWOHEQ3DTFZKUNPTD52C4YQ4FE6EMLIGHW` |
+| comet factory / comet LP | `CBXGBXU3ZM2IBEJLYLLEQ7GCBKHVKTEQ44ZY4CGGX3223CMTAJWLRMRA` / `CB6DSIOW774NDAO3UV557SUTMXBQFL6QAPUBIR43FUZRK4QCG2NXE4OE` |
+| emitter / pool factory / backstop | `CCWR6YQKYJBXVKITQI5JHQJHEFK6RF5SIGBDLBTPF56F7J6VSDPZKAUD` / `CCCYKIDLSTS7WTD4AZXAUKF3A6XNSQT4JI7PX6W2ILLZDEKJWI75E4LS` / `CAKKIKW63MDUI4373ZKJIW3WNELJUGPWKSSVVWQJOA2Z7L5I5UJAFS42` |
+
+Live checks in setup steps 9 and 11: demo borrow 5,000 USDC at health factor
+1.7928, `B_max` 62,174.30; `queue_set_reserve` raising `c_factor` fails with
+`ReserveOverLimit` (#9); guardian `pause_borrowing` gives #1206 on borrow
+while `lastprice` still answers; `admin_call(set_status, [0])` reopens it.
+
 ## 31. Thin markets, Precept, pool table, audit (2026-12-07)
 
 - **Thin market (owner's list g; monitor and risk engine, not the adapter).**
