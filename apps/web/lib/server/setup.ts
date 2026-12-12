@@ -59,6 +59,17 @@ function chain(): Soroban {
 
 /** The Phase 4 Blend stack and RWA (scripts/testnet/deployments/testnet.local.json + .env). */
 export function stack(): Stack {
+  try {
+    return readStack();
+  } catch (e) {
+    // A hosted copy has no testnet stack (no .env, no deployments file): say so instead of a 500.
+    throw new BadRequest(
+      `The deploy flow needs this project's own testnet stack, which is not set up on this server (${e instanceof Error ? e.message : String(e)}). Run the app locally and follow the README to deploy.`,
+    );
+  }
+}
+
+function readStack(): Stack {
   const vars = env();
   testnetSettings(vars);
   const state = readState(join(repoRoot(), 'scripts', 'testnet', 'deployments', 'testnet.local.json'), false);

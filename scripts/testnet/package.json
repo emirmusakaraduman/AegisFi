@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Testnet setup scripts. Phase 2: deploy mock-oracle and aegis-adapter. Phase 4: mock RWA, Blend pool, backstop, authorizations, sample borrow.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

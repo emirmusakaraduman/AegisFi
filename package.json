@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Safety layer for using tokenized RWAs as collateral in Blend v2 pools on Stellar (testnet only).",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.26.0",
   "engines": {

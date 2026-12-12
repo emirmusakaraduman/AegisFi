@@ -467,7 +467,7 @@ pnpm workspaces for TypeScript, a Cargo workspace for the contracts. TypeScript 
 
 ## License
 
-No license file has been added to this repository yet, so all rights are reserved by the author until one is chosen. The software is provided as is, without warranty. It is unaudited and intended for testnet use only.
+Released under the [MIT License](LICENSE). The software is provided as is, without warranty. It is unaudited and intended for testnet use only.
 
 ---
 

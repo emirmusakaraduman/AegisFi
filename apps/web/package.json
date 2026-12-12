@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Next.js + Freighter UI: token and risk card, editable parameters, stress-test charts, wallet-approved testnet pool setup.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "predev": "pnpm --filter \"@aegisfi/web^...\" run build",

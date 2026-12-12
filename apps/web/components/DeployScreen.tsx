@@ -45,6 +45,8 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
   const [recovering, setRecovering] = useState(false);
   const [recoverNote, setRecoverNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Set when the server has no testnet stack (a hosted copy): the screen then only shows the plan.
+  const [readOnly, setReadOnly] = useState<string | null>(null);
   const [account, setAccount] = useState<PoolStatusView['account'] | null>(null);
   const [progress, setProgress] = useState<Progress>({ pool: null, steps: {} });
   const [running, setRunning] = useState(false);
@@ -52,7 +54,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
   const [final, setFinal] = useState<PoolStatusView['pool']>(null);
 
   useEffect(() => {
-    get<SetupInfo>('/api/setup/info').then(setInfo).catch((e) => setError(errorText(e)));
+    get<SetupInfo>('/api/setup/info').then(setInfo).catch((e) => setReadOnly(errorText(e)));
     post<PlanResponse>('/api/setup/plan', request).then(setPlan).catch((e) => setError(errorText(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -204,6 +206,11 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
           Builds a Blend v2 pool on Stellar <b>testnet</b> with your parameters, priced through the AegisFi adapter. Your wallet becomes the pool admin and signs every pool transaction. The testnet RWA <b>{info?.stack.rwa.code ?? 'AEGRWA'}</b> (AUTH_REQUIRED + clawback) stands in for the
           token you analyzed.
         </p>
+        {readOnly && (
+          <p className="warning-box">
+            Read-only here: deploying needs the project&apos;s own testnet stack and keys, which this server does not hold. The plan below is exactly what a local run would put on chain. {readOnly}
+          </p>
+        )}
         {error && <ErrorState error={error} />}
         {!plan && !error && <Skeleton label="Preparing the pool plan" lines={3} />}
         {plan && (
@@ -253,6 +260,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
         <p className="warning-box">After setup the pool admin is your single wallet key. For anything beyond a demo, hand it to a multisig (propose_admin / accept_admin): after the 7-day timelock the admin can raise c_factor and supply_cap, and with them B_max.</p>
       </div>
 
+      {!readOnly && (
       <div className="panel">
         <h3>Wallet</h3>
         {!wallet ? (
@@ -279,8 +287,9 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
           </div>
         )}
       </div>
+      )}
 
-      {wallet && plan && (
+      {!readOnly && wallet && plan && (
         <div className="panel">
           <h3>Setup</h3>
           <ol className="steps">

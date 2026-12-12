@@ -1677,8 +1677,25 @@ Live result (2026-12-05, `packages/risk-engine/examples/blend-mainnet-scan.json`
 - PYUSD (YieldBloxV2) and EURC (FixedV2) have thin Soroban AMM pools that cost
   $3 and ≈ $3k to push 100×. The pump would pay from 1.5× **if** the pools'
   oracles followed those venues. The oracles (`CD74A3C5…`, base USDC;
-  `CCVTVW2C…`, base `Other:USD`) are not in the known list, so their kind is
-  `unknown`. Pass `--oracle-kind` once it is known.
+  `CCVTVW2C…`, base `Other:USD`) were not in the known list, so their kind was
+  `unknown`. **Resolved 2026-12-12 (read from mainnet RPC, `oracles` /
+  `asset_configs` / `base` / `assets`):** both are blend-capital
+  `oracle-aggregator` contracts (functions `oracles`, `asset_configs`,
+  `max_age` = 900, `lastprice`; no `resolution`). `CD74A3C5…` wraps the Reflector
+  Stellar DEX feed `CALI2BYU…` (base USDC SAC): kind `dex`. `CCVTVW2C…` wraps the
+  Reflector external feed `CAFJZQWS…` (base `Other(USD)`, symbols such as XLM,
+  USDC, EURC; not Stellar DEX trades): kind `aggregated`. Both are recorded in
+  `config/pool-table.json`. Effect on the table: FixedV2 F → D (the 1.5× EURC
+  pump finding is gone), YieldBloxV2 stays F (DEX-fed, empty backstop).
+  **Automatic detection (2026-12-12):** `detectOracleKind`
+  (`packages/analyzer/src/oracle-kind.ts`) reads this itself when no
+  `--oracle-kind` is given: `oracles()` on an aggregator (up to two levels),
+  then each feed's `resolution`, `base` and `assets`. A Reflector feed with a
+  `Stellar` base and assets is `dex`; one with an `Other` base and assets is
+  `aggregated`. A mix of kinds, an unrecognised feed, an empty aggregator or a
+  call that fails inside the contract gives no answer and the worst-case
+  assumption stays; a transport error is thrown, never read as "unknown". An
+  explicit `--oracle-kind` or pool-table `oracleKind` wins over detection.
 
 Web: a second tab, "Scan an existing Blend pool" (`components/ScanScreen.tsx`).
 `GET /api/scan-pool` lists the named pools (`?example=1` returns the committed

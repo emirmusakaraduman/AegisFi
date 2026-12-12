@@ -8,6 +8,7 @@ import {
   InputError,
   RpcSorobanReader,
   analyzeToken,
+  detectOracleKind,
   networkConfig,
   readBlendPool,
   type BlendPoolSnapshot,
@@ -88,6 +89,15 @@ export async function runPoolScan(o: RunScanOptions): Promise<PoolScanReport> {
   const horizon = new HorizonClient(net.horizonUrl);
   o.log?.(`Reading ${pool.label ?? pool.id}…`);
   const snapshot = await readBlendPool(soroban, pool.id, o.backstop, net.passphrase);
+  // An oracle kind the caller gave wins; otherwise read it from the chain, and keep the worst-case assumption if it is not recognised.
+  let oracleKind: OracleKind | undefined = o.oracleKind;
+  if (oracleKind === undefined) {
+    const detected = await detectOracleKind(soroban, snapshot.config.oracle);
+    if (detected) {
+      oracleKind = detected.kind;
+      o.log?.(`  oracle kind ${detected.kind}, detected: ${detected.basis}`);
+    }
+  }
   const markets =
     o.markets === false
       ? new Map<string, ReserveMarket>(snapshot.reserves.filter((r) => r.config.enabled && r.config.cFactor > 0).map((r) => [r.asset, { skipped: 'markets not analyzed' }]))
@@ -96,7 +106,7 @@ export async function runPoolScan(o: RunScanOptions): Promise<PoolScanReport> {
           try {
             const card = await analyzeToken(
               { kind: 'contract', contractId: asset },
-              { network: net, oracle: snapshot.config.oracle, oracleKind: o.oracleKind, plannedSetup: { usesAegisAdapter: false } },
+              { network: net, oracle: snapshot.config.oracle, oracleKind, plannedSetup: { usesAegisAdapter: false } },
               { horizon, soroban, fetch: globalThis.fetch as unknown as FetchLike },
             );
             return { card };
@@ -104,5 +114,5 @@ export async function runPoolScan(o: RunScanOptions): Promise<PoolScanReport> {
             return { skipped: `analysis failed: ${(e instanceof Error ? e.message : String(e)).slice(0, 200)}` };
           }
         });
-  return scanPool(snapshot, o.config, { network: o.network, label: pool.label, markets, oracleKind: o.oracleKind ?? null, now: o.now });
+  return scanPool(snapshot, o.config, { network: o.network, label: pool.label, markets, oracleKind: oracleKind ?? null, now: o.now });
 }

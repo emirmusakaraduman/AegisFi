@@ -88,7 +88,7 @@ const GRADE_ORDER: ScanGrade[] = ['F', 'D', 'C', 'B', 'A'];
 const LIMITATIONS = [
   'Only the pools listed in packages/risk-engine/config/pool-table.json are scanned; Blend has no on-chain list of pools to discover them from.',
   'A pool is listed only if its code hash is a known Blend v2 pool hash.',
-  'Unless the pool list records what each pool oracle is made from, the scan assumes the oracle may follow the cheapest Stellar venue (the worst case); a PROFITABLE_PUMP finding then depends on that assumption.',
+  'The scan reads what each pool oracle is made from (an oracle-aggregator over Reflector DEX or Reflector CEX/FX feeds is recognised, or the pool list records it). For any other oracle it assumes the oracle may follow the cheapest Stellar venue (the worst case); a PROFITABLE_PUMP finding then depends on that assumption.',
   'Each row is one snapshot; the scan does not see queued reserve changes or parameter history.',
   'Manipulation costs use Stellar venues only; see the methodology for the full list of assumptions.',
 ];

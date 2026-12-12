@@ -2,7 +2,7 @@
   "network": "mainnet",
   "poolWasmHashes": ["a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e"],
   "pools": [
-    { "label": "YieldBloxV2", "id": "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS" },
-    { "label": "FixedV2", "id": "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD" }
+    { "label": "YieldBloxV2", "id": "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS", "oracleKind": "dex" },
+    { "label": "FixedV2", "id": "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD", "oracleKind": "aggregated" }
   ]
 }

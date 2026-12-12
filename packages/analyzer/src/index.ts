@@ -61,3 +61,4 @@ export {
   type BlendReserveSnapshot,
   type ContractViewer,
 } from './blend.ts';
+export { detectOracleKind, type DetectedOracle } from './oracle-kind.ts';

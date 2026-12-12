@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Stress tests that reuse the adapter's exact price logic, plus the YieldBlox replay.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {
