@@ -12,6 +12,7 @@
   "scripts": {
     "build": "pnpm -r --if-present run build",
     "typecheck": "pnpm -r --if-present run typecheck",
+    "lint": "biome lint .",
     "test": "pnpm -r --if-present run test",
     "test:contracts": "stellar contract build && cargo test --workspace",
     "build:contracts": "stellar contract build",
@@ -28,6 +29,7 @@
     "pool-table": "pnpm --filter @aegisfi/risk-engine pool-table"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@types/node": "^24.10.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"

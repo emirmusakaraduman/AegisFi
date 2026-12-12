@@ -477,7 +477,7 @@ export function yieldBlox(ctx: SimContext, y: YieldBloxInput): ScenarioResult {
     `${y.suppliedTokens.toLocaleString('en-US')} USTRY supplied at a source price ${y.sourceMultiple}× the reference (${y.refPriceUsd} USD); the attacker borrows the maximum and abandons the position. Reported loss: ${y.reportedBorrowUsdc.toLocaleString('en-US')} USDC borrowed.`,
     [
       `Pool liquidity capped at the reported borrow (${y.availableUsdc.toLocaleString('en-US')} USDC).`,
-      `c_factor ${y.cFactor}, cap ${y.capBps / 100}% (cap price ${fromOracleUnits(capPrice(base)!, decimals)} USD), 14 oracle decimals: the adapter contract tests\' numbers.`,
+      `c_factor ${y.cFactor}, cap ${y.capBps / 100}% (cap price ${fromOracleUnits(capPrice(base)!, decimals)} USD), 14 oracle decimals: the adapter contract tests' numbers.`,
       'Backstop coverage is measured against the Phase 4 testnet backstop, not YieldBlox\'s.',
       'The abandoned collateral is sold into the measured order book and AMMs, moved so their price matches the reference.',
       'D15: a price above the hard band is answered with the last good price or the cap, never None, so the typical band gives the same bound as the cap alone. Modelled with nothing stored (the worst case): had Blend read the honest 1.05 before, the adapter would answer 1.05.',

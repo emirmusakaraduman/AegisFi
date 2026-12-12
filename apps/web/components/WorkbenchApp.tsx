@@ -333,7 +333,7 @@ function Workbench() {
   }, [answersKey, classOk, card?.input]);
 
   /** "Use offline data": load the saved card into step 1. */
-  const useSaved = async () => {
+  const loadSavedCard = async () => {
     try {
       const c = await savedCard();
       setForm((f) => ({ ...f, network: 'mainnet', asset: c.input }));
@@ -379,7 +379,7 @@ function Workbench() {
         </button>
       </header>
 
-      <StatusBar network={form.network} wallet={wallet} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={useSaved} />
+      <StatusBar network={form.network} wallet={wallet} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={loadSavedCard} />
 
       <div className="modes wb-tabs" role="tablist" aria-label="What to do">
         <button type="button" role="tab" id="wb-tab-setup" aria-selected={tab === 'setup'} aria-controls="wb-panel" tabIndex={tab === 'setup' ? 0 : -1} className={`mode ${tab === 'setup' ? 'active' : ''}`} onClick={() => selectTab('setup')} onKeyDown={onTabKey}>

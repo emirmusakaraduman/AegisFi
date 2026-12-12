@@ -154,21 +154,21 @@ export function ScanScreen({ pool: selected = '', onPool }: { pool?: string; onP
         {form.network === 'mainnet' && pools.length > 0 && (
           <div className="row">
             {pools.map((p) => (
-              <button key={p.name} className="chip" onClick={() => setForm({ ...form, pool: p.name })} title={p.id}>
+              <button type="button" key={p.name} className="chip" onClick={() => setForm({ ...form, pool: p.name })} title={p.id}>
                 {p.name}
               </button>
             ))}
           </div>
         )}
         <div className="row actions">
-          <button
+          <button type="button"
             className="primary"
             disabled={busy || form.pool.trim() === ''}
             onClick={() => run(async () => [await post<PoolScanReport>('/api/scan-pool', { ...form, oracleKind: form.oracleKind || null })])}
           >
             {busy ? 'Scanning…' : 'Scan pool'}
           </button>
-          <button
+          <button type="button"
             disabled={busy}
             onClick={() => run(async () => (await get<{ reports: PoolScanReport[] }>('/api/scan-pool?example=1')).reports)}
             title="packages/risk-engine/examples/blend-mainnet-scan.json"

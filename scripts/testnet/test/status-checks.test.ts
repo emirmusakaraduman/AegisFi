@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LEDGERS_PER_DAY, evaluateStatus, statusSummary, type AdapterConfigView, type AssetStatusInput, type StatusSnapshot } from '../src/status-checks.ts';
+import { LEDGERS_PER_DAY, evaluateStatus, statusSummary, type AssetStatusInput, type StatusSnapshot } from '../src/status-checks.ts';
 
-import { ADAPTER, E14, FIXED, GUARDED, NOW, RWA, SEQ, USDC, p, rwa, snapshot } from './status-fixtures.ts';
+import { E14, FIXED, GUARDED, NOW, RWA, SEQ, USDC, p, rwa, snapshot } from './status-fixtures.ts';
 
 const codes = (s: StatusSnapshot) => evaluateStatus(s).findings.map((f) => `${f.severity}:${f.code}`);
 

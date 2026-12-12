@@ -134,6 +134,7 @@ function mapGet(value: Json, field: string): Json {
 
 /** SEP-51 escapes NUL as the two characters `\0`; SAC asset codes are NUL-padded. */
 function stripNulPadding(s: string): string {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: NUL is exactly what is being stripped.
   return s.replace(/(\\0|\u0000)+$/u, '');
 }
 

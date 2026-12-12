@@ -156,7 +156,7 @@ export function TokenScreen({
         <div className="row">
           {PRESETS.map((p) => (
             <span key={p.label} className="chip-row">
-              <button className="chip" onClick={() => setForm({ ...form, ...p.form })}>
+              <button type="button" className="chip" onClick={() => setForm({ ...form, ...p.form })}>
                 {p.label}
               </button>
               {verifiedBySep1(card, p.form.asset) && card && <Verified card={card} />}
@@ -164,10 +164,10 @@ export function TokenScreen({
           ))}
         </div>
         <div className="row actions">
-          <button className={offline ? '' : 'primary'} disabled={busy} onClick={() => run(() => post<RiskCard>('/api/analyze', analyzeBody(form)))}>
+          <button type="button" className={offline ? '' : 'primary'} disabled={busy} onClick={() => run(() => post<RiskCard>('/api/analyze', analyzeBody(form)))}>
             {busy ? 'Analyzing…' : 'Analyze'}
           </button>
-          <button className={offline ? 'primary' : ''} disabled={busy} onClick={() => run(() => get<RiskCard>('/api/example-card'), 'saved')} title="The USTRY mainnet card committed in packages/analyzer/examples">
+          <button type="button" className={offline ? 'primary' : ''} disabled={busy} onClick={() => run(() => get<RiskCard>('/api/example-card'), 'saved')} title="The USTRY mainnet card committed in packages/analyzer/examples">
             Use the saved USTRY card ({shortDate(savedCardAt) ? `${shortDate(savedCardAt)}, ` : ''}offline)
           </button>
         </div>
@@ -509,7 +509,7 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
         </>
       )}
       <div className="row actions">
-        <button className="primary" onClick={onNext} disabled={!confirmed}>
+        <button type="button" className="primary" onClick={onNext} disabled={!confirmed}>
           Next: parameters →
         </button>
         {!confirmed && <span className="field-hint">Confirm the asset class first.</span>}

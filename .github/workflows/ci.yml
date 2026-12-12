@@ -20,11 +20,11 @@ jobs:
     name: contracts (fmt, clippy, test, wasm)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # rust-toolchain.toml pins the channel, the wasm32v1-none target, rustfmt and clippy.
       - name: Install the pinned toolchain
         run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       # soroban-sdk 30's build script refuses a plain `cargo build` of a contract
       # ("requires stellar-cli v30.0.0+"), so the release wasm needs the CLI.
       # Pinned release asset, checked against the digest GitHub lists for it.
@@ -60,7 +60,7 @@ jobs:
       # The site's "What the tests show" badges: run exactly the tests behind each
       # claim (scripts/proof/claims.json) and fail if one does not pass. The
       # result records this commit and run, so the site can link to both.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - name: pnpm (for the simulator tests the claims use)
@@ -71,7 +71,7 @@ jobs:
           node scripts/proof/run.ts --check --out "$RUNNER_TEMP/proof.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload proof.json (copy to apps/web/data/proof.json to publish this run)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: proof
           path: ${{ runner.temp }}/proof.json
@@ -80,8 +80,8 @@ jobs:
     name: typescript (build, typecheck, test)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - name: pnpm (the version in package.json, via corepack)
@@ -95,5 +95,31 @@ jobs:
           NEXT_TELEMETRY_DISABLED: '1'
       - name: Typecheck
         run: pnpm -r --if-present run typecheck
+      - name: Lint (biome: errors fail, warnings are listed)
+        run: pnpm lint
       - name: Test
         run: pnpm -r --if-present run test
+
+  security:
+    name: security (dependency advisories, secret scan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The secret scan reads the whole history.
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: npm advisories (production dependencies, high and above)
+        run: corepack enable && pnpm audit --prod --audit-level=high
+      # RustSec advisories for the contracts' dependencies (deny.toml).
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
+        with:
+          command: check advisories
+      # Commits and files are scanned for keys and tokens. A repository owned by
+      # an organization needs a GITLEAKS_LICENSE secret for this action.
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

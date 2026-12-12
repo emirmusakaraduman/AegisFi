@@ -1,0 +1,5 @@
+# cargo-deny: only RustSec advisories are checked in CI (see .github/workflows/ci.yml).
+# Licenses and duplicate versions are left to review.
+[advisories]
+version = 2
+yanked = "warn"

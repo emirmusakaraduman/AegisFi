@@ -312,7 +312,7 @@ export function ParamsScreen(props: {
             </div>
           ))}
           <div className="row">
-            <button onClick={() => setEdits({})} disabled={Object.values(edits).every((v) => !v)}>
+            <button type="button" onClick={() => setEdits({})} disabled={Object.values(edits).every((v) => !v)}>
               Reset to recommended
             </button>
           </div>
@@ -365,7 +365,7 @@ export function ParamsScreen(props: {
             </ul>
           )}
           <div className="row actions">
-            <button className="primary" disabled={!ok} onClick={onNext}>
+            <button type="button" className="primary" disabled={!ok} onClick={onNext}>
               Next: stress test →
             </button>
           </div>

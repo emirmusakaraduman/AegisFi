@@ -153,8 +153,8 @@ export function applyEdits(source: RiskReport, edits: Edits): Applied {
   }
 
   for (const k of EDIT_KEYS) {
-    const before = valueOf(recommended, source, k);
-    const after = valueOf(rec, report, k);
+    const before = editValueOf(recommended, source, k);
+    const after = editValueOf(rec, report, k);
     if (Math.abs(before - after) > 1e-12) changed.push(k);
   }
 
@@ -217,7 +217,7 @@ export function applyEdits(source: RiskReport, edits: Edits): Applied {
   return { report, edits, errors, warnings, changed, derived, usdcReserve };
 }
 
-function valueOf(rec: NonNullable<RiskReport['recommendations']>, report: RiskReport, k: (typeof EDIT_KEYS)[number]): number {
+function editValueOf(rec: NonNullable<RiskReport['recommendations']>, report: RiskReport, k: (typeof EDIT_KEYS)[number]): number {
   switch (k) {
     case 'cFactor':
       return rec.rwaReserve.config.c_factor / 1e7;

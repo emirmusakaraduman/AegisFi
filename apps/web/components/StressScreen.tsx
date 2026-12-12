@@ -197,7 +197,7 @@ export function StressScreen({
       })}
 
       <div className="panel row actions">
-        <button className="primary" onClick={onNext}>
+        <button type="button" className="primary" onClick={onNext}>
           Next: deploy on testnet →
         </button>
       </div>
@@ -311,7 +311,7 @@ function Scenario({ s, row, open, onToggle }: { s: ScenarioResult; row: SummaryR
         <p><Plain text={s.description} /></p>
         <div className="card-head">
           <span />
-          <button className="link" onClick={() => setTable(!table)} aria-pressed={table}>
+          <button type="button" className="link" onClick={() => setTable(!table)} aria-pressed={table}>
             {table ? 'Show charts' : 'Show table'}
           </button>
         </div>

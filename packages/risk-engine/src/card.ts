@@ -56,7 +56,9 @@ const array =
   (item: Check): Check =>
   (v, p) => {
     if (!Array.isArray(v)) fail(p, 'an array');
-    (v as unknown[]).forEach((x, i) => item(x, `${p}[${i}]`));
+    (v as unknown[]).forEach((x, i) => {
+      item(x, `${p}[${i}]`);
+    });
   };
 
 const level = shape({ price: number, amount: number });

@@ -265,11 +265,11 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
         <h3>Wallet</h3>
         {!wallet ? (
           <div className="row">
-            <button className="primary" onClick={() => connect(connectFreighter)}>
+            <button type="button" className="primary" onClick={() => connect(connectFreighter)}>
               Connect Freighter
             </button>
             {info?.devSigner && (
-              <button onClick={() => connect(async () => devWallet(info.devSigner!))} title="Signs on the local server with a testnet key from .env (development only)">
+              <button type="button" onClick={() => connect(async () => devWallet(info.devSigner!))} title="Signs on the local server with a testnet key from .env (development only)">
                 Use the local test signer
               </button>
             )}
@@ -281,7 +281,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
               {short(wallet.address)}
             </a>
             <span className="muted">{account === null ? 'checking the account…' : account.exists ? `${num(Number(account.xlm ?? 0), 2)} XLM` : 'not funded yet'}</span>
-            <button className="link" onClick={() => { setWallet(null); onWalletProblem?.(null); }}>
+            <button type="button" className="link" onClick={() => { setWallet(null); onWalletProblem?.(null); }}>
               Disconnect
             </button>
           </div>
@@ -322,16 +322,16 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
                 <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />I approve creating this pool on Stellar testnet with my wallet as its admin. Each wallet step asks for my signature.
               </label>
               <div className="row actions">
-                <button className="primary" disabled={!confirmed || running} onClick={start}>
+                <button type="button" className="primary" disabled={!confirmed || running} onClick={start}>
                   {running ? 'Setting up…' : Object.keys(progress.steps).length > 0 ? 'Continue setup' : 'Start setup'}
                 </button>
                 {!progress.pool && !running && (
-                  <button onClick={recoverPool} disabled={recovering} title="If a deploy went through but this page lost its answer">
+                  <button type="button" onClick={recoverPool} disabled={recovering} title="If a deploy went through but this page lost its answer">
                     {recovering ? 'Searching…' : 'Find my pool'}
                   </button>
                 )}
                 {Object.keys(progress.steps).length > 0 && !running && (
-                  <button className="link" onClick={reset}>
+                  <button type="button" className="link" onClick={reset}>
                     Clear the saved progress
                   </button>
                 )}

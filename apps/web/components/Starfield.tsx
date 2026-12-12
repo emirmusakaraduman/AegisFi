@@ -38,7 +38,7 @@ function paintSky(ctx: CanvasRenderingContext2D) {
   const sctx = small.getContext('2d');
   if (!sctx) return;
   const img = sctx.createImageData(mw, mh);
-  MESH.forEach((row, j) =>
+  MESH.forEach((row, j) => {
     row.split(' ').forEach((hex, i) => {
       const k = (j * mw + i) * 4;
       // The mesh already carries some dust brightness; the dust layer adds it back.
@@ -46,8 +46,8 @@ function paintSky(ctx: CanvasRenderingContext2D) {
       img.data[k + 1] = parseInt(hex.slice(3, 5), 16) * 0.94;
       img.data[k + 2] = parseInt(hex.slice(5, 7), 16) * 0.94;
       img.data[k + 3] = 255;
-    }),
-  );
+    });
+  });
   sctx.putImageData(img, 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
