@@ -334,4 +334,15 @@ export function LangProvider({ children }: { children: ReactNode }) {
 
 export const useI18n = () => useContext(LangContext);
 export const useT = () => useContext(LangContext).s;
+
+/**
+ * Inline pairs for the workbench: `L('Parameters', 'Parametreler')` returns the
+ * Turkish text when Turkish is chosen. The English text stays next to its use,
+ * so a reader of the component sees what the screen says. The landing page uses
+ * the keyed dictionaries above instead.
+ */
+export function useL(): (en: string, tr: string) => string {
+  const { lang } = useContext(LangContext);
+  return (en, tr) => (lang === 'tr' ? tr : en);
+}
 export { DICTS };

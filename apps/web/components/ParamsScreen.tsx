@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RiskCard } from '@aegisfi/analyzer';
 import type { RiskReport } from '@aegisfi/risk-engine';
 import type { Applied, EDIT_KEYS } from '../lib/server/params.ts';
+import { useL } from '../lib/i18n.tsx';
 import { errorText, post } from './api.ts';
 import { costRatio, num, pct, price, usd } from './format.ts';
 import { Gl, Plain } from './Plain.tsx';
@@ -75,6 +76,28 @@ export const GROUPS: { title: string; note: string; rows: Row[] }[] = [
   },
 ];
 
+/** Turkish group titles and notes, by the English title. */
+export const GROUP_TR: Record<string, { title: string; note: string }> = {
+  'RWA reserve (Blend)': { title: 'RWA rezervi (Blend)', note: 'Teminat. l_factor 0 kalır: RWA borç alınamaz ve Blend sonradan 0\'a dönmesine izin vermez.' },
+  'USDC reserve (Blend)': { title: 'USDC rezervi (Blend)', note: 'Borç alınan varlık. max_util havuzun ne kadarının borç verilebileceğini sınırlar, böylece bir oracle saldırısını da sınırlar.' },
+  Pool: { title: 'Havuz', note: '' },
+  'AegisFi adapter': { title: 'AegisFi adaptörü', note: 'Zincirde adaptör admini (2/3 multisig) tarafından ayarlanır, havuz kurulumuyla değil; ayarlı bir varlıktaki değişiklikler 7 günlük zaman kilidini bekler. Stres testi burada girdiğin değerleri kullanır.' },
+};
+
+/** Turkish row labels where the English one is a phrase (parameter names like c_factor stay as they are). */
+const ROW_LABEL_TR: Partial<Record<EditKey, string>> = {
+  util: 'util (hedef)',
+  hardBandBps: 'sert bant (üstünde son iyi fiyat)',
+  lowBandBps: 'alt bant (uyarı çizgisi; düşüşler hemen geçer)',
+  windowSecs: 'onay penceresi',
+  maxAgeSecs: 'en yüksek fiyat yaşı',
+  maxRefStepBps: 'ref_price için en yüksek yukarı adım (aralık başına)',
+};
+const UNIT_TR: Record<string, string> = { ratio: 'oran', tokens: 'token' };
+
+/** A row's label in the chosen language. */
+export const rowLabel = (row: Row, tr: boolean): string => (tr ? (ROW_LABEL_TR[row.key] ?? row.label) : row.label);
+
 export function ParamsScreen(props: {
   request: Request;
   assumptions: Assumptions;
@@ -90,6 +113,8 @@ export function ParamsScreen(props: {
 }) {
   const { request, assumptions, setAssumptions, report, setReport, edits, setEdits, setValid, onNext, onApplied } = props;
   const announce = useAnnounce();
+  const L = useL();
+  const tr = L('en', 'tr') === 'tr';
   const [applied, setApplied] = useState<Applied | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -124,7 +149,7 @@ export function ParamsScreen(props: {
           if (n !== seq.current) return;
           setApplied(a);
           onApplied?.(a);
-          announce(a.errors.length ? 'The parameters have errors' : `Parameters checked: B_max ${usd(a.derived.maxBorrowUsd)}`);
+          announce(a.errors.length ? L('The parameters have errors', 'Parametrelerde hata var') : L(`Parameters checked: B_max ${usd(a.derived.maxBorrowUsd)}`, `Parametreler kontrol edildi: B_max ${usd(a.derived.maxBorrowUsd)}`));
           setError(null);
           setValid(a.errors.length === 0);
         })
@@ -152,8 +177,8 @@ export function ParamsScreen(props: {
   return (
     <section>
       <div className="panel">
-        <h2>2 · Parameters</h2>
-        <p className="muted">The risk engine turns the card into Blend and adapter parameters, each with its reason. Change any value; it is re-checked with the same rules the contracts enforce.</p>
+        <h2>{L('2 · Parameters', '2 · Parametreler')}</h2>
+        <p className="muted">{L('The risk engine turns the card into Blend and adapter parameters, each with its reason. Change any value; it is re-checked with the same rules the contracts enforce.', 'Risk motoru kartı, her biri gerekçeli Blend ve adaptör parametrelerine çevirir. Herhangi bir değeri değiştir; kontratların uyguladığı kurallarla yeniden denetlenir.')}</p>
         <form
           className="form-grid"
           noValidate
@@ -163,72 +188,72 @@ export function ParamsScreen(props: {
           }}
         >
           <label>
-            Liquidation time (days)
+            {L('Liquidation time (days)', 'Likidasyon süresi (gün)')}
             <input type="number" min="0.05" max="30" step="0.5" value={draft.liquidationDays} onChange={(e) => setDraft({ ...draft, liquidationDays: Number(e.target.value) })} />
           </label>
           <label>
-            Pool size (USDC lenders supply)
+            {L('Pool size (USDC lenders supply)', 'Havuz büyüklüğü (borç verenlerin arz ettiği USDC)')}
             <input type="number" min="1000" step="100000" value={draft.targetPoolSizeUsd} onChange={(e) => setDraft({ ...draft, targetPoolSizeUsd: Number(e.target.value) })} />
           </label>
           <label>
-            Issuer NAV (USD), becomes ref_price
+            {L('Issuer NAV (USD), becomes ref_price', 'İhraççı NAV\'ı (USD), ref_price olur')}
             <input
               id="in-nav"
               aria-invalid={needs.nav && draft.referenceNavUsd === null ? true : undefined}
               type="number"
               min="0"
               step="0.01"
-              placeholder="from the issuer"
+              placeholder={L('from the issuer', 'ihraççıdan')}
               value={draft.referenceNavUsd ?? ''}
               onChange={(e) => setDraft({ ...draft, referenceNavUsd: e.target.value === '' ? null : Number(e.target.value) })}
             />
           </label>
           <label>
-            Pool backstop (USD)
+            {L('Pool backstop (USD)', 'Havuz backstop\'u (USD)')}
             <input
               id="in-backstop"
               aria-invalid={needs.backstop && draft.backstopUsd === null ? true : undefined}
               type="number"
               min="0"
               step="10000"
-              placeholder="covers a freeze or clawback"
+              placeholder={L('covers a freeze or clawback', 'dondurma ya da geri almayı karşılar')}
               value={draft.backstopUsd ?? ''}
               onChange={(e) => setDraft({ ...draft, backstopUsd: e.target.value === '' ? null : Number(e.target.value) })}
             />
           </label>
           <div className="align-end">
             <button type="submit" disabled={busy || JSON.stringify(draft) === JSON.stringify(assumptions)}>
-              Recompute
+              {L('Recompute', 'Yeniden hesapla')}
             </button>
           </div>
         </form>
         {(needs.nav || needs.backstop) && (
           <div className="missing-inputs" role="status">
-            <b>The recommendation is waiting for you</b>
+            <b>{L('The recommendation is waiting for you', 'Öneri senden bir şey bekliyor')}</b>
             <ul>
               {needs.nav && (
                 <li>
-                  Enter the issuer&apos;s NAV{request.card.sep1?.homeDomain ? ` (published by ${request.card.sep1.homeDomain})` : ''}. It becomes the reference price, so it is never taken from the market.{' '}
+                  {L(`Enter the issuer's NAV${request.card.sep1?.homeDomain ? ` (published by ${request.card.sep1.homeDomain})` : ''}. It becomes the reference price, so it is never taken from the market.`, `İhraççının NAV'ını gir${request.card.sep1?.homeDomain ? ` (${request.card.sep1.homeDomain} yayımlar)` : ''}. Referans fiyat olur, bu yüzden asla piyasadan alınmaz.`)}{' '}
                   <button type="button" className="link" onClick={() => document.getElementById('in-nav')?.focus()}>
-                    Go to the NAV field
+                    {L('Go to the NAV field', 'NAV alanına git')}
                   </button>
                 </li>
               )}
               {needs.backstop && (
                 <li>
-                  Enter the pool backstop in USD. The issuer can freeze or claw back, so the supply cap is sized to it. Use 0 if there is none.{' '}
+                  {L('Enter the pool backstop in USD. The issuer can freeze or claw back, so the supply cap is sized to it. Use 0 if there is none.', 'Havuz backstop\'unu USD olarak gir. İhraççı dondurabilir ya da geri alabilir, bu yüzden supply cap ona göre ayarlanır. Yoksa 0 gir.')}{' '}
                   <button type="button" className="link" onClick={() => document.getElementById('in-backstop')?.focus()}>
-                    Go to the backstop field
+                    {L('Go to the backstop field', 'Backstop alanına git')}
                   </button>
                 </li>
               )}
             </ul>
-            <p className="muted small">Then press Recompute (or Enter in the field).</p>
+            <p className="muted small">{L('Then press Recompute (or Enter in the field).', 'Sonra Yeniden hesapla\'ya bas (ya da alanda Enter).')}</p>
           </div>
         )}
-        {error && <ErrorState error={error} onRetry={() => setAssumptions({ ...assumptions })} retryLabel="Recompute" />}
-        {busy && !report && <Skeleton label="Computing the recommendation" lines={3} />}
-        {busy && report && <p className="muted" role="status">Computing the recommendation…</p>}
+        {error && <ErrorState error={error} onRetry={() => setAssumptions({ ...assumptions })} retryLabel={L('Recompute', 'Yeniden hesapla')} />}
+        {busy && !report && <Skeleton label={L('Computing the recommendation', 'Öneri hesaplanıyor')} lines={3} />}
+        {busy && report && <p className="muted" role="status">{L('Computing the recommendation…', 'Öneri hesaplanıyor…')}</p>}
         {report && (
           <div className={`verdict ${report.verdict.status === 'RECOMMENDED' ? 'good' : 'bad'}`}>
             <b>{report.verdict.status.replaceAll('_', ' ')}</b> · <Plain text={report.verdict.summary} />
@@ -245,7 +270,7 @@ export function ParamsScreen(props: {
         )}
         {report?.verdict.status === 'RECOMMENDED' && report.findings.some((f) => f.source === 'engine' && f.severity === 'warning') && (
           <>
-            <h3>Risk engine warnings</h3>
+            <h3>{L('Risk engine warnings', 'Risk motoru uyarıları')}</h3>
             <ul className="findings">
               {report.findings
                 .filter((f) => f.source === 'engine' && f.severity === 'warning')
@@ -263,15 +288,15 @@ export function ParamsScreen(props: {
         <div className="panel">
           {GROUPS.map((g) => (
             <div key={g.title} className="param-group">
-              <h3>{g.title}</h3>
-              {g.note && <p className="muted small">{g.note}</p>}
+              <h3>{tr ? (GROUP_TR[g.title]?.title ?? g.title) : g.title}</h3>
+              {g.note && <p className="muted small">{tr ? (GROUP_TR[g.title]?.note ?? g.note) : g.note}</p>}
               <table className="table params">
                 <thead>
                   <tr>
-                    <th>Parameter</th>
-                    <th>Recommended</th>
-                    <th>Your value</th>
-                    <th>Why</th>
+                    <th>{L('Parameter', 'Parametre')}</th>
+                    <th>{L('Recommended', 'Önerilen')}</th>
+                    <th>{L('Your value', 'Senin değerin')}</th>
+                    <th>{L('Why', 'Neden')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -282,13 +307,13 @@ export function ParamsScreen(props: {
                     return (
                       <tr key={row.key} className={changed ? 'changed' : ''}>
                         <td>
-                          <b><Gl k={row.label} /></b>
-                          <div className="muted small">{row.unit}</div>
+                          <b><Gl k={row.label}>{rowLabel(row, tr)}</Gl></b>
+                          <div className="muted small">{tr ? (UNIT_TR[row.unit] ?? row.unit) : row.unit}</div>
                         </td>
                         <td className="mono">{num(r, row.unit === 'ratio' ? 2 : 0)}</td>
                         <td>
                           <input
-                            aria-label={row.label}
+                            aria-label={rowLabel(row, tr)}
                             type="number"
                             step={row.step}
                             placeholder={String(r)}
@@ -298,7 +323,7 @@ export function ParamsScreen(props: {
                         </td>
                         <td>
                           <details>
-                            <summary>Reason</summary>
+                            <summary>{L('Reason', 'Gerekçe')}</summary>
                             <p className="small">
                               <Plain text={row.rationale(rec)} />
                             </p>
@@ -313,7 +338,7 @@ export function ParamsScreen(props: {
           ))}
           <div className="row">
             <button type="button" onClick={() => setEdits({})} disabled={Object.values(edits).every((v) => !v)}>
-              Reset to recommended
+              {L('Reset to recommended', 'Önerilene sıfırla')}
             </button>
           </div>
         </div>
@@ -321,28 +346,28 @@ export function ParamsScreen(props: {
 
       {applied && (
         <div className="panel">
-          <h3>What these parameters guarantee</h3>
+          <h3>{L('What these parameters guarantee', 'Bu parametrelerin garanti ettiği')}</h3>
           <div className="tiles">
             <div className="tile">
-              <div className="tile-label">Reference price</div>
+              <div className="tile-label">{L('Reference price', 'Referans fiyat')}</div>
               <div className="tile-value">{price(applied.derived.refPriceUsd)}</div>
             </div>
             <div className="tile">
-              <div className="tile-label">Cap price (prices above are clamped)</div>
+              <div className="tile-label">{L('Cap price (prices above are clamped)', 'Tavan fiyat (üstündeki fiyatlar kırpılır)')}</div>
               <div className="tile-value">{price(applied.derived.capPriceUsd)}</div>
             </div>
             <div className="tile">
-              <div className="tile-label">Upper band (above: last good price, else the cap; never halts)</div>
+              <div className="tile-label">{L('Upper band (above: last good price, else the cap; never halts)', 'Üst bant (üstünde: son iyi fiyat, yoksa tavan; asla durmaz)')}</div>
               <div className="tile-value">{price(applied.derived.hardBandPriceUsd)}</div>
             </div>
             <div className="tile">
-              <div className="tile-label">Lower alert line (below: passes at once, monitor alerted)</div>
-              <div className="tile-value">{applied.derived.lowBandPriceUsd === null ? 'off' : price(applied.derived.lowBandPriceUsd)}</div>
+              <div className="tile-label">{L('Lower alert line (below: passes at once, monitor alerted)', 'Alt uyarı çizgisi (altında: hemen geçer, monitör uyarılır)')}</div>
+              <div className="tile-value">{applied.derived.lowBandPriceUsd === null ? L('off', 'kapalı') : price(applied.derived.lowBandPriceUsd)}</div>
             </div>
             <div className="tile hero">
-              <div className="tile-label"><Gl k="B_max" />: the most anyone can borrow against this token</div>
+              <div className="tile-label"><Gl k="B_max" />: {L('the most anyone can borrow against this token', 'bu token karşılığında herkesin alabileceği en yüksek borç')}</div>
               <div className="tile-value">{usd(applied.derived.maxBorrowUsd)}</div>
-              <div className="tile-sub">supply_cap × cap price × c_factor · {pct(applied.derived.maxBorrowShareOfPool)} of the pool</div>
+              <div className="tile-sub">supply_cap × {L('cap price', 'tavan fiyat')} × c_factor · {L(`${pct(applied.derived.maxBorrowShareOfPool)} of the pool`, `havuzun ${pct(applied.derived.maxBorrowShareOfPool)}'i`)}</div>
             </div>
           </div>
           {report?.analysis && <AttackEconomics m={report.analysis.manipulation} />}
@@ -366,7 +391,7 @@ export function ParamsScreen(props: {
           )}
           <div className="row actions">
             <button type="button" className="primary" disabled={!ok} onClick={onNext}>
-              Next: stress test →
+              {L('Next: stress test →', 'Sonraki: stres testi →')}
             </button>
           </div>
         </div>
@@ -380,40 +405,41 @@ export function ParamsScreen(props: {
  * parameters (the risk report; edits on this screen are not re-costed).
  */
 function AttackEconomics({ m }: { m: NonNullable<RiskReport['analysis']>['manipulation'] }) {
+  const L = useL();
   const capCost = Math.max(0, m.toCap.cheapest?.netUsd ?? 0);
   const worstRaw = m.withoutAdapter[m.withoutAdapter.length - 1];
   const rawCost = Math.max(0, worstRaw?.cheapest?.netUsd ?? 0);
   const down = m.downwardRule.worst;
   return (
     <>
-      <h3>Attack cost vs. what it can take</h3>
+      <h3>{L('Attack cost vs. what it can take', 'Saldırı maliyeti ve alabileceği')}</h3>
       <p className="muted small">
-        At the recommended parameters, through the cheapest measured venue. The rule asks the cost to be at least {m.toCap.k} × the gain. A ratio below ×{m.toCap.k} means the attack pays.
+        {L(`At the recommended parameters, through the cheapest measured venue. The rule asks the cost to be at least ${m.toCap.k} × the gain. A ratio below ×${m.toCap.k} means the attack pays.`, `Önerilen parametrelerde, ölçülen en ucuz mekân üzerinden. Kural, maliyetin kazancın en az ${m.toCap.k} katı olmasını ister. ×${m.toCap.k} altındaki oran saldırının kâr ettiği anlamına gelir.`)}
       </p>
       <div className="tiles">
         <div className={`tile ${m.toCap.ruleHolds ? 'good-edge' : 'bad-edge'}`}>
-          <div className="tile-label">Push the price to the cap (with AegisFi)</div>
+          <div className="tile-label">{L('Push the price to the cap (with AegisFi)', 'Fiyatı tavana it (AegisFi ile)')}</div>
           <div className="tile-value">{costRatio(capCost, m.toCap.gainUsd)}</div>
           <div className="tile-sub">
-            costs {usd(capCost)}, gains {usd(m.toCap.gainUsd)}
-            {m.toCap.gainUsd === 0 ? ': borrowing at the cap is worth less than the collateral' : ''}
+            {L(`costs ${usd(capCost)}, gains ${usd(m.toCap.gainUsd)}`, `maliyet ${usd(capCost)}, kazanç ${usd(m.toCap.gainUsd)}`)}
+            {m.toCap.gainUsd === 0 ? L(': borrowing at the cap is worth less than the collateral', ': tavandan borçlanmak teminattan daha az değerli') : ''}
           </div>
         </div>
         {worstRaw && (
           <div className={`tile ${worstRaw.ruleHolds ? 'good-edge' : 'bad-edge'}`}>
-            <div className="tile-label">Push the price {worstRaw.multiple}× (no adapter)</div>
+            <div className="tile-label">{L(`Push the price ${worstRaw.multiple}× (no adapter)`, `Fiyatı ${worstRaw.multiple}× it (adaptörsüz)`)}</div>
             <div className="tile-value">{costRatio(rawCost, worstRaw.gainUsd)}</div>
             <div className="tile-sub">
-              costs {usd(rawCost)}, gains {usd(worstRaw.gainUsd)} of {usd(worstRaw.maxBorrowUsd)} borrowed
+              {L(`costs ${usd(rawCost)}, gains ${usd(worstRaw.gainUsd)} of ${usd(worstRaw.maxBorrowUsd)} borrowed`, `maliyet ${usd(rawCost)}, ${usd(worstRaw.maxBorrowUsd)} borçtan kazanç ${usd(worstRaw.gainUsd)}`)}
             </div>
           </div>
         )}
         {down && (
           <div className={`tile ${m.downwardRule.ruleHolds ? 'good-edge' : 'bad-edge'}`}>
-            <div className="tile-label">Push the price down {num(down.movePct)}% for one record <Plain text="(D12)" /></div>
+            <div className="tile-label">{L(`Push the price down ${num(down.movePct)}% for one record`, `Fiyatı bir kayıt boyunca %${num(down.movePct)} aşağı it`)} <Plain text="(D12)" /></div>
             <div className="tile-value">{costRatio(down.costUsd, down.gainUsd)}</div>
             <div className="tile-sub">
-              costs {usd(down.costUsd)}, takes up to {usd(down.gainUsd)} from borrowers it pushes under · drops pass at once <Plain text="(D14)" />
+              {L(`costs ${usd(down.costUsd)}, takes up to ${usd(down.gainUsd)} from borrowers it pushes under · drops pass at once`, `maliyet ${usd(down.costUsd)}, altına ittiği borçlulardan en çok ${usd(down.gainUsd)} alır · düşüşler hemen geçer`)} <Plain text="(D14)" />
             </div>
           </div>
         )}

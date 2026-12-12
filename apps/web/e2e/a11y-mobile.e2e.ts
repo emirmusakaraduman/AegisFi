@@ -24,17 +24,19 @@ const AXE_PATH: string = require.resolve('axe-core/axe.min.js');
 const PAGES: { name: string; path: string; ready: string }[] = [
   { name: 'landing', path: '/', ready: 'h1' },
   { name: 'workbench: token', path: '/workbench', ready: 'h2' },
-  { name: 'workbench: parameters (demo)', path: '/workbench?demo=1&saved=1&step=2', ready: 'text=2 · Parameters' },
-  { name: 'workbench: stress test (demo)', path: '/workbench?demo=1&saved=1&step=3', ready: 'text=Stress test' },
-  { name: 'workbench: deploy (demo)', path: '/workbench?demo=1&saved=1&step=4', ready: 'text=What you will sign' },
+  { name: 'workbench: parameters (demo)', path: '/workbench?demo=1&saved=1&step=2', ready: 'text=/2 · (Parameters|Parametreler)/' },
+  { name: 'workbench: stress test (demo)', path: '/workbench?demo=1&saved=1&step=3', ready: 'text=/(Stress test|Stres testi)/' },
+  { name: 'workbench: deploy (demo)', path: '/workbench?demo=1&saved=1&step=4', ready: 'text=/(What you will sign|Neyi imzalayacaksın)/' },
   { name: 'workbench: scan pools', path: '/workbench?tab=scan', ready: 'role=tablist' },
   { name: 'pools table', path: '/pools', ready: 'main' },
   { name: 'methodology', path: '/methodology', ready: 'main' },
   { name: 'proof', path: '/proof', ready: 'main' },
 ];
 const VIEWPORTS = [
-  { name: 'desktop', width: 1280, height: 800 },
-  { name: 'phone', width: 375, height: 812 },
+  { name: 'desktop', width: 1280, height: 800, lang: 'en' },
+  { name: 'phone', width: 375, height: 812, lang: 'en' },
+  // Turkish strings are longer: check the workbench again at phone width.
+  { name: 'phone-tr', width: 375, height: 812, lang: 'tr' },
 ];
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -60,7 +62,8 @@ async function main(): Promise<number> {
   let checks = 0;
   try {
     for (const vp of VIEWPORTS) {
-      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.name === 'phone', isMobile: vp.name === 'phone', reducedMotion: 'reduce' });
+      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.width < 500, isMobile: vp.width < 500, reducedMotion: 'reduce' });
+      await context.addInitScript((lang) => window.localStorage.setItem('aegisfi-lang', lang), vp.lang);
       for (const p of PAGES) {
         const page = await context.newPage();
         const label = `${p.name} @ ${vp.name}`;

@@ -11,8 +11,8 @@ import type { Request } from './ParamsScreen.tsx';
 import { connectFreighter, devWallet, type Wallet } from './wallet.ts';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
 import { Gl } from './Plain.tsx';
-import { signingSummary } from '../lib/signing.ts';
-import { useI18n } from '../lib/i18n.tsx';
+import { STEP_TITLES_TR, signingSummary } from '../lib/signing.ts';
+import { useI18n, useL } from '../lib/i18n.tsx';
 
 type StepId = 'fund' | 'deploy' | 'queue-usdc' | 'set-usdc' | 'queue-rwa' | 'set-rwa' | 'fund-lp' | 'deposit' | 'authorize' | 'activate';
 const STEPS: { id: StepId; title: string; by: 'wallet' | 'service' | 'friendbot' }[] = [
@@ -28,6 +28,7 @@ const STEPS: { id: StepId; title: string; by: 'wallet' | 'service' | 'friendbot'
   { id: 'activate', title: 'Activate the pool', by: 'wallet' },
 ];
 const BY_LABEL = { wallet: 'your wallet signs', service: 'AegisFi testnet service', friendbot: 'friendbot' } as const;
+const BY_LABEL_TR = { wallet: 'cüzdanın imzalar', service: 'AegisFi testnet servisi', friendbot: 'friendbot' } as const;
 
 type StepState = { status: 'pending' | 'running' | 'done' | 'error'; hash?: string | null; detail?: string };
 interface Progress {
@@ -43,6 +44,9 @@ const storageKey = (address: string, planHash: string) => `aegisfi.setup.${addre
 
 export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { request: Request; wallet: Wallet | null; setWallet: (w: Wallet | null) => void; onWalletProblem?: (message: string | null) => void }) {
   const announce = useAnnounce();
+  const L = useL();
+  const tr = L('en', 'tr') === 'tr';
+  const stepTitle = (s: (typeof STEPS)[number]) => (tr ? (STEP_TITLES_TR[s.id] ?? s.title) : s.title);
   const [info, setInfo] = useState<SetupInfo | null>(null);
   const [plan, setPlan] = useState<PlanResponse | null>(null);
   const [recovering, setRecovering] = useState(false);
@@ -94,10 +98,10 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
         const done = (id: StepId) => progress.steps[id]?.status === 'done';
         save({
           pool: r.pool,
-          steps: { ...progress.steps, fund: done('fund') ? progress.steps.fund! : { status: 'done', detail: 'account exists' }, deploy: { status: 'done', hash: r.hash, detail: 'recovered from the wallet history' } },
+          steps: { ...progress.steps, fund: done('fund') ? progress.steps.fund! : { status: 'done', detail: L('account exists', 'hesap mevcut') }, deploy: { status: 'done', hash: r.hash, detail: L('recovered from the wallet history', 'cüzdan geçmişinden kurtarıldı') } },
         });
       }
-      setRecoverNote(r.pool ? `Found pool ${r.pool}. Continue the setup from the next step.` : r.detail);
+      setRecoverNote(r.pool ? L(`Found pool ${r.pool}. Continue the setup from the next step.`, `Havuz bulundu: ${r.pool}. Kuruluma sonraki adımdan devam et.`) : r.detail);
     } catch (e) {
       setRecoverNote(errorText(e));
     }
@@ -111,11 +115,11 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
     try {
       const w = await fn();
       setWallet(w);
-      announce('Wallet connected');
+      announce(L('Wallet connected', 'Cüzdan bağlandı'));
     } catch (e) {
       setError(errorText(e));
       onWalletProblem?.(errorText(e));
-      announce('The wallet could not be connected');
+      announce(L('The wallet could not be connected', 'Cüzdan bağlanamadı'));
     }
   };
 
@@ -123,23 +127,23 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
     const by = STEPS.find((s) => s.id === id)!.by;
     if (id === 'fund') {
       const r = await post<{ funded: boolean }>('/api/setup/fund', { address: w.address });
-      return { ...p, steps: { ...p.steps, fund: { status: 'done', detail: r.funded ? 'funded by friendbot' : 'already funded' } } };
+      return { ...p, steps: { ...p.steps, fund: { status: 'done', detail: r.funded ? L('funded by friendbot', 'friendbot doldurdu') : L('already funded', 'zaten dolu') } } };
     }
     if (by === 'service') {
-      if (!info?.servicesEnabled) throw new Error('This step needs the local testnet services: set AEGIS_WEB_TESTNET_SERVICES=1 in .env and restart the app.');
+      if (!info?.servicesEnabled) throw new Error(L('This step needs the local testnet services: set AEGIS_WEB_TESTNET_SERVICES=1 in .env and restart the app.', 'Bu adım yerel testnet servislerini ister: .env içinde AEGIS_WEB_TESTNET_SERVICES=1 yap ve uygulamayı yeniden başlat.'));
       if (id === 'fund-lp') {
         const r = await post<{ hashes: string[]; lp: string }>('/api/setup/service', { action: 'fund-lp', address: w.address });
-        return { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: r.hashes.at(-1) ?? null, detail: `you hold ${num(units7(r.lp))} LP` } } };
+        return { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: r.hashes.at(-1) ?? null, detail: L(`you hold ${num(units7(r.lp))} LP`, `${num(units7(r.lp))} LP\'in var`) } } };
       }
       const r = await post<{ hash: string | null }>('/api/setup/service', { action: 'authorize', pool: p.pool });
-      return { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: r.hash, detail: r.hash ? 'set_authorized(pool, true)' : 'already authorized' } } };
+      return { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: r.hash, detail: r.hash ? 'set_authorized(pool, true)' : L('already authorized', 'zaten yetkili') } } };
     }
     const prepared = await post<Prepared>('/api/setup/prepare', { step: id, address: w.address, plan: pl, pool: p.pool });
     const signed = await w.sign(prepared.xdr);
     const res = await post<{ hash: string; value: unknown }>('/api/setup/submit', { xdr: signed });
     const next: Progress = { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: res.hash, detail: prepared.summary } } };
     if (id === 'deploy') {
-      if (typeof res.value !== 'string' || !/^C[A-Z2-7]{55}$/.test(res.value)) throw new Error(`deploy returned no pool address (${String(res.value)}); check tx ${res.hash}`);
+      if (typeof res.value !== 'string' || !/^C[A-Z2-7]{55}$/.test(res.value)) throw new Error(L(`deploy returned no pool address (${String(res.value)}); check tx ${res.hash}`, `deploy havuz adresi döndürmedi (${String(res.value)}); işlemi kontrol et: ${res.hash}`));
       next.pool = res.value;
     }
     return next;
@@ -155,14 +159,14 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
       p = { ...p, steps: { ...p.steps, [s.id]: { status: 'running' } } };
       save(p);
       try {
-        announce(`${s.title}: ${s.by === 'wallet' ? 'waiting for your signature' : 'running'}`);
+        announce(`${stepTitle(s)}: ${s.by === 'wallet' ? L('waiting for your signature', 'imzanı bekliyor') : L('running', 'çalışıyor')}`);
         p = await runStep(s.id, p, wallet, plan.plan);
         save(p);
-        announce(`${s.title}: done`);
+        announce(`${stepTitle(s)}: ${L('done', 'tamam')}`);
       } catch (e) {
         p = { ...p, steps: { ...p.steps, [s.id]: { status: 'error', detail: errorText(e) } } };
         save(p);
-        announce(`${s.title}: failed`);
+        announce(`${stepTitle(s)}: ${L('failed', 'başarısız')}`);
         setRunning(false);
         return;
       }
@@ -204,39 +208,39 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
   return (
     <section>
       <div className="panel">
-        <h2>4 · Deploy on testnet</h2>
+        <h2>{L('4 · Deploy on testnet', '4 · Testnet\'e kur')}</h2>
         <p className="muted">
-          Builds a Blend v2 pool on Stellar <b>testnet</b> with your parameters, priced through the AegisFi adapter. Your wallet becomes the pool admin and signs every pool transaction. The testnet RWA <b>{info?.stack.rwa.code ?? 'AEGRWA'}</b> (AUTH_REQUIRED + clawback) stands in for the
-          token you analyzed.
+          {tr ? (<>Senin parametrelerinle, AegisFi adaptörü üzerinden fiyatlanan bir Blend v2 havuzunu Stellar <b>testnet</b>’te kurar. Cüzdanın havuz admini olur ve her havuz işlemini imzalar. Testnet RWA’sı <b>{info?.stack.rwa.code ?? 'AEGRWA'}</b> (AUTH_REQUIRED + clawback) analiz ettiğin tokenin yerini tutar.</>) : (<>Builds a Blend v2 pool on Stellar <b>testnet</b> with your parameters, priced through the AegisFi adapter. Your wallet becomes the pool admin and signs every pool transaction. The testnet RWA <b>{info?.stack.rwa.code ?? 'AEGRWA'}</b> (AUTH_REQUIRED + clawback) stands in for the
+          token you analyzed.</>)}
         </p>
         {readOnly && (
           <p className="warning-box">
-            Read-only here: deploying needs the project&apos;s own testnet stack and keys, which this server does not hold. The plan below is exactly what a local run would put on chain. Run the app locally and follow the README to deploy.
+            {L("Read-only here: deploying needs the project's own testnet stack and keys, which this server does not hold. The plan below is exactly what a local run would put on chain. Run the app locally and follow the README to deploy.", 'Burada salt okunur: deploy için projenin kendi testnet yığını ve anahtarları gerekir, bu sunucuda yok. Aşağıdaki plan, yerel bir çalıştırmanın zincire koyacağının aynısıdır. Kurmak için uygulamayı yerelde çalıştır ve README\'yi izle.')}
           </p>
         )}
         {error && <ErrorState error={error} />}
-        {!plan && !error && <Skeleton label="Preparing the pool plan" lines={3} />}
+        {!plan && !error && <Skeleton label={L('Preparing the pool plan', 'Havuz planı hazırlanıyor')} lines={3} />}
         {plan && (
           <table className="table">
             <thead>
               <tr>
-                <th>On chain</th>
-                <th>Value</th>
+                <th>{L('On chain', 'Zincirde')}</th>
+                <th>{L('Value', 'Değer')}</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Pool oracle</td>
-                <td className="mono">AegisFi adapter {short(info?.stack.adapter)}</td>
+                <td>{L('Pool oracle', 'Havuz oracle\'ı')}</td>
+                <td className="mono">{L('AegisFi adapter', 'AegisFi adaptörü')} {short(info?.stack.adapter)}</td>
               </tr>
               <tr>
-                <td>{info?.stack.rwa.code ?? 'RWA'} reserve</td>
+                <td>{info?.stack.rwa.code ?? 'RWA'} {L('reserve', 'rezervi')}</td>
                 <td>
-                  <Gl k="c_factor" /> {num(plan.plan.rwaReserve.c_factor / 1e7, 2)} · <Gl k="l_factor" /> 0 · <Gl k="supply_cap" /> {num(Number(BigInt(plan.plan.rwaReserve.supply_cap)) / 1e7)} tokens
+                  <Gl k="c_factor" /> {num(plan.plan.rwaReserve.c_factor / 1e7, 2)} · <Gl k="l_factor" /> 0 · <Gl k="supply_cap" /> {num(Number(BigInt(plan.plan.rwaReserve.supply_cap)) / 1e7)} {L('tokens', 'token')}
                 </td>
               </tr>
               <tr>
-                <td>USDC reserve</td>
+                <td>{L('USDC reserve', 'USDC rezervi')}</td>
                 <td>
                   <Gl k="util" /> {num(plan.plan.usdcReserve.util / 1e7, 2)} · <Gl k="max_util" /> {num(plan.plan.usdcReserve.max_util / 1e7, 2)}
                 </td>
@@ -248,7 +252,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
               <tr>
                 <td><Gl k="B_max" /></td>
                 <td>
-                  {usd(plan.derived.maxBorrowUsd)} ({pct(plan.derived.maxBorrowShareOfPool)} of a {usd(request.targetPoolSizeUsd)} pool) at cap price {price(plan.derived.capPriceUsd)}
+                  {L(`${usd(plan.derived.maxBorrowUsd)} (${pct(plan.derived.maxBorrowShareOfPool)} of a ${usd(request.targetPoolSizeUsd)} pool) at cap price ${price(plan.derived.capPriceUsd)}`, `${usd(plan.derived.maxBorrowUsd)} (${usd(request.targetPoolSizeUsd)} havuzun ${pct(plan.derived.maxBorrowShareOfPool)}'i), tavan fiyat ${price(plan.derived.capPriceUsd)}`)}
                 </td>
               </tr>
             </tbody>
@@ -256,26 +260,26 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
         )}
         {adapterDiff.length > 0 && (
           <p className="warning-box">
-            The adapter on chain differs from your adapter settings in {adapterDiff.join(', ')}. The pool will be priced with the on-chain settings (cap {onChainAdapter!.cap_bps} bps, band {onChainAdapter!.hard_band_bps} bps, low band {onChainAdapter!.low_band_bps} bps, window{' '}
-            {onChainAdapter!.window_secs} s, max age {onChainAdapter!.max_age_secs} s) until the adapter&apos;s 2-of-3 multisig queues the change with <span className="mono">queue_asset_config</span> and applies it after the 7-day timelock.
+            {tr ? (<>Zincirdeki adaptör, adaptör ayarlarından şu alanlarda farklı: {adapterDiff.join(', ')}. Adaptörün 2/3 multisig’i değişikliği <span className="mono">queue_asset_config</span> ile kuyruğa alıp 7 günlük zaman kilidinden sonra uygulayana kadar havuz zincirdeki ayarlarla fiyatlanır (tavan {onChainAdapter!.cap_bps} bps, bant {onChainAdapter!.hard_band_bps} bps, alt bant {onChainAdapter!.low_band_bps} bps, pencere {onChainAdapter!.window_secs} sn, en yüksek yaş {onChainAdapter!.max_age_secs} sn).</>) : (<>The adapter on chain differs from your adapter settings in {adapterDiff.join(', ')}. The pool will be priced with the on-chain settings (cap {onChainAdapter!.cap_bps} bps, band {onChainAdapter!.hard_band_bps} bps, low band {onChainAdapter!.low_band_bps} bps, window{' '}
+            {onChainAdapter!.window_secs} s, max age {onChainAdapter!.max_age_secs} s) until the adapter&apos;s 2-of-3 multisig queues the change with <span className="mono">queue_asset_config</span> and applies it after the 7-day timelock.</>)}
           </p>
         )}
-        <p className="warning-box">After setup the pool admin is your single wallet key. For anything beyond a demo, hand it to a <Gl k="multisig">multisig</Gl> (propose_admin / accept_admin): after the 7-day <Gl k="timelock">timelock</Gl> the admin can raise <Gl k="c_factor" /> and <Gl k="supply_cap" />, and with them <Gl k="B_max" />.</p>
+        <p className="warning-box">{tr ? (<>Kurulumdan sonra havuz admini tek cüzdan anahtarındır. Demodan fazlası için onu bir <Gl k="multisig">multisig</Gl>’e devret (propose_admin / accept_admin): 7 günlük <Gl k="timelock">zaman kilidinden</Gl> sonra admin <Gl k="c_factor" /> ve <Gl k="supply_cap" />’i, onlarla birlikte <Gl k="B_max" />’i yükseltebilir.</>) : (<>After setup the pool admin is your single wallet key. For anything beyond a demo, hand it to a <Gl k="multisig">multisig</Gl> (propose_admin / accept_admin): after the 7-day <Gl k="timelock">timelock</Gl> the admin can raise <Gl k="c_factor" /> and <Gl k="supply_cap" />, and with them <Gl k="B_max" />.</>)}</p>
       </div>
 
       {!readOnly && plan && <SigningPanel done={new Set(Object.entries(progress.steps).filter(([, s]) => s?.status === 'done').map(([id]) => id))} adminKnown={wallet !== null} />}
 
       {!readOnly && (
       <div className="panel">
-        <h3>Wallet</h3>
+        <h3>{L('Wallet', 'Cüzdan')}</h3>
         {!wallet ? (
           <div className="row">
             <button type="button" className="primary" onClick={() => connect(connectFreighter)}>
-              Connect Freighter
+              {L('Connect Freighter', 'Freighter\'ı bağla')}
             </button>
             {info?.devSigner && (
-              <button type="button" onClick={() => connect(async () => devWallet(info.devSigner!))} title="Signs on the local server with a testnet key from .env (development only)">
-                Use the local test signer
+              <button type="button" onClick={() => connect(async () => devWallet(info.devSigner!))} title={L('Signs on the local server with a testnet key from .env (development only)', 'Yerel sunucuda .env\'deki bir testnet anahtarıyla imzalar (yalnızca geliştirme)')}>
+                {L('Use the local test signer', 'Yerel test imzalayıcıyı kullan')}
               </button>
             )}
           </div>
@@ -285,9 +289,9 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
             <a className="mono" href={`${ex}/account/${wallet.address}`} target="_blank" rel="noreferrer">
               {short(wallet.address)}
             </a>
-            <span className="muted">{account === null ? 'checking the account…' : account.exists ? `${num(Number(account.xlm ?? 0), 2)} XLM` : 'not funded yet'}</span>
+            <span className="muted">{account === null ? L('checking the account…', 'hesap kontrol ediliyor…') : account.exists ? `${num(Number(account.xlm ?? 0), 2)} XLM` : L('not funded yet', 'henüz doldurulmadı')}</span>
             <button type="button" className="link" onClick={() => { setWallet(null); onWalletProblem?.(null); }}>
-              Disconnect
+              {L('Disconnect', 'Bağlantıyı kes')}
             </button>
           </div>
         )}
@@ -296,7 +300,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
 
       {!readOnly && wallet && plan && (
         <div className="panel">
-          <h3>Setup</h3>
+          <h3>{L('Setup', 'Kurulum')}</h3>
           <ol className="steps">
             {STEPS.map((s) => {
               const st = progress.steps[s.id];
@@ -308,7 +312,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
                   </span>
                   <div>
                     <div>
-                      {s.title} <span className="muted small">· {BY_LABEL[s.by]}</span>
+                      {stepTitle(s)} <span className="muted small">· {tr ? BY_LABEL_TR[s.by] : BY_LABEL[s.by]}</span>
                     </div>
                     {st?.detail && <div className={`small ${status === 'error' ? 'error' : 'muted'}`}>{st.detail}</div>}
                     {st?.hash && (
@@ -324,20 +328,20 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
           {!allDone && (
             <>
               <label className="check">
-                <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />I approve creating this pool on Stellar testnet with my wallet as its admin. Each wallet step asks for my signature.
+                <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />{L('I approve creating this pool on Stellar testnet with my wallet as its admin. Each wallet step asks for my signature.', 'Bu havuzun Stellar testnet\'te, cüzdanım admini olacak şekilde kurulmasını onaylıyorum. Her cüzdan adımı imzamı ister.')}
               </label>
               <div className="row actions">
                 <button type="button" className="primary" disabled={!confirmed || running} onClick={start}>
-                  {running ? 'Setting up…' : Object.keys(progress.steps).length > 0 ? 'Continue setup' : 'Start setup'}
+                  {running ? L('Setting up…', 'Kuruluyor…') : Object.keys(progress.steps).length > 0 ? L('Continue setup', 'Kuruluma devam et') : L('Start setup', 'Kurulumu başlat')}
                 </button>
                 {!progress.pool && !running && (
-                  <button type="button" onClick={recoverPool} disabled={recovering} title="If a deploy went through but this page lost its answer">
-                    {recovering ? 'Searching…' : 'Find my pool'}
+                  <button type="button" onClick={recoverPool} disabled={recovering} title={L('If a deploy went through but this page lost its answer', 'Deploy geçtiyse ama bu sayfa yanıtı kaybettiyse')}>
+                    {recovering ? L('Searching…', 'Aranıyor…') : L('Find my pool', 'Havuzumu bul')}
                   </button>
                 )}
                 {Object.keys(progress.steps).length > 0 && !running && (
                   <button type="button" className="link" onClick={reset}>
-                    Clear the saved progress
+                    {L('Clear the saved progress', 'Kayıtlı ilerlemeyi sil')}
                   </button>
                 )}
               </div>
@@ -350,7 +354,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
           )}
           {progress.pool && (
             <p>
-              Pool{' '}
+              {L('Pool', 'Havuz')}{' '}
               <a className="mono" href={`${ex}/contract/${progress.pool}`} target="_blank" rel="noreferrer">
                 {progress.pool}
               </a>
@@ -361,19 +365,19 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
 
       {final && (
         <div className="panel">
-          <h3>Checked on chain</h3>
+          <h3>{L('Checked on chain', 'Zincirde kontrol edildi')}</h3>
           <ul className="facts">
-            <Check ok={final.oracleIsAdapter}>Oracle is the AegisFi adapter</Check>
-            <Check ok={final.status === 0}>Pool is active (status {final.status})</Check>
+            <Check ok={final.oracleIsAdapter}>{L('Oracle is the AegisFi adapter', 'Oracle AegisFi adaptörü')}</Check>
+            <Check ok={final.status === 0}>{L(`Pool is active (status ${final.status})`, `Havuz etkin (durum ${final.status})`)}</Check>
             {final.reserves.map((r) => (
               <Check key={r.asset} ok={r.matchesPlan}>
-                {r.label} reserve matches your parameters (<Gl k="c_factor" /> {num(r.c_factor / 1e7, 2)}, <Gl k="max_util" /> {num(r.max_util / 1e7, 2)}, supply_cap {num(Number(BigInt(r.supply_cap)) / 1e7)})
+                {r.label} {L('reserve matches your parameters', 'rezervi parametrelerinle uyuşuyor')} (<Gl k="c_factor" /> {num(r.c_factor / 1e7, 2)}, <Gl k="max_util" /> {num(r.max_util / 1e7, 2)}, supply_cap {num(Number(BigInt(r.supply_cap)) / 1e7)})
               </Check>
             ))}
             <Check ok={final.backstop.thresholdMet}>
-              Backstop holds {num(units7(final.backstop.lp))} LP = {num(units7(final.backstop.blnd))} BLND + {num(units7(final.backstop.usdc))} USDC ({final.backstop.thresholdMet ? 'threshold met' : 'below the activation threshold'})
+              {L('Backstop holds', 'Backstop tutuyor')} {num(units7(final.backstop.lp))} LP = {num(units7(final.backstop.blnd))} BLND + {num(units7(final.backstop.usdc))} USDC ({final.backstop.thresholdMet ? L('threshold met', 'eşik aşıldı') : L('below the activation threshold', 'etkinleşme eşiğinin altında')})
             </Check>
-            <Check ok={final.rwaAuthorized}>The pool is authorized to hold the RWA</Check>
+            <Check ok={final.rwaAuthorized}>{L('The pool is authorized to hold the RWA', 'Havuz RWA tutmaya yetkili')}</Check>
           </ul>
         </div>
       )}
