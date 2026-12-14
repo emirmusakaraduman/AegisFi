@@ -1,11 +1,13 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { IBM_Plex_Mono, Inter, Lora } from 'next/font/google';
 import { Backdrop } from '../components/Backdrop.tsx';
 import { SkipLink } from '../components/SkipLink.tsx';
 import { SiteNav } from '../components/SiteNav.tsx';
 import { LangProvider } from '../lib/i18n.tsx';
+import { langOf } from '../lib/server/lang.ts';
 import './globals.css';
 
 // The same families stellar.org uses: Lora for headings, Inter for text, IBM Plex Mono for code.
@@ -28,11 +30,13 @@ export const metadata: Metadata = {
   twitter: { card: 'summary', title: 'AegisFi · RWA collateral for Blend', description: DESCRIPTION, images: ['/logo.png'] },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Reading the request's headers (language, CSP nonce) makes every page render per request.
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = langOf((await headers()).get('x-lang'));
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang={lang} className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body>
-        <LangProvider>
+        <LangProvider initialLang={lang}>
           <SkipLink />
           <Backdrop video={skyVideo} />
           <SiteNav />

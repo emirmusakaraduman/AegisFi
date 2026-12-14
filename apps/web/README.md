@@ -23,6 +23,18 @@ that are not the multisig's: `apply_pool_admin`, `cancel_pool_admin`, the pool's
 guard's `accept_admin`. Queuing a move stays with the 2-of-3 multisig
 (`/api/guard`, `/api/guard/prepare`; the relay is `/api/setup/submit`).
 
+**Language in the URL.** English is at `/…`, Turkish at `/tr/…`. `proxy.ts` rewrites `/tr/x` to `/x`
+(the address bar keeps `/tr/x`) and tells the page the language in the `x-lang` header; the switch in the
+nav changes the URL without a reload. Internal links go through `components/A.tsx`, which keeps the
+language. Code that compares paths must strip the prefix (`splitLang`), because the server sees the
+rewritten path and the browser the address bar.
+
+**Content-Security-Policy with a nonce.** `proxy.ts` makes a nonce per request: scripts run only with it
+(`'strict-dynamic'`), style elements need it too; only `style=` attributes stay inline. Because the
+nonce is per request, every page renders per request (nothing is static). `/api` answers get
+`default-src 'none'`. Deploying to Vercel: `apps/web/vercel.json` (Root Directory `apps/web`, with source
+files outside the root directory enabled, as `outputFileTracingIncludes` needs).
+
 The browser never sees a secret key. The server builds and simulates each
 transaction and returns the XDR. The wallet signs it, and the server relays the
 signed XDR to testnet. Parameters are always recomputed on the server from the

@@ -5,6 +5,7 @@ import { useL } from '../lib/i18n.tsx';
 import { errorText, get } from './api.ts';
 import { short, usd } from './format.ts';
 import { EmptyState, ErrorState, Skeleton, useAnnounce } from './states.tsx';
+import { A } from './A.tsx';
 
 const GRADE_CLASS: Record<string, string> = { A: 'good', B: 'good', C: 'warn', D: 'bad', F: 'bad' };
 const STATUS_CLASS: Record<PoolRow['status'], string> = { active: 'good', 'on ice': 'warn', frozen: 'bad', setup: 'warn', unknown: 'warn' };
@@ -88,9 +89,9 @@ export function PoolList({ onOpen, selected }: { onOpen: (pool: string) => void;
           </table>
           <p className="grade-note">
             {list.source === 'live' ? list.note : null} {L('Automated estimate from on-chain data. Not investment advice.', 'Zincir üstü verilerden otomatik tahmin. Yatırım tavsiyesi değildir.')}{' '}
-            <a href="/methodology" target="_blank" rel="noopener">
+            <A href="/methodology" target="_blank" rel="noopener">
               {L('How the grade is computed', 'Not nasıl hesaplanır')}
-            </a>
+            </A>
           </p>
         </>
       )}

@@ -8,6 +8,7 @@ import { Closing, CtaArrow, HeroCard, HowItWorks, LessonNumbers, SectHead, SiteF
 import type { LandingData } from '../lib/landing-data.ts';
 import { EXAMPLE_ASSUMPTIONS } from '../lib/workbench-state.ts';
 import { fmt, useT } from '../lib/i18n.tsx';
+import { A } from '../components/A.tsx';
 
 
 
@@ -54,14 +55,14 @@ export default function Home({ landing }: { landing: LandingData }) {
             </h1>
             <p className="hero-sub">{s.hero.sub}</p>
             <div className="hero-cta">
-              <a className="cta solid" href="/workbench">
+              <A className="cta solid" href="/workbench">
                 {s.hero.start}
                 <CtaArrow />
-              </a>
-              <a className="cta" href="/workbench?tab=scan">
+              </A>
+              <A className="cta" href="/workbench?tab=scan">
                 {s.hero.scan}
                 <CtaArrow />
-              </a>
+              </A>
             </div>
             <p className="hero-honest">{s.hero.honest}</p>
           </div>
@@ -94,10 +95,10 @@ export default function Home({ landing }: { landing: LandingData }) {
             <div className="formula">
               <span>B_max</span> = supply_cap × price_ceiling × c_factor
             </div>
-            <a className="cta" href="/workbench?demo=1">
+            <A className="cta" href="/workbench?demo=1">
               {s.lesson.replay}
               <CtaArrow />
-            </a>
+            </A>
           </article>
           <figure className="lesson-art">
             <div className="chart-bar">

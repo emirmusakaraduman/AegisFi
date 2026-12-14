@@ -12,6 +12,7 @@ import { plainText } from '../lib/plain.ts';
 import { DICTS, useI18n, useL } from '../lib/i18n.tsx';
 import { LABEL_TR, rowInTurkish, tr as trText } from '../lib/stress-summary-tr.ts';
 import { GROUPS_ORDER, holdCostText, SAME_BY_DESIGN_SENTENCE, inGroup, summarize, type GroupId, type Label, type SummaryRow } from '../lib/stress-summary.ts';
+import { A } from './A.tsx';
 
 export type Sim = SimulationReport & { portfolioNote: string | null };
 
@@ -218,9 +219,9 @@ function LabelBadge({ row }: { row: SummaryRow }) {
     <span className="label-cell">
       <span className={`badge ${LABEL_CLASS[row.label]}`}>{lang === 'tr' ? LABEL_TR[row.label] : row.label}</span>
       {row.label === 'Known limit' && limit && (
-        <a className="limit-link" href="/#trust-limits" target="_blank" rel="noopener" title={limit.text}>
+        <A className="limit-link" href="/#trust-limits" target="_blank" rel="noopener" title={limit.text}>
           {limit.title} <span className="sr-only">{L('(opens What AegisFi does not protect)', '(AegisFi\'nin korumadıkları bölümünü açar)')}</span>
-        </a>
+        </A>
       )}
     </span>
   );

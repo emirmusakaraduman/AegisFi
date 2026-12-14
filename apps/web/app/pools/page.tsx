@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { HISTORY_WEEKS, POOL_TABLE, TABLE_STALE_DAYS, shortId, tableDate, usd } from '../../lib/pool-table';
+import { A } from '../../components/A.tsx';
 
-export const dynamic = 'force-static';
 export const metadata: Metadata = { title: 'Blend pool safety table · AegisFi' };
 
 // apps/web/data/pool-table.json, written weekly by `pnpm pool-table`.
@@ -10,7 +10,7 @@ export default function PoolsPage() {
   const staleDays = TABLE_STALE_DAYS;
   return (
     <main id="main" tabIndex={-1} className="method pools-page">
-      <a className="method-back" href="/">← AegisFi</a>
+      <A className="method-back" href="/">← AegisFi</A>
       <h1>Blend pool safety table</h1>
       <blockquote className="pools-disclaimer">
         <strong>Disclaimer.</strong> {t.disclaimer}

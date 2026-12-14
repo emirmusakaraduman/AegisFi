@@ -8,6 +8,7 @@ import { short } from './format.ts';
 import { connectFreighter, type Wallet } from './wallet.ts';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
 import { useL } from '../lib/i18n.tsx';
+import { A } from './A.tsx';
 
 const fmtDate = (sec: number) => new Date(sec * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 function fmtLeft(secs: number): string {
@@ -107,7 +108,7 @@ export function GuardScreen() {
 
   return (
     <div className="guard-screen">
-      <a className="method-back" href="/">← AegisFi</a>
+      <A className="method-back" href="/">← AegisFi</A>
       <h1>{L('Admin handover', 'Admin devri')}</h1>
       <p className="muted">
         {L('The guarded pool\'s admin is the pool guard, and the guard\'s admin is the 2-of-3 multisig. The pool admin moves only through a queue with a 7-day delay (D16), so the guardian has time to veto it.', 'Korumalı havuzun admini pool guard, guard\'ın admini 2/3 multisig. Havuz admini yalnızca 7 gün gecikmeli bir kuyruktan taşınır (D16); guardian\'a itiraz süresi kalır.')}

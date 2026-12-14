@@ -6,6 +6,7 @@ import { errorText, get, post } from './api.ts';
 import { num, price, short, usd } from './format.ts';
 import { PoolList } from './PoolList.tsx';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
+import { A } from './A.tsx';
 
 interface ScanForm {
   network: 'mainnet' | 'testnet';
@@ -36,7 +37,7 @@ export function GradeNote() {
   return (
     <p className="grade-note">
       {L('Automated estimate from on-chain data. Not investment advice.', 'Zincir üstü verilerden otomatik tahmin. Yatırım tavsiyesi değildir.')}{' '}
-      <a href="/methodology" target="_blank" rel="noopener">{L('How the grade is computed', 'Not nasıl hesaplanır')}</a>
+      <A href="/methodology" target="_blank" rel="noopener">{L('How the grade is computed', 'Not nasıl hesaplanır')}</A>
     </p>
   );
 }
@@ -51,7 +52,7 @@ export function GradeInfo() {
       </button>
       <span role="tooltip" id="grade-info-tip" className="grade-info-tip">
         {L('Automated estimate from on-chain data. Not investment advice.', 'Zincir üstü verilerden otomatik tahmin. Yatırım tavsiyesi değildir.')}{' '}
-        <a href="/methodology" target="_blank" rel="noopener">{L('How the grade is computed', 'Not nasıl hesaplanır')}</a>
+        <A href="/methodology" target="_blank" rel="noopener">{L('How the grade is computed', 'Not nasıl hesaplanır')}</A>
       </span>
     </span>
   );
@@ -128,7 +129,7 @@ export function ScanScreen({ pool: selected = '', onPool }: { pool?: string; onP
           {L("Reads a Blend v2 pool already on chain, its oracle prices and its backstop, and asks for every collateral asset: if its oracle price were pushed k×, how much could be borrowed, and what would the push cost on the cheapest Stellar market? It only reads; nothing is signed.", "Zincirde var olan bir Blend v2 havuzunu, oracle fiyatlarını ve backstop'unu okur ve her teminat varlığı için sorar: oracle fiyatı k× itilseydi ne kadar borçlanılabilirdi ve itişin en ucuz Stellar piyasasındaki maliyeti ne olurdu? Yalnızca okur; hiçbir şey imzalanmaz.")}
         </p>
         <p className="muted">
-          {L('Weekly results for the known mainnet pools', 'Bilinen mainnet havuzlarının haftalık sonuçları')}: <a href="/pools">{L('Blend pool safety table', 'Blend havuz güvenlik tablosu')}</a>.
+          {L('Weekly results for the known mainnet pools', 'Bilinen mainnet havuzlarının haftalık sonuçları')}: <A href="/pools">{L('Blend pool safety table', 'Blend havuz güvenlik tablosu')}</A>.
         </p>
         <div className="form-grid">
           <label>

@@ -5,6 +5,7 @@ import { fmt, useI18n, useT, type Lang } from '../lib/i18n.tsx';
 import { REPO_URL, usd } from '../lib/site.ts';
 import type { LandingData } from '../lib/landing-data.ts';
 import { GradeInfo } from './ScanScreen.tsx';
+import { A } from './A.tsx';
 
 /** Yellow bubble with an arrow, the trailing mark of every call-to-action pill. */
 export function CtaArrow() {
@@ -170,7 +171,7 @@ export function HowItWorks({ scenarioCount }: { scenarioCount: number }) {
             <div id={`how-panel-${i}`} role="region" aria-labelledby={`how-btn-${i}`} hidden={!isOpen} className="how-body">
               <p>{s.more}</p>
               {i < 4 ? (
-                <a href={`/workbench?step=${i + 1}`}>{h.tryIt}</a>
+                <A href={`/workbench?step=${i + 1}`}>{h.tryIt}</A>
               ) : monitorDoc ? (
                 <a href={monitorDoc} target="_blank" rel="noopener noreferrer">
                   {h.monitorDocs}
@@ -256,9 +257,9 @@ function DecisionTag({ tag }: { tag: string }) {
         <span key={p}>
           {i > 0 ? ' · ' : ''}
           {/^D\d+$/.test(p) ? (
-            <a className="decision-link" href={`/decisions/${p.toLowerCase()}`} title={`Design decision ${p}`}>
+            <A className="decision-link" href={`/decisions/${p.toLowerCase()}`} title={`Design decision ${p}`}>
               {p}
-            </a>
+            </A>
           ) : (
             p
           )}
@@ -339,7 +340,7 @@ export function Trust() {
           ))}
         </div>
         <p className="diff-more">
-          <a href="/decisions">{s.allDecisions}</a> · <a href="/pools">{s.poolTable}</a> · <a href="/guard">{s.adminHandover}</a>
+          <A href="/decisions">{s.allDecisions}</A> · <A href="/pools">{s.poolTable}</A> · <A href="/guard">{s.adminHandover}</A>
         </p>
       </div>
 
@@ -371,9 +372,9 @@ export function Trust() {
                 </span>
                 <span className="svc-mod">{c.suite}</span>
                 <cite>{c.source}</cite>
-                <a className="proof-link" href={`/proof#${c.id}`}>
+                <A className="proof-link" href={`/proof#${c.id}`}>
                   {c.tests.length === 1 ? s.seeTest : fmt(s.seeTests, { n: c.tests.length })}
-                </a>
+                </A>
               </figcaption>
             </figure>
           ))}
@@ -393,14 +394,14 @@ export function Closing() {
         {s.title1} <span className="hero-title-em">{s.em}</span>
       </h2>
       <div className="hero-cta">
-        <a className="cta solid" href="/workbench">
+        <A className="cta solid" href="/workbench">
           {s.open}
           <CtaArrow />
-        </a>
-        <a className="cta" href="/workbench?tab=scan">
+        </A>
+        <A className="cta" href="/workbench?tab=scan">
           {s.scan}
           <CtaArrow />
-        </a>
+        </A>
       </div>
     </section>
   );
@@ -434,14 +435,14 @@ export function SiteFooter() {
               GitHub
             </a>
           )}
-          <a href="/decisions">{s.decisions}</a>
-          <a href="/methodology">{s.methodology}</a>
+          <A href="/decisions">{s.decisions}</A>
+          <A href="/methodology">{s.methodology}</A>
           {REPO_URL && (
             <a href={`${REPO_URL}/blob/main/docs/THREAT-MODEL.md`} target="_blank" rel="noopener noreferrer">
               {s.threat}
             </a>
           )}
-          <a href="/proof">{s.proof}</a>
+          <A href="/proof">{s.proof}</A>
         </div>
       </div>
       <p className="foot-base">{s.base1}</p>

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { useL } from '../lib/i18n.tsx';
+import { A } from '../components/A.tsx';
 
 /** Last-resort boundary for a render error in any page: say what to do, keep the raw text under Details. */
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -17,7 +18,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           <button type="button" onClick={reset}>
             {L('Try again', 'Tekrar dene')}
           </button>
-          <a href="/">{L('Home', 'Ana sayfa')}</a>
+          <A href="/">{L('Home', 'Ana sayfa')}</A>
         </div>
         <details>
           <summary>{L('Details', 'Ayrıntılar')}</summary>
