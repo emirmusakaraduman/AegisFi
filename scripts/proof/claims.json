@@ -638,6 +638,38 @@
           "name": "backtest on the committed history > no honest day trips the confirmation window, the hard band or the cap at the tested ref ages"
         }
       ]
+    },
+    {
+      "id": "keeper-watch",
+      "statement": "A keeper that stops is found: its heartbeat file ages into a KEEPER_SILENT alert (a failed round into a warning), the alert reaches PagerDuty as one incident per finding and resolves when the keeper is back, and a signer command's signature is attached only after it verifies against the public key.",
+      "source": "Operations tests",
+      "suite": "scripts/testnet",
+      "tests": [
+        {
+          "runner": "vitest",
+          "package": "scripts/testnet",
+          "file": "scripts/testnet/test/ops.test.ts",
+          "name": "heartbeat > is quiet when fresh and ok, warns when the last round needed attention, alerts when old or missing"
+        },
+        {
+          "runner": "vitest",
+          "package": "scripts/testnet",
+          "file": "scripts/testnet/test/ops.test.ts",
+          "name": "heartbeat > the monitor opens KEEPER_SILENT, repeats nothing, and resolves it when the keeper is back"
+        },
+        {
+          "runner": "vitest",
+          "package": "scripts/testnet",
+          "file": "scripts/testnet/test/ops.test.ts",
+          "name": "notification sinks > pages only alerts, resolves on resolved, with one dedup key per finding"
+        },
+        {
+          "runner": "vitest",
+          "package": "scripts/testnet",
+          "file": "scripts/testnet/test/ops.test.ts",
+          "name": "signer > refuses a signature that does not verify, a malformed one and a bad key"
+        }
+      ]
     }
   ]
 }

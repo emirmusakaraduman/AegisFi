@@ -95,6 +95,8 @@ export interface MonitorState {
   cappedSince?: Record<string, number>;
   /** Notifications a webhook could not take yet; sent first on the next poll. */
   pendingWebhook?: Notification[];
+  /** Per sink (telegram, pagerduty): notifications it could not take yet. */
+  pendingSinks?: Record<string, Notification[]>;
 }
 
 export function initialState(adapter: string, pool: string | null): MonitorState {
@@ -211,6 +213,8 @@ export interface StepInput {
   /** Ledger up to which events were read (inclusive). */
   eventLedger: number | null;
   readError?: string | null;
+  /** The keeper heartbeat's finding (heartbeat.ts keeperFinding); undefined when no keeper is watched. */
+  keeper?: StatusFinding | null | undefined;
   now: Date;
 }
 
@@ -242,6 +246,7 @@ export function monitorStep(prev: MonitorState, input: StepInput, t: MonitorThre
 
   // --- Derived findings over time ------------------------------------------------------
   const derived: StatusFinding[] = [];
+  if (input.keeper) derived.push(input.keeper);
   const cfgs = new Map(input.snapshot.adapter.assets.map((a) => [a.asset, a.config]));
   for (const a of input.report.assets) {
     if (a.mode === null) continue;

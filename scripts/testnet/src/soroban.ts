@@ -5,6 +5,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { withRetry } from './retry.ts';
+import { signWith, type Signer } from './signer.ts';
 import {
   Account,
   Address,
@@ -90,7 +91,7 @@ export class Soroban {
   }
 
   /** Sign and submit one Soroban operation; returns the call's return value. */
-  async submit(signer: Keypair, op: xdr.Operation, label: string): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
+  async submit(signer: Signer, op: xdr.Operation, label: string): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
     return this.submitAs(signer.publicKey(), [signer], op, label);
   }
 
@@ -100,24 +101,24 @@ export class Soroban {
    * (source-account credentials), so a multisig source signs with enough keys
    * to meet its thresholds.
    */
-  async submitAs(source: string, signers: Keypair[], op: xdr.Operation, label: string): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
+  async submitAs(source: string, signers: Signer[], op: xdr.Operation, label: string): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
     const account = await this.server.getAccount(source);
     const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.passphrase })
       .addOperation(op)
       .setTimeout(TX_TIMEOUT_SECS)
       .build();
     const prepared = await this.server.prepareTransaction(tx);
-    for (const signer of signers) prepared.sign(signer);
+    await signWith(prepared, signers);
     return this.send(prepared, label);
   }
 
   /** Submit classic operations (no simulation), signed by `signers`. */
-  async submitClassic(source: string, signers: Keypair[], ops: xdr.Operation[], label: string): Promise<{ hash: string }> {
+  async submitClassic(source: string, signers: Signer[], ops: xdr.Operation[], label: string): Promise<{ hash: string }> {
     const account = await this.server.getAccount(source);
     const builder = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.passphrase }).setTimeout(TX_TIMEOUT_SECS);
     for (const op of ops) builder.addOperation(op);
     const tx = builder.build();
-    for (const signer of signers) tx.sign(signer);
+    await signWith(tx, signers);
     const { hash } = await this.send(tx, label);
     return { hash };
   }
@@ -161,7 +162,7 @@ export class Soroban {
   }
 
   /** Upload wasm unless the same code is already on the network. Returns its hash. */
-  async uploadWasm(signer: Keypair, wasm: Uint8Array, label: string): Promise<{ hash: string; uploaded: boolean }> {
+  async uploadWasm(signer: Signer, wasm: Uint8Array, label: string): Promise<{ hash: string; uploaded: boolean }> {
     const hash = wasmHash(wasm);
     if (await this.isWasmInstalled(hash)) return { hash, uploaded: false };
     const { returnValue } = await this.submit(signer, Operation.uploadContractWasm({ wasm }), `upload ${label}`);
@@ -174,7 +175,7 @@ export class Soroban {
    * Deploy with a fixed salt, or return the contract already at that address
    * (a resumed run after a deploy whose confirmation was missed).
    */
-  async deployOnce(signer: Keypair, hashHex: string, constructorArgs: xdr.ScVal[], label: string, salt: Uint8Array): Promise<{ id: string; existed: boolean }> {
+  async deployOnce(signer: Signer, hashHex: string, constructorArgs: xdr.ScVal[], label: string, salt: Uint8Array): Promise<{ id: string; existed: boolean }> {
     const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
       new xdr.HashIdPreimageContractId({
         networkId: createHash('sha256').update(this.passphrase).digest(),
@@ -191,7 +192,7 @@ export class Soroban {
   }
 
   /** Deploy a contract from uploaded wasm, calling its constructor. Returns the contract address. */
-  async deploy(signer: Keypair, hashHex: string, constructorArgs: xdr.ScVal[], label: string, salt: Uint8Array = randomBytes(32)): Promise<string> {
+  async deploy(signer: Signer, hashHex: string, constructorArgs: xdr.ScVal[], label: string, salt: Uint8Array = randomBytes(32)): Promise<string> {
     const op = Operation.createCustomContract({
       address: new Address(signer.publicKey()),
       wasmHash: Buffer.from(hashHex, 'hex'),
@@ -205,7 +206,7 @@ export class Soroban {
   }
 
   /** Deploy the Stellar Asset Contract of a classic asset (anyone may). Returns its address. */
-  async deploySac(signer: Keypair, asset: Asset, label: string): Promise<string> {
+  async deploySac(signer: Signer, asset: Asset, label: string): Promise<string> {
     const id = asset.contractId(this.passphrase);
     if (await this.contractExists(id)) return id;
     await this.submit(signer, Operation.createStellarAssetContract({ asset }), `deploy SAC ${label}`);
@@ -220,7 +221,7 @@ export class Soroban {
   }
 
   /** Call `fn` on `contractId` as `signer` and decode the return value. */
-  async invoke(signer: Keypair, contractId: string, fn: string, args: xdr.ScVal[], label = `${fn}`): Promise<{ hash: string; value: unknown }> {
+  async invoke(signer: Signer, contractId: string, fn: string, args: xdr.ScVal[], label = `${fn}`): Promise<{ hash: string; value: unknown }> {
     const { hash, returnValue } = await this.submit(signer, new Contract(contractId).call(fn, ...args), label);
     return { hash, value: returnValue ? scValToNative(returnValue) : undefined };
   }

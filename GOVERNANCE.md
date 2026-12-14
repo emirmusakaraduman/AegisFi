@@ -258,12 +258,31 @@ and applied after (`set_reserve` is permissionless once unlocked).
    otherwise `queue_reserve_limit`).
 4. Reopen borrowing after the change applies and `pnpm status` is clean.
 
+### 3.11 Incident: the keeper is silent
+
+`KEEPER_SILENT` means no round has finished for 30 min (the default round is
+5 min) or the last one failed. Nothing is wrong on chain yet: `poke` is the only
+thing that stores the last good price (D16), so what ages is the protection
+against a pump held past the window, not borrowing itself.
+
+1. Read the keeper log. A network or RPC error: wait for the next round, or
+   change `RPC_URL`. A `poke failed`: read the error (a funded keeper account
+   is needed only for fees).
+2. Restart it (`pnpm keeper`, or the service). `pnpm keeper --once` runs one
+   round and writes the heartbeat, which clears the alert at the next poll.
+3. If the keeper cannot be started within the hour: any other funded account
+   can run `poke(asset)` by hand (no auth), so a second keeper is a copy of the
+   command with another `KEEPER_SECRET`.
+4. If it lasts and a pump is in progress (`PRICE_ABOVE_BAND`, `ABOVE_HARD_BAND`):
+   guardian `pause_borrowing` first (§3.3).
+
 ## 4. Monitoring
 
 **Continuous monitor.** `pnpm monitor` (`scripts/testnet/src/monitor.ts`,
 read-only, testnet) polls every 60 s (`--interval`, `AEGIS_MONITOR_INTERVAL_SECS`)
 and notifies on stdout, in a JSONL log and, if `AEGIS_MONITOR_WEBHOOK_URL` is
-set, to a Slack or Discord webhook:
+set, to a Slack or Discord webhook, and to Telegram and PagerDuty when their
+environment variables are set (`docs/RUNBOOK.md` §2):
 
 - a status finding (table below) that opens, escalates or clears; an open
   alert is repeated every 6 h;
@@ -280,14 +299,20 @@ set, to a Slack or Discord webhook:
 - parameter changes between polls: adapter config, `ref_price`, admin,
   guardian, source, pool status and oracle, reserve `c_factor`, `l_factor`,
   `supply_cap`, `enabled`;
-- `MONITOR_READ_FAILING` (alert) after 3 failed reads in a row.
+- `MONITOR_READ_FAILING` (alert) after 3 failed reads in a row;
+- `KEEPER_SILENT` when `--keeper-heartbeat` (or `AEGIS_KEEPER_HEARTBEAT_FILE`)
+  names the keeper's heartbeat file: an alert when its last round finished
+  more than 30 min ago (`--keeper-max-silence`) or the file is missing, a
+  warning when the last round needed attention (§3.11).
 
 It keeps its state in `scripts/testnet/deployments/monitor-state.local.json`,
 so a restart does not repeat what was already sent. Run it under a process
 manager (Task Scheduler at log-on, pm2, systemd) or call `pnpm monitor --once`
 from a scheduler every few minutes (exit 1 while an alert is open). It cannot
-tell anyone that it has itself stopped: whoever runs it should also watch that
-it is alive (the JSONL log or the webhook going quiet for longer than usual).
+tell anyone that it has itself stopped: point a dead man's switch at it too
+(`docs/RUNBOOK.md` §3), or the JSONL log and the channels going quiet for
+longer than usual is the only sign. The keeper is watched by the monitor
+through its heartbeat; the monitor by an external ping.
 
 **One-shot status check.** `pnpm status` (`scripts/testnet/src/status.ts`,
 read-only, testnet) reads the state those events change and says what it means
@@ -322,6 +347,7 @@ could not read. It keeps no history and sends nothing; the monitor above does.
 | `POOL_ADMIN_QUEUED` | alert | The pool's admin is queued to leave the pool guard (D16). Cancel it unless intended (`cancel_pool_admin`, admin or guardian) |
 | `RESERVE_NO_LIMIT`, `RESERVE_OVER_LIMIT` | alert | A reserve has no guard limit, or exceeds it (D18, §3.10) |
 | `RESERVE_LIMIT_QUEUED` | warning | A looser reserve limit is queued (D18): confirm or cancel (`cancel_reserve_limit`, admin or guardian) |
+| `KEEPER_SILENT` | alert, warning | The keeper's heartbeat is old or missing (alert), or its last round needed attention (warning). The stored last good price is ageing (§3.11) |
 | `SOURCE_STANDBY` | alert | The source has no usable price; the adapter answers from the last poked price and the NAV (D19, §3.6). Pause borrowing |
 | `THIN_MARKET` | warning | Under $500 traded in the last 30 min or under 3 trades in the last hour: a push is cheap; if it lasts, re-run the risk engine (its supply cap follows volume) |
 

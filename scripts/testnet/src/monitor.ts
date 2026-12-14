@@ -32,6 +32,8 @@ import {
   type MonitorState,
   type Notification,
 } from './monitor-core.ts';
+import { keeperFinding, readHeartbeat } from './heartbeat.ts';
+import { sinksFromEnv, type Sink } from './notify.ts';
 import { Soroban, testnetSettings } from './soroban.ts';
 import { DEFAULT_STATUS_THRESHOLDS, evaluateStatus, type StatusReport, type StatusSnapshot } from './status-checks.ts';
 import { readSnapshot, snapshotOptionsFromEnv, stateBackstop, stateGuard, type SnapshotOptions } from './status.ts';
@@ -56,6 +58,9 @@ const USAGE = `Usage: node scripts/testnet/src/monitor.ts [options]
   --state <file>       state file (default: scripts/testnet/deployments/monitor-state.local.json)
   --log <file>         JSONL notification log (default: scripts/testnet/deployments/monitor.local.jsonl; "none" disables)
   --guard <C...>       pool guard whose events to read (default: AEGIS_POOL_GUARD_ID or the setup state's poolGuard)
+  --keeper-heartbeat <file>  watch the keeper's heartbeat file and raise KEEPER_SILENT when it is old or the last round failed
+                       (default: AEGIS_KEEPER_HEARTBEAT_FILE; 'none' off). Needs keeper.ts to write the same file
+  --keeper-max-silence <secs>  how old the heartbeat may be (default 1800, six default keeper rounds)
   --webhook <url>      POST notifications here (default: AEGIS_MONITOR_WEBHOOK_URL; Slack or Discord incoming webhook)
   --quiet              print only notifications, not the per-poll line
 Exit codes (--once): 0 no open alert, 1 an alert is open, 2 bad input or the read failed.`;
@@ -178,6 +183,9 @@ interface Options {
   stateFile: string;
   logFile: string | null;
   webhook: string | null;
+  /** Telegram and PagerDuty (notify.ts), from the environment. */
+  sinks?: Sink[];
+  keeperBeat?: { file: string; maxSilenceSecs: number } | null;
   quiet: boolean;
   /** The pool guard (the pool's admin), whose events are read with the adapter's. */
   guardId?: string | null;
@@ -220,7 +228,8 @@ export async function poll(soroban: Soroban, o: Options): Promise<{ state: Monit
   if (eventError) {
     events = [{ ledger: snapshot?.ledger.sequence ?? 0, txHash: '-', name: 'monitor_events_failing', subject: 'monitor', data: { error: eventError, retry_from: (prev.eventLedger ?? 0) + 1 } }];
   }
-  const { state, notifications } = monitorStep(prev, { report, snapshot, events, eventLedger, readError, now }, DEFAULT_MONITOR_THRESHOLDS);
+  const keeper = o.keeperBeat ? keeperFinding(readHeartbeat(o.keeperBeat.file), now, o.keeperBeat.maxSilenceSecs) : undefined;
+  const { state, notifications } = monitorStep(prev, { report, snapshot, events, eventLedger, readError, keeper, now }, DEFAULT_MONITOR_THRESHOLDS);
 
   for (const n of notifications) process.stdout.write(`${formatNotification(n)}\n`);
   if (o.logFile && notifications.length > 0) {
@@ -238,6 +247,18 @@ export async function poll(soroban: Soroban, o: Options): Promise<{ state: Monit
         state.pendingWebhook = queue.slice(-PENDING_WEBHOOK_MAX);
         process.stderr.write(`${now.toISOString()} webhook failed (${state.pendingWebhook.length} kept for the next poll): ${e instanceof Error ? e.message : String(e)}\n`);
       }
+    }
+  }
+  for (const sink of o.sinks ?? []) {
+    // Each sink keeps its own backlog: one that is down must not make the others repeat.
+    const queue = [...(state.pendingSinks?.[sink.name] ?? []), ...notifications];
+    if (queue.length === 0) continue;
+    try {
+      await sink.send(queue);
+      if (state.pendingSinks) delete state.pendingSinks[sink.name];
+    } catch (e) {
+      (state.pendingSinks ??= {})[sink.name] = queue.slice(-PENDING_WEBHOOK_MAX);
+      process.stderr.write(`${now.toISOString()} ${sink.name} failed (${Math.min(queue.length, PENDING_WEBHOOK_MAX)} kept for the next poll): ${e instanceof Error ? e.message : String(e)}\n`);
     }
   }
   saveState(o.stateFile, state);
@@ -261,6 +282,8 @@ async function main(): Promise<number> {
       state: { type: 'string' },
       log: { type: 'string' },
       webhook: { type: 'string' },
+      'keeper-heartbeat': { type: 'string' },
+      'keeper-max-silence': { type: 'string' },
       guard: { type: 'string' },
       quiet: { type: 'boolean' },
       help: { type: 'boolean' },
@@ -295,6 +318,19 @@ async function main(): Promise<number> {
     process.stderr.write('--webhook must be an https:// URL\n');
     return 2;
   }
+  let sinks: Sink[];
+  try {
+    sinks = sinksFromEnv(env);
+  } catch (e) {
+    process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+    return 2;
+  }
+  const beatArg = values['keeper-heartbeat'] ?? env['AEGIS_KEEPER_HEARTBEAT_FILE'] ?? 'none';
+  const maxSilence = Number(values['keeper-max-silence'] ?? 1_800);
+  if (!Number.isFinite(maxSilence) || maxSilence < 60) {
+    process.stderr.write('--keeper-max-silence must be at least 60 seconds\n');
+    return 2;
+  }
   const logArg = values.log ?? DEFAULT_LOG;
   const o: Options = {
     adapterId,
@@ -303,6 +339,8 @@ async function main(): Promise<number> {
     stateFile: values.state ?? DEFAULT_STATE,
     logFile: logArg === 'none' ? null : logArg,
     webhook: webhook || null,
+    sinks,
+    keeperBeat: beatArg === 'none' ? null : { file: beatArg, maxSilenceSecs: maxSilence },
     quiet: values.quiet === true,
     guardId: values.guard ?? env['AEGIS_POOL_GUARD_ID'] ?? stateGuard(poolId),
     markets: snapshotOptionsFromEnv(env, null),
@@ -316,7 +354,7 @@ async function main(): Promise<number> {
     return openVerdict(state) === 'alert' || alerted ? 1 : 0;
   }
 
-  process.stdout.write(`AegisFi monitor: adapter ${adapterId}${poolId ? `, pool ${poolId}` : ''}, every ${interval} s${o.webhook ? ', webhook on' : ''}. Ctrl+C to stop.\n`);
+  process.stdout.write(`AegisFi monitor: adapter ${adapterId}${poolId ? `, pool ${poolId}` : ''}, every ${interval} s${o.webhook ? ', webhook on' : ''}${(o.sinks ?? []).map((x) => `, ${x.name} on`).join('')}${o.keeperBeat ? ', watching the keeper' : ''}. Ctrl+C to stop.\n`);
   let stop = false;
   process.on('SIGINT', () => {
     stop = true;

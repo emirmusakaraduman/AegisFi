@@ -34,6 +34,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Contract, Keypair, StrKey } from '@stellar/stellar-sdk';
+import { pingHeartbeat, writeHeartbeat } from './heartbeat.ts';
+import { signerFromEnv, type Signer } from './signer.ts';
 import { EnvFile } from './env-file.ts';
 import { DEFAULT_KEEPER_THRESHOLDS, formatDecision, guardExtendDue, planPokes, type KeeperAssetInput, type KeeperThresholds } from './keeper-core.ts';
 import { i128, u64 } from './blend.ts';
@@ -43,6 +45,7 @@ import { asConfig, asPrice, stateGuard } from './status.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const MIN_INTERVAL_SECS = 30;
+export const DEFAULT_HEARTBEAT_FILE = join(ROOT, 'scripts', 'testnet', 'deployments', 'keeper-heartbeat.local.json');
 
 const USAGE = `Usage: node scripts/testnet/src/keeper.ts [options]
   --adapter <C...>     adapter contract (default: AEGIS_ADAPTER_ID)
@@ -51,13 +54,22 @@ const USAGE = `Usage: node scripts/testnet/src/keeper.ts [options]
   --refresh <secs>     poke when the stored price is at least this old (default: AEGIS_KEEPER_REFRESH_SECS or ${DEFAULT_KEEPER_THRESHOLDS.refreshSecs})
   --once               one round, then exit (for cron or Task Scheduler)
   --dry-run            decide and print, send nothing
+  --heartbeat <file>   write a heartbeat here after every round (default: scripts/testnet/deployments/keeper-heartbeat.local.json; 'none' turns it off).
+                       AEGIS_KEEPER_HEARTBEAT_URL, if set, is pinged too (a dead man's switch; <url>/fail on a failed round)
   --mock-feed          testnet demo: keep the mock oracle's price fresh first (ADMIN_SECRET, MOCK_ORACLE_ID)
 Exit codes (--once): 0 done, 1 a poke failed or a stored price is missing or old, 2 bad input or the read failed.`;
 
 const log = (msg: string) => process.stdout.write(`${msg}\n`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function keeperKey(env: EnvFile, soroban: Soroban, friendbotUrl: string): Promise<Keypair> {
+async function keeperKey(env: EnvFile, soroban: Soroban, friendbotUrl: string): Promise<Signer> {
+  // A key that stays outside this process (KEEPER_SIGNER_COMMAND + KEEPER_PUBLIC_KEY, see signer.ts) wins over KEEPER_SECRET.
+  const external = signerFromEnv({ ...env.read(), ...process.env }, 'KEEPER');
+  if (external && !StrKey.isValidEd25519SecretSeed(process.env['KEEPER_SECRET'] || '') && (process.env['KEEPER_SIGNER_COMMAND'] || env.read()['KEEPER_SIGNER_COMMAND'])) {
+    if (!(await soroban.server.getAccount(external.publicKey()).then(() => true, () => false))) throw new Error(`the keeper account ${external.publicKey()} does not exist on the network: fund it first`);
+    log(`keeper key ${external.publicKey()} (external signer)`);
+    return external;
+  }
   // The process environment wins over .env (CI, a service manager).
   const secret = process.env['KEEPER_SECRET'] || (env.read()['KEEPER_SECRET'] ?? '');
   let key: Keypair;
@@ -145,7 +157,7 @@ async function feedNavMock(soroban: Soroban, adapterId: string, navId: string, m
 }
 
 /** Extend the pool guard's instance TTL when it is running low (anyone can call `extend_ttl`). */
-async function keepGuardAlive(soroban: Soroban, guardId: string, key: Keypair | null): Promise<boolean> {
+async function keepGuardAlive(soroban: Soroban, guardId: string, key: Signer | null): Promise<boolean> {
   try {
     const [latest, res] = await Promise.all([soroban.server.getLatestLedger(), soroban.server.getLedgerEntries(new Contract(guardId).getFootprint())]);
     const liveUntil = res.entries[0]?.liveUntilLedgerSeq ?? null;
@@ -163,9 +175,10 @@ async function keepGuardAlive(soroban: Soroban, guardId: string, key: Keypair | 
   }
 }
 
-/** One round: read, decide, poke. Returns true when nothing needs attention. */
-async function round(soroban: Soroban, adapterId: string, key: Keypair | null, t: KeeperThresholds, mock: { id: string; admin: Keypair; navId: string } | null = null, guardId: string | null = null): Promise<boolean> {
+/** One round: read, decide, poke. `ok` is true when nothing needs attention. */
+async function round(soroban: Soroban, adapterId: string, key: Signer | null, t: KeeperThresholds, mock: { id: string; admin: Keypair; navId: string } | null = null, guardId: string | null = null): Promise<{ ok: boolean; pokes: number }> {
   let ok = true;
+  let pokes = 0;
   if (guardId && !(await keepGuardAlive(soroban, guardId, key))) ok = false;
   if (mock && key) {
     // A failing demo feed must not skip the pokes of this round.
@@ -185,6 +198,7 @@ async function round(soroban: Soroban, adapterId: string, key: Keypair | null, t
     if (d.action !== 'poke' || !key) continue;
     try {
       const { hash, value } = await soroban.invoke(key, adapterId, 'poke', [sep40AssetScVal({ kind: 'stellar', address: d.asset })], `poke ${d.label}`);
+      pokes++;
       const stored = asPrice(await soroban.view(adapterId, 'last_good_price', sep40AssetScVal({ kind: 'stellar', address: d.asset })));
       log(`           poked (tx ${hash}): answered ${JSON.stringify(value, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v))}, stored ${stored ? `${stored.price} @ ${stored.timestamp}` : 'none'}`);
     } catch (e) {
@@ -192,7 +206,27 @@ async function round(soroban: Soroban, adapterId: string, key: Keypair | null, t
       log(`           poke failed: ${e instanceof Error ? e.message.slice(0, 300) : String(e)}`);
     }
   }
-  return ok;
+  return { ok, pokes };
+}
+
+/** One round plus its heartbeat (file and ping). A thrown read error is a failed beat too. */
+export async function beat(file: string | null, url: string | null, roundNo: number, run: () => Promise<{ ok: boolean; pokes: number }>): Promise<{ ok: boolean; error: string | null }> {
+  let res: { ok: boolean; pokes: number } = { ok: false, pokes: 0 };
+  let error: string | null = null;
+  try {
+    res = await run();
+  } catch (e) {
+    error = errorText(e, 200);
+  }
+  if (file) {
+    try {
+      writeHeartbeat(file, { at: new Date().toISOString(), round: roundNo, ok: res.ok, pokes: res.pokes, error });
+    } catch (e) {
+      log(`  heartbeat file not written: ${errorText(e, 120)}`);
+    }
+  }
+  if (url) await pingHeartbeat(url, res.ok);
+  return { ok: res.ok, error };
 }
 
 async function main(): Promise<number> {
@@ -205,6 +239,7 @@ async function main(): Promise<number> {
       once: { type: 'boolean' },
       'dry-run': { type: 'boolean' },
       'mock-feed': { type: 'boolean' },
+      heartbeat: { type: 'string' },
       help: { type: 'boolean' },
     },
   });
@@ -233,6 +268,13 @@ async function main(): Promise<number> {
   const settings = testnetSettings(env);
   const soroban = new Soroban(settings);
   const key = values['dry-run'] ? null : await keeperKey(envFile, soroban, settings.friendbotUrl);
+  const hbArg = values.heartbeat ?? DEFAULT_HEARTBEAT_FILE;
+  const hbFile = values['dry-run'] || hbArg === 'none' ? null : hbArg;
+  const hbUrl = env['AEGIS_KEEPER_HEARTBEAT_URL'] || null;
+  if (hbUrl && !/^https:\/\//.test(hbUrl)) {
+    process.stderr.write('AEGIS_KEEPER_HEARTBEAT_URL must be an https:// URL\n');
+    return 2;
+  }
   const t: KeeperThresholds = { ...DEFAULT_KEEPER_THRESHOLDS, refreshSecs: refresh };
   let mock: { id: string; admin: Keypair; navId: string } | null = null;
   if (values['mock-feed']) {
@@ -246,19 +288,23 @@ ${USAGE}
     }
     mock = { id, admin: Keypair.fromSecret(secret), navId: env['MOCK_NAV_ORACLE_ID'] ?? '' };
   }
-  if (values.once) return (await round(soroban, adapterId, key, t, mock, guardId || null)) ? 0 : 1;
+  if (values.once) {
+    const r = await beat(hbFile, hbUrl, 1, () => round(soroban, adapterId, key, t, mock, guardId || null));
+    if (r.error) log(`  read failed: ${r.error}`);
+    return r.ok ? 0 : r.error ? 2 : 1;
+  }
   log(`keeper: every ${interval} s, refresh at ${refresh} s${key ? '' : ' (dry run)'}; Ctrl+C to stop`);
   // Finish the round in progress, then leave: no half-sent poke on Ctrl+C or a service stop.
   let stopping = false;
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => { stopping = true; log(`keeper: ${sig}, stopping after this round`); });
   let failures = 0;
+  let roundNo = 0;
   while (!stopping) {
-    try {
-      await round(soroban, adapterId, key, t, mock, guardId || null);
-      failures = 0;
-    } catch (e) {
+    const r = await beat(hbFile, hbUrl, ++roundNo, () => round(soroban, adapterId, key, t, mock, guardId || null));
+    if (r.error === null) failures = 0;
+    else {
       failures++;
-      log(`  read failed (${failures} in a row): ${errorText(e)}`);
+      log(`  read failed (${failures} in a row): ${r.error}`);
       if (failures === 5) log('  WARNING: five rounds in a row failed; the stored price is ageing. Check RPC_URL and the network.');
     }
     for (let waited = 0; waited < interval * 1000 && !stopping; waited += 500) await sleep(500);

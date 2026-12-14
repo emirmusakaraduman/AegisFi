@@ -1,7 +1,7 @@
 {
   "schema": "aegisfi.proof",
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-14T17:17:03.317Z",
+  "generatedAt": "2026-12-14T17:27:44.015Z",
   "environment": "local",
   "commit": null,
   "repoUrl": null,
@@ -818,6 +818,47 @@
           "line": 43,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/backtest.test.ts -t \"no honest day trips the confirmation window, the hard band or the cap at the tested ref ages\""
+        }
+      ]
+    },
+    {
+      "id": "keeper-watch",
+      "statement": "A keeper that stops is found: its heartbeat file ages into a KEEPER_SILENT alert (a failed round into a warning), the alert reaches PagerDuty as one incident per finding and resolves when the keeper is back, and a signer command's signature is attached only after it verifies against the public key.",
+      "source": "Operations tests",
+      "suite": "scripts/testnet",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "heartbeat > is quiet when fresh and ok, warns when the last round needed attention, alerts when old or missing",
+          "file": "scripts/testnet/test/ops.test.ts",
+          "line": 89,
+          "status": "passed",
+          "command": "cd scripts/testnet && npx vitest run test/ops.test.ts -t \"is quiet when fresh and ok, warns when the last round needed attention, alerts when old or missing\""
+        },
+        {
+          "runner": "vitest",
+          "name": "heartbeat > the monitor opens KEEPER_SILENT, repeats nothing, and resolves it when the keeper is back",
+          "file": "scripts/testnet/test/ops.test.ts",
+          "line": 119,
+          "status": "passed",
+          "command": "cd scripts/testnet && npx vitest run test/ops.test.ts -t \"the monitor opens KEEPER_SILENT, repeats nothing, and resolves it when the keeper is back\""
+        },
+        {
+          "runner": "vitest",
+          "name": "notification sinks > pages only alerts, resolves on resolved, with one dedup key per finding",
+          "file": "scripts/testnet/test/ops.test.ts",
+          "line": 150,
+          "status": "passed",
+          "command": "cd scripts/testnet && npx vitest run test/ops.test.ts -t \"pages only alerts, resolves on resolved, with one dedup key per finding\""
+        },
+        {
+          "runner": "vitest",
+          "name": "signer > refuses a signature that does not verify, a malformed one and a bad key",
+          "file": "scripts/testnet/test/ops.test.ts",
+          "line": 52,
+          "status": "passed",
+          "command": "cd scripts/testnet && npx vitest run test/ops.test.ts -t \"refuses a signature that does not verify, a malformed one and a bad key\""
         }
       ]
     }
