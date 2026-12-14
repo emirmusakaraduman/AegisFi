@@ -1,7 +1,7 @@
 {
   "schema": "aegisfi.proof",
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-14T15:25:40.160Z",
+  "generatedAt": "2026-12-14T16:03:10.138Z",
   "environment": "local",
   "commit": null,
   "repoUrl": null,
@@ -621,6 +621,55 @@
           "line": 54,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/scenarios.test.ts -t \"runs the main suite idempotently: a second run on the same context gives the same scenarios\""
+        }
+      ]
+    },
+    {
+      "id": "adapter-parity",
+      "statement": "The simulator prices exactly like the contract. About 12,700 vectors written by the contract's own test (price checks, the window, the stored last good price, NAV holds, the outage standby, config validation) give the same answers in the TypeScript adapter; if either side drifts, a test fails.",
+      "source": "Simulator · parity with the contract",
+      "suite": "contracts/aegis-adapter",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "cargo",
+          "name": "parity::adapter_vectors_match_the_fixture",
+          "file": "contracts/aegis-adapter/src/test/parity.rs",
+          "line": 923,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::parity::adapter_vectors_match_the_fixture"
+        },
+        {
+          "runner": "vitest",
+          "name": "TypeScript adapter == Soroban contract > check_price: every vector, including i128 overflow edges",
+          "file": "packages/simulator/test/adapter-parity.test.ts",
+          "line": 46,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/adapter-parity.test.ts -t \"check_price: every vector, including i128 overflow edges\""
+        },
+        {
+          "runner": "vitest",
+          "name": "TypeScript adapter == Soroban contract > NAV check (D17): pure vectors and contract answers with a mock NAV feed",
+          "file": "packages/simulator/test/adapter-parity.test.ts",
+          "line": 164,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/adapter-parity.test.ts -t \"NAV check (D17): pure vectors and contract answers with a mock NAV feed\""
+        },
+        {
+          "runner": "vitest",
+          "name": "TypeScript adapter == Soroban contract > standby_price (D19): every vector, pure and through the contract, and lastprice uses it when the source is out",
+          "file": "packages/simulator/test/adapter-parity.test.ts",
+          "line": 183,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/adapter-parity.test.ts -t \"standby_price (D19): every vector, pure and through the contract, and lastprice uses it when the source is out\""
+        },
+        {
+          "runner": "vitest",
+          "name": "TypeScript adapter == Soroban contract > validate: what set_asset_config accepts",
+          "file": "packages/simulator/test/adapter-parity.test.ts",
+          "line": 200,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/adapter-parity.test.ts -t \"validate: what set_asset_config accepts\""
         }
       ]
     }

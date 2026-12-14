@@ -1,0 +1,74 @@
+# Release: a `v*` tag builds the contracts with the pinned toolchain, checks the
+# wasm against artifacts/wasm-hashes.json (and so against the testnet
+# deployment), runs the site's proof claims and publishes everything on a
+# GitHub release: the three wasm, SHA256SUMS, the manifest and proof.json.
+# No secrets: the only write is the release itself, with the job's own token.
+# Anyone can rebuild and compare: docs/REPRODUCIBLE-BUILD.md.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: build, verify and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Install stellar-cli 30.0.1
+        env:
+          STELLAR_CLI_VERSION: 30.0.1
+          STELLAR_CLI_SHA256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+        run: |
+          asset="stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$asset" "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/$asset"
+          echo "${STELLAR_CLI_SHA256}  $RUNNER_TEMP/$asset" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/stellar-cli" "$HOME/.local/bin"
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/stellar-cli"
+          install "$(find "$RUNNER_TEMP/stellar-cli" -type f -name stellar | head -n 1)" "$HOME/.local/bin/stellar"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/stellar" --version | grep -F "$STELLAR_CLI_VERSION"
+      - name: Release wasm
+        run: stellar contract build
+      - name: Tests (the release must pass what CI passes)
+        run: cargo test --workspace --locked
+      - name: The wasm equals the manifest, and the manifest the testnet deployment
+        run: |
+          set -o pipefail
+          node scripts/build/wasm-hashes.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: pnpm
+        run: corepack enable
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Proof (site claims), recorded for this tag
+        run: node scripts/proof/run.ts --check --out "$RUNNER_TEMP/proof.json"
+      - name: Collect the release files
+        run: |
+          mkdir -p dist
+          cp target/wasm32v1-none/release/aegis_adapter.wasm target/wasm32v1-none/release/pool_guard.wasm target/wasm32v1-none/release/mock_oracle.wasm dist/
+          cp artifacts/wasm-hashes.json dist/
+          cp "$RUNNER_TEMP/proof.json" dist/
+          (cd dist && sha256sum *.wasm > SHA256SUMS && cat SHA256SUMS)
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/* --verify-tag --title "$TAG" \
+            --notes "Contracts built with Rust $(rustc --version | cut -d' ' -f2) and stellar-cli 30.0.1; the wasm hashes are in SHA256SUMS and equal artifacts/wasm-hashes.json. Rebuild and compare: docs/REPRODUCIBLE-BUILD.md. Testnet only, unaudited."

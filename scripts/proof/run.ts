@@ -33,7 +33,7 @@ interface TestRef {
   runner: Runner;
   package: string;
   file: string;
-  /** cargo: the function name in `mod test`; vitest: "describe > it". */
+  /** cargo: the function name in `mod test` (`module::name` for one in a submodule); vitest: "describe > it". */
   name: string;
 }
 interface Claim {
@@ -48,7 +48,7 @@ type Status = 'passed' | 'failed' | 'missing';
 /** 1-based line of the test's definition in its file, or null. */
 export function testLine(source: string, t: Pick<TestRef, 'runner' | 'name'>): number | null {
   const lines = source.split(/\r?\n/);
-  const needle = t.runner === 'cargo' ? `fn ${t.name}(` : `it('${t.name.split(' > ').pop()!.replace(/'/g, "\\'")}'`;
+  const needle = t.runner === 'cargo' ? `fn ${t.name.split('::').pop()!}(` : `it('${t.name.split(' > ').pop()!.replace(/'/g, "\\'")}'`;
   const i = lines.findIndex((l) => l.includes(needle));
   return i < 0 ? null : i + 1;
 }
@@ -56,7 +56,7 @@ export function testLine(source: string, t: Pick<TestRef, 'runner' | 'name'>): n
 /** `test test::name ... ok` lines of libtest output. */
 export function parseCargo(output: string): Map<string, Status> {
   const out = new Map<string, Status>();
-  for (const m of output.matchAll(/^test test::(\w+) \.\.\. (ok|FAILED|ignored)/gm)) out.set(m[1]!, m[2] === 'ok' ? 'passed' : 'failed');
+  for (const m of output.matchAll(/^test test::([\w:]+) \.\.\. (ok|FAILED|ignored)/gm)) out.set(m[1]!, m[2] === 'ok' ? 'passed' : 'failed');
   return out;
 }
 

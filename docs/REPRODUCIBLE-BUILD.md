@@ -62,3 +62,11 @@ is the point: it shows an input that is not pinned.
 - The check runs the CI image's toolchain, not a container image pinned by
   digest. A container build (so the build does not depend on the host's rustup)
   is a possible next step.
+
+## Releases
+
+Pushing a tag `v*` runs `.github/workflows/release.yml`. It builds on Linux with the pinned
+toolchain, runs the tests and `pnpm build:verify`'s check, runs the proof claims and publishes a
+GitHub release with `aegis_adapter.wasm`, `pool_guard.wasm`, `mock_oracle.wasm`, `SHA256SUMS`,
+`wasm-hashes.json` and `proof.json` (its `commit` and `runUrl` are the tag's). The release
+fails, and publishes nothing, if a wasm differs from the manifest.
