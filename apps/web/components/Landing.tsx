@@ -416,8 +416,7 @@ export function SiteFooter() {
       <div className="foot-cols">
         <div>
           <span className="brand small-brand">
-            <img src="/logo.png" alt="" width={32} height={32} />
-            AegisFi
+            <img src="/logo-wordmark.png" alt="AegisFi" width={127} height={32} />
           </span>
           <p className="foot-line">{s.line}</p>
         </div>

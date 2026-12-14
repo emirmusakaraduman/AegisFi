@@ -238,7 +238,7 @@ span.chip { display: inline-flex; align-items: center; gap: 6px; align-self: fle
 /* Footer: giant wordmark, then link columns. */
 .site-foot { padding: 48px clamp(20px, 2.2vw, 32px) 36px; background: rgba(0, 0, 0, 0.82); text-shadow: none; overflow: hidden; }
 .foot-mark::before { content: attr(data-text); } /* decorative wordmark: pseudo-element text is not content for contrast checks or screen readers */
-.foot-mark { margin: 0 0 40px -0.04em; font-family: var(--font-sans); font-weight: 500; font-size: clamp(88px, 29.6vw, 600px); line-height: 0.9; letter-spacing: -0.055em; color: rgba(251, 247, 238, 0.14); white-space: nowrap; }
+.foot-mark { margin: 0 0 40px -0.04em; font-family: var(--font-accent); font-weight: 500; font-size: clamp(88px, 29.6vw, 600px); line-height: 0.9; letter-spacing: -0.055em; color: rgba(251, 247, 238, 0.14); white-space: nowrap; }
 .foot-cols { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 24px 32px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.18); font-size: 14px; }
 .foot-cols nav, .foot-cols > div { display: flex; flex-direction: column; gap: 6px; }
 .foot-cols a { color: var(--text); text-decoration: none; }
