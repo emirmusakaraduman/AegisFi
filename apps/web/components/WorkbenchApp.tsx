@@ -26,7 +26,7 @@ import { usd } from './format.ts';
 import { SCENARIO_COUNT } from '../lib/scenarios.ts';
 import { DeployScreen } from './DeployScreen.tsx';
 import { GROUPS, ParamsScreen, rowLabel, type Assumptions, type EditStrings } from './ParamsScreen.tsx';
-import { ScanScreen } from './ScanScreen.tsx';
+import { ScanScreen, type ScanPrefill } from './ScanScreen.tsx';
 import dynamic from 'next/dynamic';
 import type { Sim } from './StressScreen.tsx';
 
@@ -44,6 +44,20 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 interface Health {
   checkedAt: string;
   endpoints: { id: string; label: string; ok: boolean }[];
+}
+
+interface AdapterLive {
+  explorer: string;
+  adapter: string;
+  assets: { label: string; mode: 'Fixed' | 'Guarded'; priceUsd: number | null; ageSecs: number | null; ceilingUsd: number | null; state: 'fixed' | 'fresh' | 'aging' | 'stale' | 'none' }[];
+  worst: 'fixed' | 'fresh' | 'aging' | 'stale' | 'none';
+}
+
+function ageText(s: number | null, L: (en: string, tr: string) => string): string {
+  if (s === null) return '';
+  if (s < 90) return L('just now', 'az önce');
+  if (s < 5_400) return L(`${Math.round(s / 60)} min ago`, `${Math.round(s / 60)} dk önce`);
+  return L(`${Math.round(s / 3_600)} h ago`, `${Math.round(s / 3_600)} sa önce`);
 }
 
 export function WorkbenchApp() {
@@ -96,6 +110,9 @@ function Workbench() {
   const [walletProblem, setWalletProblem] = useState<string | null>(null);
   const [walletNetworkOk, setWalletNetworkOk] = useState<boolean | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
+  // null: still reading; 'error': the live adapter could not be read (the status bar then says so).
+  const [adapterLive, setAdapterLive] = useState<AdapterLive | 'error' | null>(null);
+  const [scanPrefill, setScanPrefill] = useState<ScanPrefill | null>(null);
 
   const classOk = classConfirmed(card);
   const request = card
@@ -268,11 +285,18 @@ function Workbench() {
       get<Health>('/api/health')
         .then((h) => live && setHealth(h))
         .catch(() => live && setHealth({ checkedAt: new Date().toISOString(), endpoints: [] }));
+    const loadAdapter = () =>
+      get<AdapterLive>('/api/adapter-status')
+        .then((a) => live && setAdapterLive(a))
+        .catch(() => live && setAdapterLive('error'));
     load();
+    loadAdapter();
+    const ta = setInterval(loadAdapter, 60_000);
     const t = setInterval(load, 60_000);
     return () => {
       live = false;
       clearInterval(t);
+      clearInterval(ta);
     };
   }, []);
 
@@ -384,6 +408,26 @@ function Workbench() {
 
   const openPool = useCallback((p: string) => setPool(p), []);
 
+  /** Scan → setup: start a fresh setup for the collateral asset the scan found (analysis only; nothing is signed). */
+  const protectAsset = (asset: string, network: 'mainnet' | 'testnet') => {
+    setForm({ network, asset, assetClass: '', usesAegisAdapter: true, liquidatorAuthorizationPlanned: false });
+    setCard(null, 'live');
+    setDemo(false);
+    setRestoreNote(null);
+    setRestoreError(null);
+    setStepState(0);
+    setWantStep(null);
+    selectTab('setup');
+    const code = asset.split(':')[0] || '';
+    announce(code ? L(`Set up a guarded pool for ${code}: run the analysis in step 1`, `${code} için korumalı havuz: 1. adımda analizi çalıştır`) : L('Set up a guarded pool: enter a token in step 1', 'Korumalı havuz: 1. adımda bir token gir'));
+  };
+
+  /** Setup → scan: open the scan tab with the new pool filled in. */
+  const scanNewPool = (poolId: string) => {
+    setScanPrefill((p) => ({ network: 'testnet', pool: poolId, nonce: (p?.nonce ?? 0) + 1 }));
+    selectTab('scan');
+  };
+
   const needsHint = (i: number) => lockReason(i, { card: card !== null, classConfirmed: classOk, params: paramsOk }, lang);
   const done = [ready, paramsOk, sim !== null, false];
 
@@ -399,7 +443,7 @@ function Workbench() {
         </button>
       </header>
 
-      <StatusBar network={form.network} wallet={wallet} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={loadSavedCard} />
+      <StatusBar network={form.network} wallet={wallet} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={loadSavedCard} adapter={adapterLive} />
 
       <div className="modes wb-tabs" role="tablist" aria-label={L('What to do', 'Ne yapmak istiyorsun')}>
         <button type="button" role="tab" id="wb-tab-setup" aria-selected={tab === 'setup'} aria-controls="wb-panel" tabIndex={tab === 'setup' ? 0 : -1} className={`mode ${tab === 'setup' ? 'active' : ''}`} onClick={() => selectTab('setup')} onKeyDown={onTabKey}>
@@ -411,7 +455,7 @@ function Workbench() {
       </div>
 
       <div id="wb-panel" role="tabpanel" aria-labelledby={tab === 'setup' ? 'wb-tab-setup' : 'wb-tab-scan'}>
-        {tab === 'scan' && <ScanScreen pool={pool} onPool={openPool} />}
+        {tab === 'scan' && <ScanScreen pool={pool} onPool={openPool} onProtect={protectAsset} prefill={scanPrefill} />}
         {tab === 'setup' && (
           <div className="wb-grid">
             <nav className="wb-steps" aria-label={L('Steps', 'Adımlar')}>
@@ -490,7 +534,7 @@ function Workbench() {
                       {L('Deploy is signed in your wallet. The demo stops here and never signs for you.', 'Deploy cüzdanında imzalanır. Demo burada durur ve senin yerine asla imzalamaz.')}
                     </p>
                   )}
-                  <DeployScreen request={request} wallet={wallet} setWallet={setWallet} onWalletProblem={setWalletProblem} />
+                  <DeployScreen request={request} wallet={wallet} setWallet={setWallet} onWalletProblem={setWalletProblem} onScanPool={scanNewPool} />
                 </>
               )}
             </div>
@@ -512,8 +556,10 @@ function Workbench() {
 
 /* ---------------------------------------------------------------- Status bar */
 
-function StatusBar({ network, wallet, walletProblem, walletNetworkOk, health, offline, onUseSaved }: { network: string; wallet: Wallet | null; walletProblem: string | null; walletNetworkOk: boolean | null; health: Health | null; offline: boolean; onUseSaved: () => void }) {
+function StatusBar({ network, wallet, walletProblem, walletNetworkOk, health, offline, onUseSaved, adapter }: { network: string; wallet: Wallet | null; walletProblem: string | null; walletNetworkOk: boolean | null; health: Health | null; offline: boolean; onUseSaved: () => void; adapter: AdapterLive | 'error' | null }) {
   const L = useL();
+  const bad = adapter !== null && adapter !== 'error' && (adapter.worst === 'stale' || adapter.worst === 'none');
+  const guarded = adapter && adapter !== 'error' ? adapter.assets.filter((a) => a.mode === 'Guarded') : [];
   const wrong = walletNetworkOk === false || (walletProblem !== null && /switch it to testnet/i.test(walletProblem));
   const down = health?.endpoints.filter((e) => !e.ok) ?? [];
   return (
@@ -536,6 +582,23 @@ function StatusBar({ network, wallet, walletProblem, walletNetworkOk, health, of
             </button>
           </>
         )}
+      </span>
+      <span role="status" className={bad || adapter === 'error' ? 'warn-text' : ''}>
+        <b>{L('Adapter', 'Adapter')}</b>{' '}
+        {adapter === null
+          ? L('checking…', 'kontrol ediliyor…')
+          : adapter === 'error'
+            ? L('live adapter not readable here', 'canlı adapter burada okunamadı')
+            : guarded.length === 0
+              ? L('no guarded asset yet', 'henüz korunan varlık yok')
+              : guarded.map((a, i) => (
+                  <span key={a.label} className="wb-adapter-asset">
+                    {i > 0 ? ' · ' : ''}
+                    {a.priceUsd === null
+                      ? L(`${a.label}: no price, Blend would abort`, `${a.label}: fiyat yok, Blend işlemi düşürür`)
+                      : L(`${a.label} $${a.priceUsd.toFixed(3)}, ${ageText(a.ageSecs, L)}${a.state === 'stale' ? ', STALE' : ''}${a.ceilingUsd ? `, ceiling $${a.ceilingUsd.toFixed(3)}` : ''}`, `${a.label} $${a.priceUsd.toFixed(3)}, ${ageText(a.ageSecs, L)}${a.state === 'stale' ? ', BAYAT' : ''}${a.ceilingUsd ? `, tavan $${a.ceilingUsd.toFixed(3)}` : ''}`)}
+                  </span>
+                ))}
       </span>
     </div>
   );

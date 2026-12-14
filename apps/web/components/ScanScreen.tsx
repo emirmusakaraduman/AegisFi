@@ -66,7 +66,14 @@ const label = (r: ReserveScan) => (r.name === 'native' ? 'XLM' : r.name?.include
  * the YieldBlox question for every collateral reserve: if its oracle price
  * were pushed k×, how much could be borrowed, and what would the push cost?
  */
-export function ScanScreen({ pool: selected = '', onPool }: { pool?: string; onPool?: (pool: string) => void } = {}) {
+export interface ScanPrefill {
+  network: 'mainnet' | 'testnet';
+  pool: string;
+  /** Changes each time the setup asks for a scan, so asking twice for the same pool still fills the form. */
+  nonce: number;
+}
+
+export function ScanScreen({ pool: selected = '', onPool, onProtect, prefill = null }: { pool?: string; onPool?: (pool: string) => void; onProtect?: (asset: string, network: 'mainnet' | 'testnet') => void; prefill?: ScanPrefill | null } = {}) {
   const announce = useAnnounce();
   const L = useL();
   const [form, setForm] = useState<ScanForm>({ network: 'mainnet', pool: 'YieldBloxV2', oracleKind: '', markets: true });
@@ -96,6 +103,16 @@ export function ScanScreen({ pool: selected = '', onPool }: { pool?: string; onP
       setBusy(false);
     }
   };
+
+  // The setup finished a pool and asks for its scan: fill the form, the person presses Scan.
+  useEffect(() => {
+    if (!prefill) return;
+    setForm((f) => ({ ...f, network: prefill.network, pool: prefill.pool, markets: false }));
+    setReports([]);
+    setError(null);
+    announce(L('The new pool is filled in: press Scan pool', 'Yeni havuz dolduruldu: Havuzu tara\'ya bas'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.nonce]);
 
   // A pool picked in the list: show its saved scan at once (the full scan takes minutes), fresh scan on request.
   useEffect(() => {
@@ -192,15 +209,19 @@ export function ScanScreen({ pool: selected = '', onPool }: { pool?: string; onP
       </div>
       {busy && reports.length === 0 && <div className="panel"><Skeleton label={L('Scanning the pool', 'Havuz taranıyor')} lines={4} /></div>}
       {reports.map((r) => (
-        <ScanReportView key={`${r.pool}-${r.generatedAt}`} report={r} />
+        <ScanReportView key={`${r.pool}-${r.generatedAt}`} report={r} {...(onProtect ? { onProtect } : {})} />
       ))}
     </section>
   );
 }
 
-function ScanReportView({ report: r }: { report: PoolScanReport }) {
+function ScanReportView({ report: r, onProtect }: { report: PoolScanReport; onProtect?: (asset: string, network: 'mainnet' | 'testnet') => void }) {
   const L = useL();
   const collateral = r.reserves.filter((x) => x.isCollateral);
+  // The token the setup tab can analyze: `CODE:ISSUER` when the scan knows it, else the contract id.
+  // XLM and USD-pegged stablecoins are not what the guarded pool is for, so they are not offered.
+  const protectable = collateral.filter((x) => x.name !== 'native' && (x.priceUsd === null || Math.abs(x.priceUsd - 1) > 0.005)).slice(0, 3);
+  const network = r.network === 'testnet' ? 'testnet' : 'mainnet';
   return (
     <div className="panel">
       <div className="card-head">
@@ -298,6 +319,23 @@ function ScanReportView({ report: r }: { report: PoolScanReport }) {
             ))}
           </ul>
         </>
+      )}
+      {onProtect && (
+        <div className="next-step" role="region" aria-label={L('Next step', 'Sonraki adım')}>
+          <p>
+            <b>{L('Next step', 'Sonraki adım')}</b> · {L('Analyze a collateral asset and get a guarded pool proposal on testnet (nothing is deployed without your signature).', 'Bir teminat varlığını analiz et ve testnet\'te korumalı havuz önerisi al (imzan olmadan hiçbir şey kurulmaz).')}
+          </p>
+          <div className="row">
+            {protectable.map((x) => (
+              <button type="button" key={x.asset} className="chip" onClick={() => onProtect(x.name?.includes(':') ? x.name : x.asset, network)}>
+                {L(`Set up a guarded pool for ${label(x)} →`, `${label(x)} için korumalı havuz kur →`)}
+              </button>
+            ))}
+            <button type="button" className="chip" onClick={() => onProtect('', network)}>
+              {L('Analyze a token of your own →', 'Kendi tokenini analiz et →')}
+            </button>
+          </div>
+        </div>
       )}
       <details>
         <summary className="muted small">{L('Assumptions and limits', 'Varsayımlar ve sınırlar')}</summary>

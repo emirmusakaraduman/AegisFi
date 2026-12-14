@@ -42,7 +42,7 @@ interface Progress {
  */
 const storageKey = (address: string, planHash: string) => `aegisfi.setup.${address}.${planHash.slice(0, 32)}`;
 
-export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { request: Request; wallet: Wallet | null; setWallet: (w: Wallet | null) => void; onWalletProblem?: (message: string | null) => void }) {
+export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onScanPool }: { request: Request; wallet: Wallet | null; setWallet: (w: Wallet | null) => void; onWalletProblem?: (message: string | null) => void; onScanPool?: (pool: string) => void }) {
   const announce = useAnnounce();
   const L = useL();
   const tr = L('en', 'tr') === 'tr';
@@ -381,6 +381,87 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem }: { 
           </ul>
         </div>
       )}
+
+      {allDone && progress.pool && (
+        <ProofReceipt
+          explorer={ex}
+          pool={progress.pool}
+          adapter={info?.stack.adapter ?? null}
+          wallet={wallet?.address ?? null}
+          steps={STEPS.map((s) => ({ title: stepTitle(s), by: tr ? BY_LABEL_TR[s.by] : BY_LABEL[s.by], hash: progress.steps[s.id]?.hash ?? null }))}
+          checks={final ? { ok: [final.oracleIsAdapter, final.status === 0, ...final.reserves.map((r) => r.matchesPlan), final.backstop.thresholdMet, final.rwaAuthorized].filter(Boolean).length, total: 4 + final.reserves.length } : null}
+          {...(onScanPool ? { onScan: () => onScanPool(progress.pool!) } : {})}
+        />
+      )}
+    </section>
+  );
+}
+
+interface ReceiptStep {
+  title: string;
+  by: string;
+  hash: string | null;
+}
+
+/** The setup's receipt: every address and transaction that makes the pool, each one open in the explorer. */
+function ProofReceipt({ explorer, pool, adapter, wallet, steps, checks, onScan }: { explorer: string; pool: string; adapter: string | null; wallet: string | null; steps: ReceiptStep[]; checks: { ok: number; total: number } | null; onScan?: () => void }) {
+  const L = useL();
+  const [copied, setCopied] = useState(false);
+  const text = [
+    'AegisFi guarded pool (Stellar testnet)',
+    `Pool: ${explorer}/contract/${pool}`,
+    adapter ? `Adapter (pool oracle): ${explorer}/contract/${adapter}` : null,
+    wallet ? `Admin wallet: ${explorer}/account/${wallet}` : null,
+    ...steps.filter((s) => s.hash).map((s, i) => `${i + 1}. ${s.title}: ${explorer}/tx/${s.hash}`),
+  ]
+    .filter((l): l is string => l !== null)
+    .join('\n');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2_000);
+    } catch {
+      /* clipboard blocked: the links above still work */
+    }
+  };
+  return (
+    <section className="panel receipt" aria-labelledby="receipt-title">
+      <div className="card-head">
+        <h3 id="receipt-title">{L('Proof receipt', 'Kanıt makbuzu')}</h3>
+        {checks && (
+          <span className={`badge ${checks.ok === checks.total ? 'good' : 'warn'}`}>
+            {L(`${checks.ok}/${checks.total} on-chain checks passed`, `${checks.ok}/${checks.total} zincir kontrolü geçti`)}
+          </span>
+        )}
+      </div>
+      <p className="muted small">{L('Everything this setup put on Stellar testnet. Each line opens in the explorer, so anyone can check it without trusting this page.', 'Bu kurulumun Stellar testnet\'e koyduğu her şey. Her satır explorer\'da açılır; bu sayfaya güvenmeden herkes doğrulayabilir.')}</p>
+      <ul className="receipt-list">
+        <li>
+          <span>{L('Pool', 'Havuz')}</span>
+          <a className="mono" href={`${explorer}/contract/${pool}`} target="_blank" rel="noreferrer">{short(pool)}</a>
+        </li>
+        {adapter && (
+          <li>
+            <span>{L('Oracle: AegisFi adapter', 'Oracle: AegisFi adaptörü')}</span>
+            <a className="mono" href={`${explorer}/contract/${adapter}`} target="_blank" rel="noreferrer">{short(adapter)}</a>
+          </li>
+        )}
+        {steps.filter((s) => s.hash).map((s) => (
+          <li key={s.hash}>
+            <span>{s.title}</span>
+            <a className="mono" href={`${explorer}/tx/${s.hash}`} target="_blank" rel="noreferrer">tx {s.hash!.slice(0, 10)}…</a>
+          </li>
+        ))}
+      </ul>
+      <div className="row actions">
+        <button type="button" onClick={copy}>{copied ? L('Copied', 'Kopyalandı') : L('Copy as text', 'Metin olarak kopyala')}</button>
+        {onScan && (
+          <button type="button" className="primary" onClick={onScan}>
+            {L('Scan this pool →', 'Bu havuzu tara →')}
+          </button>
+        )}
+      </div>
     </section>
   );
 }

@@ -485,6 +485,11 @@ details p, details ul { margin-top: 6px; }
 
 /* ---------- Landing restructure: product card, tech strip, big numbers, how it works, trust tabs, closing ---------- */
 .hero-honest { margin: 18px 0 0; font-size: 13.5px; color: var(--text-2); }
+.next-step { margin: 18px 0 4px; padding: 14px 16px; border: 1px solid rgba(253, 218, 36, 0.35); background: rgba(253, 218, 36, 0.05); }
+.next-step p { margin: 0 0 10px; font-size: 14px; }
+.receipt-list { list-style: none; margin: 12px 0 16px; padding: 0; }
+.receipt-list li { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 14px; }
+.receipt-list li:first-child { border-top: 0; }
 .story { margin-top: 28px; text-shadow: none; }
 .story-title { margin: 0 0 14px; font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; }
 .story-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
@@ -687,7 +692,7 @@ details p, details ul { margin-top: 6px; }
 .wb-head button { padding: 6px 14px; font-size: 13px; border-radius: 8px; border-color: var(--wb-line-2); color: var(--text-2); }
 
 /* status strip: three quiet cells with state dots */
-.wb-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 0; margin-bottom: 14px; border: 1px solid var(--wb-line); border-radius: var(--wb-r); background: var(--wb-card); overflow: hidden; font-size: 13px; }
+.wb-status { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0; padding: 0; margin-bottom: 14px; border: 1px solid var(--wb-line); border-radius: var(--wb-r); background: var(--wb-card); overflow: hidden; font-size: 13px; }
 .wb-status > span { display: block; padding: 10px 16px; border-left: 1px solid var(--wb-line); min-width: 0; }
 .wb-status > span:first-child { border-left: 0; }
 .wb-status b { display: block; margin: 0 0 2px; font-size: 10.5px; letter-spacing: 0.1em; color: var(--text-2); font-weight: 600; }
