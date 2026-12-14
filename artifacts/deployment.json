@@ -3,22 +3,22 @@
   "schemaVersion": "1.0.0",
   "network": "testnet",
   "passphrase": "Test SDF Network ; September 2015",
-  "design": "D19 (adapter rebuilt and guarded pool redeployed 2026-12-12 with the footprint, TTL and queue fixes; pool-guard redeployed; adapter and guarded pool redeployed again for the D17 source-resolution check)",
-  "wasmHashesReadFromChain": "2026-12-12",
-  "note": "Public identifiers only. Contract wasm hashes were read from testnet with `stellar contract fetch` and SHA-256; the secrets live in .env and are never committed. Earlier pools (D15, D16, D17) remain on chain.",
+  "design": "D19 (adapter and guarded pool redeployed 2026-12-14 with the audit-round hardening; pool-guard wasm unchanged, a new instance)",
+  "wasmHashesReadFromChain": "2026-12-14",
+  "note": "Public identifiers only. Contract wasm hashes were read from testnet with `stellar contract fetch` and SHA-256; the secrets live in .env and are never committed. Earlier pools (D15, D16, D17 and the 2026-12-12 D19 pool) remain on chain.",
   "contracts": {
     "guardedPool": {
-      "id": "CASX3Y5J426L3LSEHZLW5SIHTWO4Q4EOHIHHQYMWYSYNMRK2MOGDSK4K",
+      "id": "CDLID6ID3AVV7TKZVTSNSQIV2O6BU6CKMLKPBMG6MP5J7YBONE36YSDM",
       "wasmSha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
       "source": "Blend v2 pool, unmodified (blend-utils wasm_v2); oracle = aegis-adapter, admin = pool-guard"
     },
     "aegisAdapter": {
-      "id": "CATXOM63Q2NHY26RX7CWP3JCV6GYOBAXNL3ZQMNZMZWFIML5YCEVZWR3",
-      "wasmSha256": "7adb4f9314776daae77479189a61094a1a47c29a1135faa73b5d160cdebff507",
-      "source": "contracts/aegis-adapter (D19: NAV check and standby, fallback_secs 21,600; 2026-12-12 rebuild: stored price read and TTL on every lastprice, live ref kept on queued config apply; source swap refused when its resolution cannot confirm a NAV fall)"
+      "id": "CD2I56Q52PPSZW7XIEYSU5JBNNPLEFKCZYT425KARRXJOXXZN3UVGDM5",
+      "wasmSha256": "2b0cf49e7413b483b0376b4617c6b156b322f6b312bcb29c535d4de888075f01",
+      "source": "contracts/aegis-adapter (D19: NAV check and standby, fallback_secs 21,600; 2026-12-14 audit round: NAV oracle removal refused while a NAV check is on, NAV oracle differs from the source, admin transfer drops the old queues, source answers cut to the window)"
     },
     "poolGuard": {
-      "id": "CDAYOXAJIEFD5YK4F5ONUQXY2MFPEEUOFF4RU55HLC5CEJ7YHYT4DO5H",
+      "id": "CAEWXRXF4PMLZQIHMC6EFEP3BROW64HSMUQNB3H3RMDJFYC4I6I65XKQ",
       "wasmSha256": "7ab72a8b1fc8eabd4838bce41d5af68a247e1d4f425f05cf4def6756a13ecd22",
       "source": "contracts/pool-guard (D18: per-reserve limits)"
     },
