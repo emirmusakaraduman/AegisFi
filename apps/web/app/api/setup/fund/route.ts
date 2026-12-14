@@ -5,5 +5,6 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  return handle(req, async () => fund(await body(req)));
+  // Calls friendbot for a caller-chosen account: keep the per-caller limit low.
+  return handle(req, async () => fund(await body(req)), { ratePerMinute: 5 });
 }

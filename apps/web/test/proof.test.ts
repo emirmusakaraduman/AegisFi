@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseCargo, parseVitest, testLine } from '../../../scripts/proof/run.ts';
+import { parseCargo, parseVitest, testLine, validateClaims } from '../../../scripts/proof/run.ts';
 import { PROOF, testHref } from '../lib/proof.ts';
 
 const ROOT = join(__dirname, '..', '..', '..');
@@ -51,5 +51,27 @@ describe('proof runner parsers', () => {
     expect(testLine(rs, { runner: 'cargo', name: 'the_one' })).toBe(4);
     expect(testLine("describe('d', () => {\n  it('it\\'s here', () => {});\n});", { runner: 'vitest', name: "d > it's here" })).toBe(2);
     expect(testLine(rs, { runner: 'cargo', name: 'gone' })).toBeNull();
+  });
+});
+
+describe('proof runner: claims file validation', () => {
+  const root = join(import.meta.dirname, '..', '..', '..');
+  const test = { runner: 'vitest' as const, package: 'apps/web', file: 'apps/web/test/proof.test.ts', name: 'x > y' };
+  const claim = (over: Record<string, unknown> = {}) => ({ id: 'a', statement: 's', source: 's', suite: 's', tests: [test], ...over });
+
+  it('accepts the committed claims', () => {
+    const claims = (JSON.parse(readFileSync(join(root, 'scripts', 'proof', 'claims.json'), 'utf8')) as { claims: Parameters<typeof validateClaims>[0] }).claims;
+    expect(validateClaims(claims, root)).toEqual([]);
+  });
+
+  it('refuses an empty claim, a repeated id, a missing file and a file outside its package', () => {
+    expect(validateClaims([claim({ tests: [] })], root).join()).toContain('no tests');
+    expect(validateClaims([claim(), claim()], root).join()).toContain('used twice');
+    expect(validateClaims([claim({ tests: [{ ...test, file: 'apps/web/test/nope.test.ts' }] })], root).join()).toContain('does not exist');
+    expect(validateClaims([claim({ tests: [{ ...test, file: 'packages/analyzer/x.ts' }] })], root).join()).toContain('not inside package');
+  });
+
+  it('an ignored cargo test is missing, not failed', () => {
+    expect(parseCargo('test test::a ... ignored\n').get('a')).toBe('missing');
   });
 });

@@ -5,5 +5,5 @@ export const runtime = 'nodejs';
 export const maxDuration = 120;
 
 export async function POST(req: Request) {
-  return handle(req, async () => analyze(parseAnalyzeRequest(await body(req))));
+  return handle(req, async () => analyze(parseAnalyzeRequest(await body(req))), { timeoutMs: 115_000 });
 }

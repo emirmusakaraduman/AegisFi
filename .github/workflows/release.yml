@@ -14,8 +14,30 @@ permissions:
   contents: read
 
 jobs:
+  # A tag can be pushed from any branch; only a commit that is on main may be released.
+  on-main:
+    name: the tag is on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The tagged commit is reachable from origin/main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main; merge first, then tag."; exit 1; }
+
+  # The release must pass everything CI passes: fmt, clippy, tests, lint, typecheck, docs, audit, deny.
+  ci:
+    name: the same checks as CI
+    needs: on-main
+    uses: ./.github/workflows/ci.yml
+
   release:
     name: build, verify and publish
+    needs: [on-main, ci]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

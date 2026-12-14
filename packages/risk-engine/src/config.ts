@@ -260,6 +260,15 @@ export function parseRiskConfig(raw: unknown): RiskConfig {
   const mc = obj(r['minCollateral'], 'minCollateral');
   const nu = obj(r['numerics'], 'numerics');
   const psc = obj(r['poolScan'], 'poolScan');
+
+  // Cross-field checks. An empty push-cost grid would leave the D12 rule unmeasured, and a
+  // price drop of 100% or more has no price to test.
+  const gridStep = num(m, 'downwardGridBps', 'manipulation', 1, 10_000, { integer: true });
+  const gridMax = num(m, 'downwardGridMaxBps', 'manipulation', 1, 9_999, { integer: true });
+  if (gridStep > gridMax) throw new ConfigError('manipulation.downwardGridBps must be ≤ manipulation.downwardGridMaxBps (otherwise the downward grid is empty)');
+  for (const [i, pct] of numList(m['downwardMovesPct'], 'manipulation.downwardMovesPct', 0).entries()) {
+    if (pct >= 100) throw new ConfigError(`manipulation.downwardMovesPct[${i}] must be < 100 (a fall of 100% or more leaves no price)`);
+  }
   const deep = obj(psc['deepMarketAssets'], 'poolScan.deepMarketAssets');
 
   const config: RiskConfig = {
@@ -286,8 +295,9 @@ export function parseRiskConfig(raw: unknown): RiskConfig {
     supplyCap: {
       liquidationShare: num(sc, 'liquidationShare', 'supplyCap', 0, 1, { minExclusive: true }),
       significantDigits: num(sc, 'significantDigits', 'supplyCap', 1, 15, { integer: true }),
-      volumeDays: sc['volumeDays'] === undefined ? 0 : num(sc, 'volumeDays', 'supplyCap', 0, 3650),
-      minTrades7d: sc['minTrades7d'] === undefined ? 0 : num(sc, 'minTrades7d', 'supplyCap', 0, 1e9, { integer: true }),
+      // Required, never defaulted: a missing key must not switch the thin-market limit off. Write 0 to turn it off on purpose.
+      volumeDays: num(sc, 'volumeDays', 'supplyCap', 0, 3650),
+      minTrades7d: num(sc, 'minTrades7d', 'supplyCap', 0, 1e9, { integer: true }),
     },
     manipulation: {
       k: num(m, 'k', 'manipulation', 0, 1000, { minExclusive: true }),

@@ -17,5 +17,6 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  return handle(req, async () => scanFor(parseScanRequest(await body(req))));
+  // Expensive (Horizon + RPC per market): a low per-caller limit, timeout just under maxDuration.
+  return handle(req, async () => scanFor(parseScanRequest(await body(req))), { timeoutMs: 290_000, ratePerMinute: 6 });
 }

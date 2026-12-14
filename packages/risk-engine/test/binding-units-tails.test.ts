@@ -96,6 +96,19 @@ describe('config validation', () => {
     expect(() => parseRiskConfig({ ...raw, cFactor: { ...raw.cFactor, min: 0.9, max: 0.5 } })).toThrow(/cFactor.min must be ≤ cFactor.max/);
   });
 
+  it('does not switch the thin-market limit off when its keys are missing', () => {
+    const { volumeDays: _v, ...noDays } = raw.supplyCap;
+    const { minTrades7d: _m, ...noTrades } = raw.supplyCap;
+    expect(() => parseRiskConfig({ ...raw, supplyCap: noDays })).toThrow(/supplyCap.volumeDays/);
+    expect(() => parseRiskConfig({ ...raw, supplyCap: noTrades })).toThrow(/supplyCap.minTrades7d/);
+    expect(parseRiskConfig({ ...raw, supplyCap: { ...raw.supplyCap, volumeDays: 0 } }).supplyCap.volumeDays).toBe(0);
+  });
+
+  it('rejects an empty downward grid and a fall of 100% or more', () => {
+    expect(() => parseRiskConfig({ ...raw, manipulation: { ...raw.manipulation, downwardGridBps: 500, downwardGridMaxBps: 100 } })).toThrow(/downward grid is empty/);
+    expect(() => parseRiskConfig({ ...raw, manipulation: { ...raw.manipulation, downwardMovesPct: [5, 100] } })).toThrow(/must be < 100/);
+  });
+
   it('rejects a missing section and a non-string version', () => {
     const { haircuts: _h, ...noHaircuts } = raw;
     expect(() => parseRiskConfig(noHaircuts)).toThrow(ConfigError);

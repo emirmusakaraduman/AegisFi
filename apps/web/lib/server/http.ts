@@ -3,8 +3,12 @@ import { BadRequest } from './analysis.ts';
 import { env } from './env.ts';
 
 export const MAX_BODY_BYTES = 2_000_000;
-/** A route that has not answered by then gets 504 (the work itself is not cancelled). */
-export const ROUTE_TIMEOUT_MS = 120_000;
+/**
+ * A route that has not answered by then gets 504 (the work itself is not cancelled).
+ * Default sits under the 60 s platform limit in vercel.json; a heavy route passes its own
+ * `timeoutMs` to `handle`, a few seconds under the `maxDuration` it exports.
+ */
+export const ROUTE_TIMEOUT_MS = 55_000;
 /** Requests per route path per minute; more get 429. The app is local, this only stops runaway loops. */
 export const ROUTE_RATE_PER_MINUTE = 120;
 
@@ -56,9 +60,18 @@ class Timeout extends Error {}
 
 const LOOPBACK_NAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
+/** Hosts Vercel itself serves this deployment on (production alias, per-deploy and per-branch URLs). */
+function vercelHosts(): string[] {
+  // Not env(): that drops everything but the app's own keys, and these are public host names.
+  const e = process.env;
+  if (!e['VERCEL']) return [];
+  return [e['VERCEL_URL'], e['VERCEL_BRANCH_URL'], e['VERCEL_PROJECT_PRODUCTION_URL']].filter((v): v is string => !!v);
+}
+
 /**
  * The Host header must name this server: a loopback name (any port) or a host
- * listed in `AEGIS_WEB_ALLOWED_HOSTS` (comma-separated `name[:port]`). The
+ * listed in `AEGIS_WEB_ALLOWED_HOSTS` (comma-separated `name[:port]`), or on Vercel one of the
+ * deployment hosts Vercel sets in `VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL`. The
  * server listens on 127.0.0.1 only, so another Host means DNS rebinding: a
  * page on evil.example whose name now resolves to 127.0.0.1 would otherwise
  * be "same-origin" with this app and could drive every route.
@@ -69,7 +82,8 @@ export function allowedHost(host: string | null): boolean {
   const name = h.startsWith('[') ? h.slice(0, h.indexOf(']') + 1) : h.replace(/:\d+$/, '');
   if (!/^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(:\d{1,5})?$/.test(h)) return false;
   if (LOOPBACK_NAMES.has(name)) return true;
-  const extra = (env()['AEGIS_WEB_ALLOWED_HOSTS'] ?? '')
+  const extra = [env()['AEGIS_WEB_ALLOWED_HOSTS'] ?? '', ...vercelHosts()]
+    .join(',')
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
@@ -77,7 +91,11 @@ export function allowedHost(host: string | null): boolean {
 }
 
 /** Run a route: refuse unknown hosts, map errors to JSON. Every API route goes through here. */
-export async function handle(req: Request, fn: () => Promise<unknown> | unknown): Promise<Response> {
+export async function handle(
+  req: Request,
+  fn: () => Promise<unknown> | unknown,
+  opts: { timeoutMs?: number; ratePerMinute?: number } = {},
+): Promise<Response> {
   const noStore = { 'Cache-Control': 'no-store' };
   if (!allowedHost(req.headers.get('host'))) {
     return Response.json({ error: 'unknown host' }, { status: 421, headers: noStore });
@@ -98,7 +116,7 @@ export async function handle(req: Request, fn: () => Promise<unknown> | unknown)
   } catch {
     // keep '' as the key
   }
-  if (rateLimited(`${clientId(req)} ${req.method} ${path}`)) {
+  if (rateLimited(`${clientId(req)} ${req.method} ${path}`, Date.now(), opts.ratePerMinute ?? ROUTE_RATE_PER_MINUTE)) {
     return Response.json({ error: 'too many requests' }, { status: 429, headers: { ...noStore, 'Retry-After': '60' } });
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -106,7 +124,7 @@ export async function handle(req: Request, fn: () => Promise<unknown> | unknown)
     const body = await Promise.race([
       Promise.resolve().then(fn),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Timeout()), ROUTE_TIMEOUT_MS);
+        timer = setTimeout(() => reject(new Timeout()), opts.timeoutMs ?? ROUTE_TIMEOUT_MS);
       }),
     ]);
     return Response.json(body, { headers: noStore });

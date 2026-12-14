@@ -14,5 +14,5 @@ export async function POST(req: Request) {
     if (b['action'] === 'fund-lp') return serviceFundLp(b);
     if (b['action'] === 'authorize') return serviceAuthorize(b);
     throw new BadRequest('unknown action');
-  });
+  }, { timeoutMs: 115_000 });
 }

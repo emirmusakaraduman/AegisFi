@@ -5,6 +5,10 @@
   "buildCommand": "pnpm run build",
   "regions": ["fra1"],
   "functions": {
-    "app/api/**/*.ts": { "maxDuration": 60 }
+    "app/api/**/*.ts": { "maxDuration": 60 },
+    "app/api/analyze/route.ts": { "maxDuration": 120 },
+    "app/api/scan-pool/route.ts": { "maxDuration": 300 },
+    "app/api/setup/service/route.ts": { "maxDuration": 120 },
+    "app/api/setup/submit/route.ts": { "maxDuration": 90 }
   }
 }

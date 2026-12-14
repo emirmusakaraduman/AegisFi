@@ -449,7 +449,7 @@ export async function fund(raw: unknown): Promise<{ funded: boolean }> {
   }
   const url = env()['FRIENDBOT_URL'];
   if (!url) throw new Error('FRIENDBOT_URL is not set');
-  const res = await fetch(`${url}?addr=${encodeURIComponent(address)}`);
+  const res = await fetch(`${url}?addr=${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new BadRequest(`friendbot returned HTTP ${res.status}`);
   return { funded: true };
 }
@@ -547,7 +547,7 @@ export async function status(raw: unknown): Promise<PoolStatusView> {
       const acc = await c.server.getAccount(address);
       out.account.exists = Boolean(acc);
       const horizon = (env()['HORIZON_URL'] ?? 'https://horizon-testnet.stellar.org').replace(/\/+$/, '');
-      const res = await fetch(`${horizon}/accounts/${address}`);
+      const res = await fetch(`${horizon}/accounts/${address}`, { signal: AbortSignal.timeout(10_000) });
       if (res.ok) {
         const body = (await res.json()) as { balances?: { asset_type: string; balance: string }[] };
         out.account.xlm = body.balances?.find((b) => b.asset_type === 'native')?.balance ?? null;

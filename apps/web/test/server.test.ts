@@ -441,6 +441,32 @@ describe('http and locality', () => {
     expect((await handle(at('localhost:3000'), () => ({ ok: true }))).status).toBe(200);
   });
 
+  it('on Vercel accepts the deployment hosts Vercel names, and only then', () => {
+    const keys = ['VERCEL', 'VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL'] as const;
+    expect(allowedHost('app-abc.vercel.app')).toBe(false);
+    vi.stubEnv('VERCEL', '1');
+    vi.stubEnv('VERCEL_URL', 'app-abc.vercel.app');
+    vi.stubEnv('VERCEL_PROJECT_PRODUCTION_URL', 'app.example.com');
+    try {
+      expect(allowedHost('app-abc.vercel.app')).toBe(true);
+      expect(allowedHost('APP.example.com')).toBe(true);
+      expect(allowedHost('evil.example')).toBe(false);
+    } finally {
+      for (const k of keys) vi.stubEnv(k, undefined as unknown as string);
+      vi.unstubAllEnvs();
+    }
+    expect(allowedHost('app-abc.vercel.app')).toBe(false);
+  });
+
+  it('a route can set its own timeout and per-caller rate limit', async () => {
+    const req = () => new Request('http://127.0.0.1:3000/api/x', { headers: { host: '127.0.0.1:3000' } });
+    const slow = await handle(req(), () => new Promise(() => undefined), { timeoutMs: 20 });
+    expect(slow.status).toBe(504);
+    let last = 200;
+    for (let i = 0; i < 3; i++) last = (await handle(new Request('http://127.0.0.1:3000/api/limited', { headers: { host: '127.0.0.1:3000' } }), () => ({ ok: true }), { ratePerMinute: 2 })).status;
+    expect(last).toBe(429);
+  });
+
   it('refuses a cross-site GET before the route runs, lets same-origin and address-bar GETs through', async () => {
     const get = (headers: Record<string, string>) => new Request('http://127.0.0.1:3000/api/x', { headers: { host: '127.0.0.1:3000', ...headers } });
     let ran = 0;

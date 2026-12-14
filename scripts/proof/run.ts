@@ -17,7 +17,7 @@
  * --check: exit 1 unless every claim passed (CI).
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,11 +53,40 @@ export function testLine(source: string, t: Pick<TestRef, 'runner' | 'name'>): n
   return i < 0 ? null : i + 1;
 }
 
-/** `test test::name ... ok` lines of libtest output. */
+/**
+ * Refuse a claims file that could pass for the wrong reason: an empty `tests` list
+ * (`[].every` is true), a repeated id, a test file that is not there, or a vitest file
+ * outside its package. Returns one message per problem.
+ */
+export function validateClaims(claims: Claim[], root: string = ROOT): string[] {
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  for (const c of claims) {
+    if (!c.id) problems.push('a claim has no id');
+    if (ids.has(c.id)) problems.push(`${c.id}: id is used twice`);
+    ids.add(c.id);
+    if (!Array.isArray(c.tests) || c.tests.length === 0) problems.push(`${c.id}: no tests (an empty claim would count as passed)`);
+    for (const t of c.tests ?? []) {
+      // A vitest package is a directory the file must sit in; a cargo package is a crate name.
+      if (t.runner === 'vitest' && !t.file?.startsWith(`${t.package}/`)) problems.push(`${c.id}: ${t.file} is not inside package ${t.package}`);
+      else if (!existsSync(join(root, t.file))) problems.push(`${c.id}: test file ${t.file} does not exist`);
+      if (!t.name) problems.push(`${c.id}: a test in ${t.file} has no name`);
+    }
+  }
+  return problems;
+}
+
+/** `test test::name ... ok` lines of libtest output. An `ignored` test did not run, so it is missing, not failed. */
 export function parseCargo(output: string): Map<string, Status> {
   const out = new Map<string, Status>();
-  for (const m of output.matchAll(/^test test::([\w:]+) \.\.\. (ok|FAILED|ignored)/gm)) out.set(m[1]!, m[2] === 'ok' ? 'passed' : 'failed');
+  for (const m of output.matchAll(/^test test::([\w:]+) \.\.\. (ok|FAILED|ignored)/gm)) out.set(m[1]!, m[2] === 'ok' ? 'passed' : m[2] === 'FAILED' ? 'failed' : 'missing');
   return out;
+}
+
+/** When a runner gave no results at all, show why (a build error, a crash) instead of a silent wall of "missing". */
+function explainEmpty(what: string, code: number, output: string): void {
+  const tail = output.trim().split(/\r?\n/).slice(-30).join('\n');
+  process.stderr.write(`\n${what} produced no test results (exit code ${code}). Last output:\n${tail}\n\n`);
 }
 
 /** vitest JSON reporter: "describe > it" → status. */
@@ -84,8 +113,10 @@ function run(cmd: string, args: string[], cwd: string): { code: number; out: str
 
 function cargoResults(pkg: string, names: string[]): { results: Map<string, Status>; command: string } {
   const args = ['test', '-p', pkg, '--lib', '--', '--exact', ...names.map((n) => `test::${n}`)];
-  const { out } = run('cargo', args, ROOT);
-  return { results: parseCargo(out), command: `cargo ${args.join(' ')}` };
+  const { code, out } = run('cargo', args, ROOT);
+  const results = parseCargo(out);
+  if (results.size === 0) explainEmpty(`cargo test -p ${pkg}`, code, out);
+  return { results, command: `cargo ${args.join(' ')}` };
 }
 
 function vitestResults(pkg: string, files: string[]): { results: Map<string, Status>; command: string } {
@@ -93,20 +124,27 @@ function vitestResults(pkg: string, files: string[]): { results: Map<string, Sta
   const outFile = join(dir, 'vitest.json');
   const rel = files.map((f) => f.slice(pkg.length + 1));
   const args = ['vitest', 'run', ...rel, '--reporter=json', `--outputFile=${outFile}`];
-  run('npx', args, join(ROOT, pkg));
+  const { code, out } = run('npx', args, join(ROOT, pkg));
   let json: unknown = {};
   try {
     json = JSON.parse(readFileSync(outFile, 'utf8'));
   } catch {
     json = {};
   }
-  return { results: parseVitest(json), command: `cd ${pkg} && npx vitest run ${rel.join(' ')}` };
+  const results = parseVitest(json);
+  if (results.size === 0) explainEmpty(`vitest in ${pkg}`, code, out);
+  return { results, command: `cd ${pkg} && npx vitest run ${rel.join(' ')}` };
 }
 
 function main(): number {
   const { values } = parseArgs({ options: { out: { type: 'string' }, check: { type: 'boolean' } } });
   const out = values.out ?? join(ROOT, 'apps', 'web', 'data', 'proof.json');
   const claims = (JSON.parse(readFileSync(join(ROOT, 'scripts', 'proof', 'claims.json'), 'utf8')) as { claims: Claim[] }).claims;
+  const problems = validateClaims(claims);
+  if (problems.length) {
+    process.stderr.write(`claims.json is not valid:\n${problems.map((p) => `  - ${p}`).join('\n')}\n`);
+    return 1;
+  }
   const all = claims.flatMap((c) => c.tests);
 
   // One run per cargo package and per vitest package.

@@ -1,7 +1,8 @@
-# AegisFi pitch (draft)
+# AegisFi pitch
 
-Every number below comes from the README and the tests. Re-check them against
-the repository before you send this anywhere (`pnpm proof`, `pnpm simulate`).
+Every number below comes from the README and the tests, and can be reproduced:
+`pnpm proof` re-runs the tests behind each claim, `pnpm simulate` re-runs the
+scenarios. Nothing here has been sent to anyone.
 
 ## One line
 
@@ -36,13 +37,20 @@ Stellar's tokenized-asset supply sits largely unused in lending.
      and the admin is a multisig.
 
 The claim, tested: however far the feed is pushed up, the debt drawn against
-the token is bounded by `supply_cap × price cap × c_factor`.
+the token is bounded by `supply_cap × price cap × c_factor` (exactly, times the
+debt reserve's `l_factor` over the debt price; see `docs/MAINNET.md`). The bound
+assumes the debt asset (USDC) holds its peg, the keeper keeps the reference price
+fresh, and the admin multisig does not loosen the limits (any loosening waits
+7 days in public).
 
 ## The result on the YieldBlox attack
 
 | | Without AegisFi | With AegisFi |
 | --- | --- | --- |
 | USDC an attacker can borrow | 1,000,196.70 | 11,140.97 |
+
+Simulated with the adapter's exact logic on the attack's own numbers, under the
+assumptions above (`pnpm simulate`; the test is listed on the `/proof` page).
 
 ## Why not just use a NAV feed?
 
@@ -64,11 +72,11 @@ feed never sets the price, the reference or the cap.
 
 ## What we are asking for
 
-A 30-day sprint (Instaward) to: deploy the latest contracts (D18, D19) to
-testnet, publish the CI-backed proof page, collect two weeks of read-only
-mainnet NAV data to calibrate D17, and run a testnet pilot with one real
-issuer or pool curator. After that: freeze the contracts and apply for the
-Soroban Audit Bank and an SCF Build Award.
+The latest contracts (D18, D19) are already on testnet and the CI-backed proof
+page is live, so the 30-day sprint (Instaward) is for what is still open:
+collect two weeks of read-only mainnet NAV data to calibrate D17, and run a
+testnet pilot with one real issuer or pool curator. After that: freeze the
+contracts and apply for the Soroban Audit Bank and an SCF Build Award.
 
 ## Known limits (say them first)
 
