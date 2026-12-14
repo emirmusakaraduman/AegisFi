@@ -8,3 +8,4 @@ export * from './scenarios.ts';
 export { DEFAULT_SIM_CONFIG_PATH, SimConfigError, buildContext, loadInputs, parseReportInputs, parseSimConfig, type LoadedInputs, type ReportInputs, type SimConfig } from './config.ts';
 export { SIM_REPORT_SCHEMA, SIM_REPORT_VERSION, runAll, summary, type SimulationReport } from './report.ts';
 export * from './extended.ts';
+export * from './backtest.ts';

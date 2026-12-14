@@ -1,7 +1,7 @@
 {
   "schema": "aegisfi.proof",
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-14T16:52:28.184Z",
+  "generatedAt": "2026-12-14T17:17:03.317Z",
   "environment": "local",
   "commit": null,
   "repoUrl": null,
@@ -736,6 +736,88 @@
           "line": 261,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"never liquidates anything with the adapter, because the pool keeps valuing the debt at 1\""
+        }
+      ]
+    },
+    {
+      "id": "real-blend-pool",
+      "statement": "Behind the real Blend v2 pool wasm (the file the testnet pool runs), a source pushed up to ×1,000 never lets the borrow pass supply × cap price × c_factor, while the same pool without the adapter lends about a million USDC against 13,003 USTRY.",
+      "source": "Contract tests · real pool",
+      "suite": "contracts/aegis-adapter",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "cargo",
+          "name": "blend_pool::the_real_pool_lends_the_honest_limit_and_not_more",
+          "file": "contracts/aegis-adapter/src/test/blend_pool.rs",
+          "line": 255,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::blend_pool::the_real_pool_lends_the_honest_limit_and_not_more"
+        },
+        {
+          "runner": "cargo",
+          "name": "blend_pool::without_the_adapter_a_pushed_source_makes_the_pool_lend_about_a_million",
+          "file": "contracts/aegis-adapter/src/test/blend_pool.rs",
+          "line": 270,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::blend_pool::without_the_adapter_a_pushed_source_makes_the_pool_lend_about_a_million"
+        },
+        {
+          "runner": "cargo",
+          "name": "blend_pool::with_the_adapter_the_pool_stops_at_the_bound_whatever_the_push",
+          "file": "contracts/aegis-adapter/src/test/blend_pool.rs",
+          "line": 282,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::blend_pool::with_the_adapter_the_pool_stops_at_the_bound_whatever_the_push"
+        },
+        {
+          "runner": "cargo",
+          "name": "blend_pool::the_window_config_gives_the_same_bound",
+          "file": "contracts/aegis-adapter/src/test/blend_pool.rs",
+          "line": 305,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::blend_pool::the_window_config_gives_the_same_bound"
+        },
+        {
+          "runner": "cargo",
+          "name": "blend_pool::a_silent_source_makes_the_real_pool_revert_the_borrow",
+          "file": "contracts/aegis-adapter/src/test/blend_pool.rs",
+          "line": 313,
+          "status": "passed",
+          "command": "cargo test -p aegis-adapter --lib -- --exact test::blend_pool::a_silent_source_makes_the_real_pool_revert_the_borrow"
+        }
+      ]
+    },
+    {
+      "id": "backtest-real-history",
+      "statement": "Replayed on 396 days of real USTRY/USDC history, the risk report's volatility haircut covers every one-, three- and seven-day window, c_factor leaves more room than the worst realized loss, and no honest day trips the confirmation window, the hard band or the cap.",
+      "source": "Simulator · backtest",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "backtest on the committed history > the risk report's haircut covers every window of the real history",
+          "file": "packages/simulator/test/backtest.test.ts",
+          "line": 32,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/backtest.test.ts -t \"the risk report's haircut covers every window of the real history\""
+        },
+        {
+          "runner": "vitest",
+          "name": "backtest on the committed history > c_factor leaves more room than the worst realized loss at every horizon",
+          "file": "packages/simulator/test/backtest.test.ts",
+          "line": 39,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/backtest.test.ts -t \"c_factor leaves more room than the worst realized loss at every horizon\""
+        },
+        {
+          "runner": "vitest",
+          "name": "backtest on the committed history > no honest day trips the confirmation window, the hard band or the cap at the tested ref ages",
+          "file": "packages/simulator/test/backtest.test.ts",
+          "line": 43,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/backtest.test.ts -t \"no honest day trips the confirmation window, the hard band or the cap at the tested ref ages\""
         }
       ]
     }

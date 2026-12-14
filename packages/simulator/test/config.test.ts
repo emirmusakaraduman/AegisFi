@@ -136,7 +136,7 @@ describe('cli', () => {
 
   it('parses arguments', () => {
     expect(parseCliArgs(['--help'])).toBeNull();
-    expect(parseCliArgs([])).toEqual({ configPath: DEFAULT_SIM_CONFIG_PATH, out: undefined, extended: false });
+    expect(parseCliArgs([])).toEqual({ configPath: DEFAULT_SIM_CONFIG_PATH, out: undefined, extended: false, backtest: false });
     expect(() => parseCliArgs(['--nope'])).toThrow(SimConfigError);
   });
 
