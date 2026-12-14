@@ -264,6 +264,9 @@ pub enum AdapterError {
     /// `confirm_secs` of an asset with a NAV check (D17): the adapter would
     /// not read enough records to confirm a fall and would fail open.
     InvalidSourceResolution = 20,
+    /// The constructor was given the same address as admin and guardian: the
+    /// guardian's veto only means something as a separate key (D10).
+    SameAdminAndGuardian = 21,
 }
 
 /// Basis points in 1.
@@ -1082,6 +1085,14 @@ impl AegisAdapter {
         source_oracle: Address,
         nav_oracle: Option<Address>,
     ) {
+        if admin == guardian {
+            panic_with_error!(&env, AdapterError::SameAdminAndGuardian);
+        }
+        // One contract as both source and NAV would make the NAV check agree
+        // with the very price it is meant to check (D17).
+        if nav_oracle.as_ref() == Some(&source_oracle) {
+            panic_with_error!(&env, AdapterError::InvalidNavOracle);
+        }
         let decimals = SourceOracleClient::new(&env, &source_oracle).decimals();
         if decimals > 18 {
             panic_with_error!(&env, AdapterError::InvalidSourceDecimals);
@@ -1159,7 +1170,7 @@ impl AegisAdapter {
                     data,
                     now,
                     || match src.try_prices(asset, &MAX_WINDOW_RECORDS) {
-                        Ok(Ok(Some(records))) => Some(records),
+                        Ok(Ok(Some(records))) => Some(bounded_records(records)),
                         _ => None,
                     },
                     || stored_good.clone(),
@@ -1280,8 +1291,8 @@ impl AegisAdapter {
                 });
             }
             PriceMode::Guarded => {
-                let raw = match source(&env).try_prices(&asset, &records) {
-                    Ok(Ok(Some(raw))) => raw,
+                let raw = match source(&env).try_prices(&asset, &records.min(MAX_WINDOW_RECORDS)) {
+                    Ok(Ok(Some(raw))) => bounded_records(raw),
                     _ => return None,
                 };
                 let now = env.ledger().timestamp();
@@ -1493,6 +1504,9 @@ impl AegisAdapter {
     /// Apply a queued source oracle once its `eta` has passed (anyone can call).
     pub fn apply_source_oracle(env: Env) {
         let queued = take_queued(&env, &DataKey::QueuedSource);
+        if Some(&queued.address) == Self::nav_oracle(env.clone()).as_ref() {
+            panic_with_error!(&env, AdapterError::InvalidNavOracle);
+        }
         let next = SourceOracleClient::new(&env, &queued.address);
         if next.decimals() != Self::decimals(env.clone()) {
             panic_with_error!(&env, AdapterError::InvalidSourceDecimals);
@@ -1623,11 +1637,24 @@ impl AegisAdapter {
         let old_nav_oracle = Self::nav_oracle(env.clone());
         match &queued.address {
             Some(nav) => {
+                if Some(nav) == s.get::<_, Address>(&DataKey::SourceOracle).as_ref() {
+                    panic_with_error!(&env, AdapterError::InvalidNavOracle);
+                }
                 let nav_decimals = check_nav_oracle(&env, nav);
                 s.set(&DataKey::NavOracle, nav);
                 s.set(&DataKey::NavDecimals, &nav_decimals);
             }
             None => {
+                // Removing the NAV oracle under an asset that still has a NAV
+                // check would turn D17 and D19 off without a word (fail open).
+                // Switch those checks off first (`nav_off`, or a queued config).
+                for asset in Self::assets(env.clone()).iter() {
+                    if let Some(config) = Self::asset_config(env.clone(), asset) {
+                        if config.nav_asset != NavAsset::Off {
+                            panic_with_error!(&env, AdapterError::InvalidNavOracle);
+                        }
+                    }
+                }
                 s.remove(&DataKey::NavOracle);
                 s.remove(&DataKey::NavDecimals);
             }
@@ -1811,6 +1838,18 @@ impl AegisAdapter {
         s.set(&DataKey::Admin, &new_admin);
         s.remove(&DataKey::PendingAdmin);
         s.remove(&DataKey::PendingAdminAt);
+        // Whatever the old admin queued is dropped: a key that was taken over
+        // must not leave a change that anyone can apply 7 days later. The new
+        // admin queues again what it wants.
+        s.remove(&DataKey::QueuedSource);
+        s.remove(&DataKey::QueuedGuardian);
+        s.remove(&DataKey::QueuedNavOracle);
+        s.remove(&DataKey::QueuedRefUpdater);
+        for asset in Self::assets(env.clone()).iter() {
+            env.storage()
+                .persistent()
+                .remove(&DataKey::QueuedConfig(asset));
+        }
         extend_instance(&env);
         AdminSet {
             old_admin,
@@ -1931,6 +1970,18 @@ impl AegisAdapter {
     /// Ledger time of the asset's last immediate `set_ref_price`, if any.
     pub fn ref_step_at(env: Env, asset: Asset) -> Option<u64> {
         env.storage().persistent().get(&DataKey::RefStepAt(asset))
+    }
+}
+
+/// At most `MAX_WINDOW_RECORDS` records of a source answer (the newest come
+/// first). A misbehaving source that returns more cannot make the loops over
+/// the window cost more than the adapter budgeted for; the cost of receiving
+/// the answer is the source's, and a failing call is already `None`.
+fn bounded_records(records: Vec<PriceData>) -> Vec<PriceData> {
+    if records.len() > MAX_WINDOW_RECORDS {
+        records.slice(..MAX_WINDOW_RECORDS)
+    } else {
+        records
     }
 }
 

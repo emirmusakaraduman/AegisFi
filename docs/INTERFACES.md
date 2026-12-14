@@ -59,6 +59,7 @@ teknik gerçekler") differs from the source, §1 lists it.
 - [29. Pool guard reserve limits (D18, 2026-12-07)](#29-pool-guard-reserve-limits-d18-2026-12-07)
 - [30. Standby on a source outage (D19, 2026-12-07)](#30-standby-on-a-source-outage-d19-2026-12-07)
 - [31. Thin markets, Precept, pool table, audit (2026-12-07)](#31-thin-markets-precept-pool-table-audit-2026-12-07)
+- [32. Hardening round (2026-12-14)](#32-hardening-round-2026-12-14)
 <!-- index:end -->
 
 ## 0. Sources
@@ -2626,3 +2627,13 @@ while `lastprice` still answers; `admin_call(set_status, [0])` reopens it.
   Blend has no on-chain pool registry; pools are added to the list by hand.
 - **Audit:** `docs/AUDIT.md` (Soroban Security Audit Bank needs SCF funding
   first; scope, priorities, package). Pilot drafts: `docs/outreach/` (not sent).
+
+## 32. Hardening round (2026-12-14)
+
+Adapter changes from the 2026-12-14 audit round (details: `docs/decisions/D17.md`, "Hardening round").
+
+- New error `SameAdminAndGuardian = 21`: the constructor refuses one address as admin and guardian.
+- `InvalidNavOracle` (#18) is also returned when the NAV oracle would be the source oracle (constructor, `apply_nav_oracle`, `apply_source_oracle`), and when `apply_nav_oracle(None)` would leave an asset with a NAV check and no oracle.
+- `accept_admin` removes the queued source, guardian, NAV oracle, ref updater and every queued asset config.
+- Source answers read by `lastprice` (the window) and `prices` are cut to `MAX_WINDOW_RECORDS`; `prices(asset, records)` clamps `records` to it.
+- Pool guard: `extend_ttl` is covered by a test; `pnpm status` reports the guard's instance TTL (`TTL_LOW` / `TTL_CRITICAL`, subject `pool-guard`).

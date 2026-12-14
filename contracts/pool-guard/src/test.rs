@@ -742,3 +742,26 @@ fn precept_a_pool_behind_an_unaliased_7_decimal_rescaler_of_the_adapter_is_accep
 }
 
 mod edges;
+
+#[test]
+fn anyone_can_extend_the_ttl_of_the_guard_and_its_limits() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+    let s = setup();
+    let id = s.guard.address.clone();
+    // Let the entries age, then extend with nobody's signature.
+    let seq = s.env.ledger().sequence();
+    s.env.ledger().set_sequence_number(seq + 10 * 17_280);
+    s.env.set_auths(&[]);
+    s.guard.extend_ttl();
+    s.env.as_contract(&id, || {
+        let full = 30 * 17_280;
+        assert_eq!(s.env.storage().instance().get_ttl(), full);
+        assert_eq!(
+            s.env
+                .storage()
+                .persistent()
+                .get_ttl(&crate::DataKey::Limit(s.rwa.clone())),
+            full
+        );
+    });
+}

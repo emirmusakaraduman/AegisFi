@@ -869,6 +869,84 @@ fn admin_transfer_takes_two_steps() {
 }
 
 #[test]
+fn an_admin_transfer_drops_what_the_old_admin_queued() {
+    let s = setup();
+    // The old admin queues one change of each kind.
+    let other = Address::generate(&s.env);
+    s.adapter.queue_asset_config(&s.ustry, &guarded());
+    s.adapter
+        .queue_source_oracle(&register_mock(&s.env, &s.admin, DECIMALS));
+    s.adapter.queue_guardian(&other);
+    s.adapter.queue_ref_updater(&other);
+    s.adapter.queue_nav_oracle(&None);
+    assert!(s.adapter.queued_asset_config(&s.ustry).is_some());
+    assert!(s.adapter.queued_source_oracle().is_some());
+    assert!(s.adapter.queued_guardian().is_some());
+    assert!(s.adapter.queued_ref_updater().is_some());
+    assert!(s.adapter.queued_nav_oracle().is_some());
+
+    let new_admin = Address::generate(&s.env);
+    s.adapter.set_admin(&new_admin);
+    s.adapter.accept_admin();
+
+    // None of it survives, so none of it can be applied 7 days later.
+    assert_eq!(s.adapter.queued_asset_config(&s.ustry), None);
+    assert_eq!(s.adapter.queued_source_oracle(), None);
+    assert_eq!(s.adapter.queued_guardian(), None);
+    assert_eq!(s.adapter.queued_ref_updater(), None);
+    assert_eq!(s.adapter.queued_nav_oracle(), None);
+    after_delay(&s.env);
+    assert_eq!(
+        s.adapter.try_apply_asset_config(&s.ustry),
+        Err(Ok(AdapterError::NothingQueued.into()))
+    );
+    assert_eq!(
+        s.adapter.try_apply_source_oracle(),
+        Err(Ok(AdapterError::NothingQueued.into()))
+    );
+}
+
+#[test]
+fn the_constructor_refuses_one_address_for_admin_and_guardian() {
+    let env = Env::default();
+    let admin = Address::generate(&env);
+    let mock_id = register_mock(&env, &admin, DECIMALS);
+    let deploy = |guardian: Address| {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            env.register(
+                AegisAdapter,
+                (admin.clone(), guardian, mock_id.clone(), None::<Address>),
+            )
+        }))
+        .is_ok()
+    };
+    assert!(!deploy(admin.clone()));
+    assert!(deploy(Address::generate(&env)));
+}
+
+#[test]
+fn the_nav_oracle_cannot_be_the_source_oracle() {
+    let env = Env::default();
+    let admin = Address::generate(&env);
+    let mock_id = register_mock(&env, &admin, DECIMALS);
+    let deploy = |nav: Address| {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            env.register(
+                AegisAdapter,
+                (
+                    admin.clone(),
+                    Address::generate(&env),
+                    mock_id.clone(),
+                    Some(nav),
+                ),
+            )
+        }))
+        .is_ok()
+    };
+    assert!(!deploy(mock_id.clone()));
+}
+
+#[test]
 fn only_the_proposed_admin_can_accept() {
     let s = setup();
     let proposed = Address::generate(&s.env);
@@ -1775,10 +1853,13 @@ fn the_guardian_cannot_cancel_its_own_replacement_or_the_admin_transfer() {
     assert!(s.adapter.try_accept_admin().is_err());
     assert_eq!(s.adapter.pending_admin(), Some(multisig.clone()));
 
-    // 4. Both changes complete without the guardian.
+    // 4. The transfer completes without the guardian. It drops what the old
+    //    admin queued, so the new admin queues the replacement again.
     s.env.mock_all_auths();
     s.adapter.accept_admin();
     assert_eq!(s.adapter.admin(), multisig);
+    assert_eq!(s.adapter.queued_guardian(), None);
+    s.adapter.queue_guardian(&next);
     after_delay(&s.env);
     s.adapter.apply_guardian();
     assert_eq!(s.adapter.guardian(), next);
@@ -2732,9 +2813,18 @@ fn d17_the_nav_oracle_changes_through_the_queue() {
         &(t - 10),
     );
     assert_eq!(s.adapter.nav_price(&s.ustry), Some(pd(REF, t - 10)));
-    // Removal: the check finds no NAV and gives D16.
+    // Removal under an asset that still has a NAV check is refused: it would
+    // switch D17 and D19 off without a word.
     s.adapter.queue_nav_oracle(&None);
     after_delay(&s.env);
+    assert_eq!(
+        s.adapter.try_apply_nav_oracle(),
+        Err(Ok(AdapterError::InvalidNavOracle.into()))
+    );
+    assert_eq!(s.adapter.nav_oracle(), Some(next.clone()));
+    // With the check switched off first, the removal goes through and the
+    // asset gives D16.
+    s.adapter.nav_off(&s.admin, &s.ustry);
     s.adapter.apply_nav_oracle();
     assert_eq!(s.adapter.nav_oracle(), None);
     let t = s.env.ledger().timestamp();
@@ -3258,4 +3348,21 @@ fn a_source_swap_is_refused_when_its_resolution_cannot_confirm_a_fall() {
         n.s.adapter.try_apply_source_oracle(),
         Err(Ok(AdapterError::InvalidSourceResolution.into()))
     );
+}
+
+#[test]
+fn a_source_answer_longer_than_the_window_is_cut_to_the_window() {
+    let env = Env::default();
+    let mut v = soroban_sdk::Vec::<PriceData>::new(&env);
+    for i in 0..(crate::MAX_WINDOW_RECORDS + 5) {
+        v.push_back(pd(REF, NOW - i as u64));
+    }
+    let cut = crate::bounded_records(v);
+    assert_eq!(cut.len(), crate::MAX_WINDOW_RECORDS);
+    // The newest records (first) are the ones kept.
+    assert_eq!(cut.get(0), Some(pd(REF, NOW)));
+    // A short answer passes unchanged.
+    let mut short = soroban_sdk::Vec::<PriceData>::new(&env);
+    short.push_back(pd(REF, NOW));
+    assert_eq!(crate::bounded_records(short.clone()), short);
 }

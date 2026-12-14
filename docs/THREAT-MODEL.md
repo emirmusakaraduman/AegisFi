@@ -83,8 +83,10 @@ not priced).
 | A17 | SSRF through the issuer's `home_domain` (SEP-1 fetch) | Public DNS names only (no IPs, ports, `localhost`, private suffixes), the name must resolve only to public addresses, `https`, no redirects, 100 KB streamed limit, timeout, generic errors | DNS rebinding between the check and the fetch; the web app runs locally |
 | A18 | A token naming itself after another (`name()` = `USDC:G…`) in a pool scan | The name is kept only if the address is that asset's SAC on the network (`verifiedSacName`) | — |
 | A19 | Footprint failure: a price-dependent write in `lastprice` | `lastprice` writes nothing but TTL; only `poke` stores (D16, tests `lastprice_writes_no_storage`, `d17_a_hold_writes_no_storage`) | The NAV read (D17) and the window's history read happen only on some prices, like any source read whose keys change with each record: a transaction simulated before a new record may need re-simulating |
-| A20 | Dependency or CI supply chain (npm, crates, GitHub Actions, the stellar-cli download) | `pnpm install --frozen-lockfile`; Actions pinned by commit hash; stellar-cli checked against a pinned SHA-256; CI has read-only permissions and no secrets; `pnpm audit --prod` (high), `cargo deny check advisories` and a gitleaks scan on every push; Dependabot proposes weekly updates (`.github/dependabot.yml`) | Advisories only (no licence or duplicate checks); a compromised pinned action hash is not detected until it is rotated |
+| A20 | Dependency or CI supply chain (npm, crates, GitHub Actions, the stellar-cli download) | `pnpm install --frozen-lockfile`; Actions pinned by commit hash; stellar-cli checked against a pinned SHA-256; CI has read-only permissions and no secrets; `pnpm audit --prod` (high), `cargo deny check advisories bans sources` and a gitleaks scan on every push; Dependabot proposes weekly updates (`.github/dependabot.yml`) | No licence check yet; duplicate versions only warn; a compromised pinned action hash is not detected until it is rotated |
 | A21 | A testnet script spends or deploys by accident, or loses a key | Scripts refuse any network but testnet; keys are written to `.env` (git-ignored) before anything is sent and are never printed; a re-run resumes from saved state (`setup-pool`) or reuses contracts with the same wasm (`deploy-oracles`); replacing the adapter needs `--force`; `--dry-run` prints the plan without a key, a file write or a transaction | `.env` is plain text on the operator's machine; testnet keys only |
+| A22 | A taken-over admin key leaves a queued change (source, guardian, NAV oracle, ref updater, config) and then hands the admin role away | `accept_admin` drops every queue (D17 hardening, test `an_admin_transfer_drops_what_the_old_admin_queued`); the guardian can still cancel anything queued before | Between the takeover and the transfer the 7-day queue and the guardian are the only brakes; a guardian key that is itself compromised or absent cannot cancel |
+| A23 | The NAV oracle is removed (or made the source) so D17 and D19 go quiet | `apply_nav_oracle(None)` is refused while an asset has a NAV check; the NAV oracle may not be the source oracle (`InvalidNavOracle`) | An asset's NAV check can still be switched off on purpose (`nav_off`, a queued config) |
 
 ## 5. Invariants for an auditor
 
@@ -138,7 +140,7 @@ through the contract never answer above the cap or older than the window), and
 stellar contract build            # first: the tests load the mock oracle's wasm
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace            # 116 adapter, 28 pool guard, 16 mock oracle (2026-12-12)
+cargo test --workspace            # 120 adapter, 29 pool guard, 16 mock oracle (2026-12-14)
 corepack pnpm install --frozen-lockfile
 corepack pnpm -r run build
 corepack pnpm -r run typecheck

@@ -400,7 +400,7 @@ export async function readSnapshot(soroban: Soroban, adapterId: string, poolId: 
       assets,
     },
     pool,
-    guard: opts.guardId ? { id: opts.guardId, queuedPoolAdmin: asQueuedAddress(await soroban.view(opts.guardId, 'queued_pool_admin').catch(() => null)), limits: await readGuardLimits(soroban, opts.guardId, pool?.reserves.map((r) => r.asset) ?? []) } : null,
+    guard: opts.guardId ? { id: opts.guardId, instanceLiveUntil: await liveUntil(soroban, new Contract(opts.guardId).getFootprint()), queuedPoolAdmin: asQueuedAddress(await soroban.view(opts.guardId, 'queued_pool_admin').catch(() => null)), limits: await readGuardLimits(soroban, opts.guardId, pool?.reserves.map((r) => r.asset) ?? []) } : null,
   };
 }
 
