@@ -143,7 +143,7 @@ through the contract never answer above the cap or older than the window), and
 stellar contract build            # first: the tests load the mock oracle's wasm
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace            # 124 adapter, 30 pool guard, 16 mock oracle (2026-12-14)
+cargo test --workspace            # 129 adapter, 30 pool guard, 16 mock oracle (2026-12-14)
 corepack pnpm install --frozen-lockfile
 corepack pnpm -r run build
 corepack pnpm -r run typecheck

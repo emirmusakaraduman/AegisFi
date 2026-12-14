@@ -78,4 +78,4 @@ Soroban Audit Bank and an SCF Build Award.
   thin market deep.
 - The adapter's admin multisig is the root of trust. On testnet one operator
   holds the keys.
-- No audit yet, and no revenue model decided.
+- No audit yet, and no revenue model decided (a recommendation is in `docs/REVENUE.md`).

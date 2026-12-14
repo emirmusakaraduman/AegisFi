@@ -32,7 +32,7 @@ multisig or a compromised Stellar network.
 This is a small project without a funded bounty program yet. Reports are
 acknowledged on a best-effort basis, and a fix or a written assessment follows
 as soon as practical. A bug bounty is planned after the independent audit
-(`docs/AUDIT.md`). Reporters are credited in the fix unless they prefer not to
+(`docs/AUDIT.md`); the draft program is `docs/BOUNTY.md`. Reporters are credited in the fix unless they prefer not to
 be.
 
 Please give reasonable time to fix before public disclosure, and do not test

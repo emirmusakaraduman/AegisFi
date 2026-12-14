@@ -83,6 +83,8 @@ pilot, not an assumption of it.
 
 ## 7. Revenue options (not decided)
 
+Weighed, with a recommended order, in [`REVENUE.md`](REVENUE.md).
+
 Listed so partners can react; none is assumed, and each has a conflict to manage.
 
 | Option | Who pays | Conflict and mitigation |
