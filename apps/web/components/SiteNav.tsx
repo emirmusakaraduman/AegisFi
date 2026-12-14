@@ -17,8 +17,7 @@ export function SiteNav() {
   return (
     <nav className="site-nav" aria-label={s.nav.site}>
       <A className="brand" href={home ? '#top' : '/'}>
-        <img src="/logo.png" alt="" width={38} height={38} />
-        AegisFi
+        <img src="/logo-wordmark.png" alt="AegisFi" width={158} height={40} />
       </A>
       <div className="site-links">
         {!onWorkbench && (

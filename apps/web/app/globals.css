@@ -576,7 +576,7 @@ details p, details ul { margin-top: 6px; }
 .lang-switch button { border: 0; border-radius: 0; padding: 3px 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: var(--text-2); }
 .lang-switch button.on { background: var(--gold); color: var(--on-accent); }
 .lang-switch button:hover:not(:disabled):not(.on) { background: rgba(255, 255, 255, 0.08); }
-@media (max-width: 760px) { .site-nav { gap: 8px; padding-left: 14px; padding-right: 14px; } .site-links { gap: 8px; } .site-links .net-pill { display: none; } .brand { font-size: 19px; gap: 8px; } .brand img { width: 30px; height: 30px; } }
+@media (max-width: 760px) { .site-nav { gap: 8px; padding-left: 14px; padding-right: 14px; } .site-links { gap: 8px; } .site-links .net-pill { display: none; } .brand { font-size: 19px; gap: 8px; } .brand img { width: 119px; height: 30px; } }
 .lesson-grid > * { min-width: 0; }
 .chart-bar .svc-mod { white-space: normal; }
 
