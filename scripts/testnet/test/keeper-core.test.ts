@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_KEEPER_THRESHOLDS, capPrice, aboveHardBand, formatDecision, planPokes, storable, type KeeperAssetInput } from '../src/keeper-core.ts';
+import { DEFAULT_KEEPER_THRESHOLDS, capPrice, aboveHardBand, formatDecision, guardExtendDue, planPokes, storable, type KeeperAssetInput } from '../src/keeper-core.ts';
 import { FIXED, GUARDED, NOW, RWA, USDC, p } from './status-fixtures.ts';
 
 const asset = (o: Partial<KeeperAssetInput> = {}): KeeperAssetInput => ({
@@ -78,5 +78,22 @@ describe('planPokes', () => {
   it('formats one line per decision', () => {
     expect(formatDecision(one())).toBe('AEGRWA   poke stored none      no last good price stored yet');
     expect(formatDecision(one({ sourcePrice: { price: p(2.16), timestamp: NOW } }))).toMatch(/\[warning: the stored price will not cover a pump held past the window\]$/);
+  });
+});
+
+describe('guardExtendDue (the pool guard TTL)', () => {
+  const day = 17_280;
+  it('extends only when fewer than 25 days are left', () => {
+    expect(guardExtendDue(1_000_000 + 30 * day, 1_000_000)).toBe(false);
+    expect(guardExtendDue(1_000_000 + 25 * day, 1_000_000)).toBe(false);
+    expect(guardExtendDue(1_000_000 + 25 * day - 1, 1_000_000)).toBe(true);
+    expect(guardExtendDue(1_000_000 + 2 * day, 1_000_000)).toBe(true);
+  });
+  it('extends when the TTL is unknown or already past', () => {
+    expect(guardExtendDue(null, 1_000_000)).toBe(true);
+    expect(guardExtendDue(999_000, 1_000_000)).toBe(true);
+  });
+  it('honours another threshold', () => {
+    expect(guardExtendDue(1_000_000 + 10 * day, 1_000_000, 5)).toBe(false);
   });
 });

@@ -555,6 +555,44 @@ fn generate() -> String {
         }
     }
 
+    // Downward ref moves against the source's recent window (D13): the cap
+    // must cover every usable record. Zero and future records are ignored.
+    let mut covers_records = Vec::new();
+    let mut rnd = xorshift(0xD13_0C0E);
+    let env = Env::default();
+    for c in named_configs() {
+        for _ in 0..30 {
+            let new_ref = 1 + (c.ref_price * ((rnd() % 200) as i128)) / 100;
+            let n = 1 + rnd() % 4;
+            let mut records = soroban_sdk::Vec::<PriceData>::new(&env);
+            let mut json = Vec::new();
+            for _ in 0..n {
+                let price = match rnd() % 8 {
+                    0 => 0,
+                    _ => 1 + (c.ref_price * ((rnd() % 200) as i128)) / 100,
+                };
+                let timestamp = if rnd().is_multiple_of(6) {
+                    NOW + 1 + rnd() % 100
+                } else {
+                    NOW - rnd() % 3_600
+                };
+                records.push_back(pd(price, timestamp));
+                json.push(format!(
+                    "{{\"price\":\"{}\",\"timestamp\":\"{}\"}}",
+                    price, timestamp
+                ));
+            }
+            covers_records.push(format!(
+                "{{\"config\":{},\"newRef\":\"{}\",\"records\":[{}],\"now\":\"{}\",\"allowed\":{}}}",
+                cfg_json(&c),
+                new_ref,
+                json.join(","),
+                NOW,
+                crate::ref_covers_records(&c, new_ref, &records, NOW)
+            ));
+        }
+    }
+
     // Stateful sequences through the contract (D15, D16): source writes,
     // reads and pokes over time, with the stored price after each step.
     let mut sequences = Vec::new();
@@ -801,13 +839,14 @@ fn generate() -> String {
         .collect();
 
     format!(
-        "{{\n\"generatedBy\":\"contracts/aegis-adapter/src/test.rs parity::adapter_vectors_match_the_fixture\",\n\"checkPrice\":[\n{}\n],\n\"lastprice\":[\n{}\n],\n\"window\":[\n{}\n],\n\"stored\":[\n{}\n],\n\"storable\":[\n{}\n],\n\"refCovers\":[\n{}\n],\n\"sequences\":[\n{}\n],\n\"nav\":[\n{}\n],\n\"standby\":[\n{}\n],\n\"validate\":[\n{}\n]\n}}\n",
+        "{{\n\"generatedBy\":\"contracts/aegis-adapter/src/test.rs parity::adapter_vectors_match_the_fixture\",\n\"checkPrice\":[\n{}\n],\n\"lastprice\":[\n{}\n],\n\"window\":[\n{}\n],\n\"stored\":[\n{}\n],\n\"storable\":[\n{}\n],\n\"refCovers\":[\n{}\n],\n\"refCoversRecords\":[\n{}\n],\n\"sequences\":[\n{}\n],\n\"nav\":[\n{}\n],\n\"standby\":[\n{}\n],\n\"validate\":[\n{}\n]\n}}\n",
         check_json.join(",\n"),
         last.join(",\n"),
         window.join(",\n"),
         stored.join(",\n"),
         storable_json.join(",\n"),
         covers.join(",\n"),
+        covers_records.join(",\n"),
         sequences.join(",\n"),
         nav.join(",\n"),
         standby.join(",\n"),

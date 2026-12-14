@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bandOf, capPrice, checkPrice, checkPriceNav, lastprice, pokeStored, refCoversSource, standbyPrice, storable, usableStored, validateConfig, type AssetConfig, type PriceData } from '../src/adapter.ts';
+import { bandOf, capPrice, checkPrice, checkPriceNav, lastprice, pokeStored, refCoversRecords, refCoversSource, standbyPrice, storable, usableStored, validateConfig, type AssetConfig, type PriceData } from '../src/adapter.ts';
 
 /**
  * Vectors written by the contract's own test
@@ -18,6 +18,7 @@ interface Fixture {
   stored: { config: ConfigJson; source: PdJson; history: NonNullable<PdJson>[]; stored: PdJson; now: string; result: PdJson }[];
   storable: { config: ConfigJson; source: PdJson; now: string; result: PdJson }[];
   refCovers: { config: ConfigJson; newRef: string; source: string; allowed: boolean }[];
+  refCoversRecords: { config: ConfigJson; newRef: string; records: { price: string; timestamp: string }[]; now: string; allowed: boolean }[];
   sequences: { config: ConfigJson; steps: { now: string; wrote: PdJson; latest: PdJson; history: NonNullable<PdJson>[]; op: 'read' | 'poke'; result: PdJson; stored: PdJson }[] }[];
   nav: { config: ConfigJson; source: PdJson; history: NonNullable<PdJson>[]; stored: PdJson; nav: PdJson; now: string; result: PdJson; held: boolean }[];
   standby: { config: ConfigJson; stored: PdJson; nav: PdJson; now: string; result: PdJson }[];
@@ -125,6 +126,15 @@ describe('TypeScript adapter == Soroban contract', () => {
     for (const v of fixture.refCovers) expect(refCoversSource(cfg(v.config), BigInt(v.newRef), BigInt(v.source)), JSON.stringify(v)).toBe(v.allowed);
     expect(fixture.refCovers.some((v) => v.allowed)).toBe(true);
     expect(fixture.refCovers.some((v) => !v.allowed)).toBe(true);
+  });
+
+  it('ref_covers_records (D13): a ref cut must cover the source window, not just its latest price', () => {
+    for (const v of fixture.refCoversRecords) {
+      const records = v.records.map((r) => ({ price: BigInt(r.price), timestamp: BigInt(r.timestamp) }));
+      expect(refCoversRecords(cfg(v.config), BigInt(v.newRef), records, BigInt(v.now)), JSON.stringify(v)).toBe(v.allowed);
+    }
+    expect(fixture.refCoversRecords.some((v) => v.allowed)).toBe(true);
+    expect(fixture.refCoversRecords.some((v) => !v.allowed)).toBe(true);
   });
 
   it('sequences (D15, D16): reads store nothing, pokes store the clamped record, through the contract', () => {

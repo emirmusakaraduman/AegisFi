@@ -33,19 +33,20 @@
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { Keypair, StrKey } from '@stellar/stellar-sdk';
+import { Contract, Keypair, StrKey } from '@stellar/stellar-sdk';
 import { EnvFile } from './env-file.ts';
-import { DEFAULT_KEEPER_THRESHOLDS, formatDecision, planPokes, type KeeperAssetInput, type KeeperThresholds } from './keeper-core.ts';
+import { DEFAULT_KEEPER_THRESHOLDS, formatDecision, guardExtendDue, planPokes, type KeeperAssetInput, type KeeperThresholds } from './keeper-core.ts';
 import { i128, u64 } from './blend.ts';
 import { errorText, fundWithFriendbot } from './retry.ts';
 import { Soroban, sep40AssetScVal, testnetSettings } from './soroban.ts';
-import { asConfig, asPrice } from './status.ts';
+import { asConfig, asPrice, stateGuard } from './status.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const MIN_INTERVAL_SECS = 30;
 
 const USAGE = `Usage: node scripts/testnet/src/keeper.ts [options]
   --adapter <C...>     adapter contract (default: AEGIS_ADAPTER_ID)
+  --guard <C...>       pool guard whose TTL the keeper keeps up (default: AEGIS_POOL_GUARD_ID or the deployment state; none: skipped)
   --interval <secs>    seconds between rounds (default: AEGIS_KEEPER_INTERVAL_SECS or 300, minimum ${MIN_INTERVAL_SECS})
   --refresh <secs>     poke when the stored price is at least this old (default: AEGIS_KEEPER_REFRESH_SECS or ${DEFAULT_KEEPER_THRESHOLDS.refreshSecs})
   --once               one round, then exit (for cron or Task Scheduler)
@@ -143,9 +144,29 @@ async function feedNavMock(soroban: Soroban, adapterId: string, navId: string, m
   }
 }
 
+/** Extend the pool guard's instance TTL when it is running low (anyone can call `extend_ttl`). */
+async function keepGuardAlive(soroban: Soroban, guardId: string, key: Keypair | null): Promise<boolean> {
+  try {
+    const [latest, res] = await Promise.all([soroban.server.getLatestLedger(), soroban.server.getLedgerEntries(new Contract(guardId).getFootprint())]);
+    const liveUntil = res.entries[0]?.liveUntilLedgerSeq ?? null;
+    if (!guardExtendDue(liveUntil, latest.sequence)) return true;
+    if (!key) {
+      log(`  pool guard ${guardId}: TTL is low, would extend (dry run)`);
+      return true;
+    }
+    const { hash } = await soroban.invoke(key, guardId, 'extend_ttl', [], 'extend pool guard TTL');
+    log(`  pool guard ${guardId}: TTL extended (tx ${hash})`);
+    return true;
+  } catch (e) {
+    log(`  pool guard TTL extend failed: ${e instanceof Error ? e.message.slice(0, 300) : String(e)}`);
+    return false;
+  }
+}
+
 /** One round: read, decide, poke. Returns true when nothing needs attention. */
-async function round(soroban: Soroban, adapterId: string, key: Keypair | null, t: KeeperThresholds, mock: { id: string; admin: Keypair; navId: string } | null = null): Promise<boolean> {
+async function round(soroban: Soroban, adapterId: string, key: Keypair | null, t: KeeperThresholds, mock: { id: string; admin: Keypair; navId: string } | null = null, guardId: string | null = null): Promise<boolean> {
   let ok = true;
+  if (guardId && !(await keepGuardAlive(soroban, guardId, key))) ok = false;
   if (mock && key) {
     // A failing demo feed must not skip the pokes of this round.
     try {
@@ -178,6 +199,7 @@ async function main(): Promise<number> {
   const { values } = parseArgs({
     options: {
       adapter: { type: 'string' },
+      guard: { type: 'string' },
       interval: { type: 'string' },
       refresh: { type: 'string' },
       once: { type: 'boolean' },
@@ -195,6 +217,11 @@ async function main(): Promise<number> {
   const adapterId = values.adapter ?? env['AEGIS_ADAPTER_ID'];
   if (!adapterId || !StrKey.isValidContract(adapterId)) {
     process.stderr.write(`--adapter (or AEGIS_ADAPTER_ID) must be a contract address (C...)\n${USAGE}\n`);
+    return 2;
+  }
+  const guardId = values.guard ?? env['AEGIS_POOL_GUARD_ID'] ?? stateGuard(env['AEGIS_POOL_ID'] ?? null);
+  if (guardId && !StrKey.isValidContract(guardId)) {
+    process.stderr.write(`--guard (or AEGIS_POOL_GUARD_ID) must be a contract address (C...)\n${USAGE}\n`);
     return 2;
   }
   const interval = Number(values.interval ?? env['AEGIS_KEEPER_INTERVAL_SECS'] ?? 300);
@@ -219,7 +246,7 @@ ${USAGE}
     }
     mock = { id, admin: Keypair.fromSecret(secret), navId: env['MOCK_NAV_ORACLE_ID'] ?? '' };
   }
-  if (values.once) return (await round(soroban, adapterId, key, t, mock)) ? 0 : 1;
+  if (values.once) return (await round(soroban, adapterId, key, t, mock, guardId || null)) ? 0 : 1;
   log(`keeper: every ${interval} s, refresh at ${refresh} s${key ? '' : ' (dry run)'}; Ctrl+C to stop`);
   // Finish the round in progress, then leave: no half-sent poke on Ctrl+C or a service stop.
   let stopping = false;
@@ -227,7 +254,7 @@ ${USAGE}
   let failures = 0;
   while (!stopping) {
     try {
-      await round(soroban, adapterId, key, t, mock);
+      await round(soroban, adapterId, key, t, mock, guardId || null);
       failures = 0;
     } catch (e) {
       failures++;

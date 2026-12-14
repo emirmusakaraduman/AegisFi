@@ -87,6 +87,8 @@ not priced).
 | A21 | A testnet script spends or deploys by accident, or loses a key | Scripts refuse any network but testnet; keys are written to `.env` (git-ignored) before anything is sent and are never printed; a re-run resumes from saved state (`setup-pool`) or reuses contracts with the same wasm (`deploy-oracles`); replacing the adapter needs `--force`; `--dry-run` prints the plan without a key, a file write or a transaction | `.env` is plain text on the operator's machine; testnet keys only |
 | A22 | A taken-over admin key leaves a queued change (source, guardian, NAV oracle, ref updater, config) and then hands the admin role away | `accept_admin` drops every queue (D17 hardening, test `an_admin_transfer_drops_what_the_old_admin_queued`); the guardian can still cancel anything queued before | Between the takeover and the transfer the 7-day queue and the guardian are the only brakes; a guardian key that is itself compromised or absent cannot cancel |
 | A23 | The NAV oracle is removed (or made the source) so D17 and D19 go quiet | `apply_nav_oracle(None)` is refused while an asset has a NAV check; the NAV oracle may not be the source oracle (`InvalidNavOracle`) | An asset's NAV check can still be switched off on purpose (`nav_off`, a queued config) |
+| A24 | A ref updater key (stolen, or a bot on one bad record) cuts the ref at a brief source dip so the recovering source is clipped and borrowers are liquidated wrongly | A free cut must cover the source's whole recent window (D13 hardening, `ref_covers_records`); otherwise one step per interval; the admin or the guardian can revoke the role at once | A fall that lasts the whole window is followed at once, so a source held low for an hour still moves the ref; the ref updater's upward steps are bounded as before |
+| A25 | A queued source oracle that does not price a guarded asset is applied, freezing the reserve (`None`, D3) | `apply_source_oracle` refuses it (`SourceDoesNotPriceAsset`) | A source that prices the asset but wrongly is the admin's 7-day-queued choice, with the guardian's veto |
 
 ## 5. Invariants for an auditor
 
@@ -140,7 +142,7 @@ through the contract never answer above the cap or older than the window), and
 stellar contract build            # first: the tests load the mock oracle's wasm
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace            # 120 adapter, 29 pool guard, 16 mock oracle (2026-12-14)
+cargo test --workspace            # 124 adapter, 29 pool guard, 16 mock oracle (2026-12-14)
 corepack pnpm install --frozen-lockfile
 corepack pnpm -r run build
 corepack pnpm -r run typecheck

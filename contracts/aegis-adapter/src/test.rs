@@ -1700,6 +1700,9 @@ fn the_source_oracle_can_be_replaced_after_the_delay() {
         Err(Ok(AdapterError::TimelockNotExpired.into()))
     );
     after_delay(&s.env);
+    // The new source must price the guarded asset first (else the swap is
+    // refused), see `a_source_that_does_not_price_a_guarded_asset_is_refused`.
+    MockOracleClient::new(&s.env, &new_source).set_price(&to_mock(&s.ustry), &REF, &NOW);
     s.adapter.apply_source_oracle();
     assert_eq!(
         s.env.events().all(),
@@ -2401,10 +2404,33 @@ fn a_source_swap_clears_stored_prices_and_needs_the_same_base() {
         Err(Ok(AdapterError::InvalidSourceBase.into()))
     );
     let usd = register_mock(&s.env, &s.admin, DECIMALS);
+    MockOracleClient::new(&s.env, &usd).set_price(&to_mock(&s.ustry), &REF, &NOW);
     s.adapter.queue_source_oracle(&usd);
     after_delay(&s.env);
     s.adapter.apply_source_oracle();
     assert_eq!(s.adapter.last_good_price(&s.ustry), None);
+}
+
+#[test]
+fn a_source_that_does_not_price_a_guarded_asset_is_refused() {
+    let s = setup();
+    // Same base and decimals, but no price for USTRY: after the swap Blend
+    // would get `None` and freeze the reserve (D3).
+    let empty = register_mock(&s.env, &s.admin, DECIMALS);
+    s.adapter.queue_source_oracle(&empty);
+    after_delay(&s.env);
+    assert_eq!(
+        s.adapter.try_apply_source_oracle(),
+        Err(Ok(AdapterError::SourceDoesNotPriceAsset.into()))
+    );
+    assert_eq!(s.adapter.source_oracle(), s.mock.address);
+    // A zero price is no price either.
+    MockOracleClient::new(&s.env, &empty).set_price(&to_mock(&s.ustry), &0, &NOW);
+    assert!(s.adapter.try_apply_source_oracle().is_err());
+    // Once it prices the asset (the Fixed USDC never asks), the swap goes through.
+    MockOracleClient::new(&s.env, &empty).set_price(&to_mock(&s.ustry), &REF, &NOW);
+    s.adapter.apply_source_oracle();
+    assert_eq!(s.adapter.source_oracle(), empty);
 }
 
 #[test]
@@ -3365,4 +3391,68 @@ fn a_source_answer_longer_than_the_window_is_cut_to_the_window() {
     let mut short = soroban_sdk::Vec::<PriceData>::new(&env);
     short.push_back(pd(REF, NOW));
     assert_eq!(crate::bounded_records(short.clone()), short);
+}
+
+#[test]
+fn a_ref_cut_at_a_dip_is_rate_limited_unless_the_window_backs_it() {
+    // D13 hardening: a ref updater must not cut the cap to the latest source
+    // price at a brief dip, or the recovering source is clipped at the low cap.
+    let s = setup();
+    let dip = REF * 90 / 100;
+    for (ts, p) in [(NOW - 600, REF), (NOW - 300, REF), (NOW, dip)] {
+        s.source_price(&s.ustry, p, ts);
+    }
+    let lowest_for_dip = dip * BPS_I128 / (BPS_I128 + 200) + 1;
+    // The latest price alone would allow it (before the hardening it did):
+    // the cap stays at the dip, but the window held REF, so it is one step.
+    assert_eq!(
+        s.adapter.try_set_ref_price(&s.ustry, &lowest_for_dip),
+        Err(Ok(AdapterError::RefStepTooLarge.into()))
+    );
+    // Below the latest price is still refused outright.
+    assert_eq!(
+        s.adapter.try_set_ref_price(&s.ustry, &(lowest_for_dip - 2)),
+        Err(Ok(AdapterError::RefBelowSource.into()))
+    );
+    // A cut whose cap covers the whole window is free.
+    let covers_window = REF * BPS_I128 / (BPS_I128 + 200) + 1;
+    s.adapter.set_ref_price(&s.ustry, &covers_window);
+    assert_eq!(
+        s.adapter.asset_config(&s.ustry).unwrap().ref_price,
+        covers_window
+    );
+}
+
+#[test]
+fn a_ref_cut_is_free_once_the_whole_window_is_low() {
+    let s = setup();
+    let low = REF * 90 / 100;
+    for i in 0..12u64 {
+        s.source_price(&s.ustry, low, NOW - 300 * (11 - i));
+    }
+    let lowest = low * BPS_I128 / (BPS_I128 + 200) + 1;
+    // A sustained fall: every record of the window is covered by the new cap.
+    s.adapter.set_ref_price(&s.ustry, &lowest);
+    assert_eq!(s.adapter.asset_config(&s.ustry).unwrap().ref_price, lowest);
+}
+
+#[test]
+fn ref_covers_records_needs_a_usable_record_and_covers_all_of_them() {
+    let env = Env::default();
+    let c = guarded();
+    let mut v = soroban_sdk::Vec::<PriceData>::new(&env);
+    assert!(!crate::ref_covers_records(&c, REF, &v, NOW), "no record");
+    v.push_back(pd(0, NOW)); // not positive: ignored
+    v.push_back(pd(REF * 2, NOW + 1)); // future: ignored
+    assert!(
+        !crate::ref_covers_records(&c, REF, &v, NOW),
+        "nothing usable"
+    );
+    v.push_back(pd(REF, NOW));
+    assert!(crate::ref_covers_records(&c, REF, &v, NOW));
+    v.push_back(pd(REF * 2, NOW - 10));
+    assert!(
+        !crate::ref_covers_records(&c, REF, &v, NOW),
+        "one record above the cap"
+    );
 }

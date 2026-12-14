@@ -17,6 +17,22 @@ import type { AdapterConfigView, PriceRecord } from './status-checks.ts';
 /** Blend rejects price timestamps older than this; the adapter uses `LastGood` only below it. */
 export const LAST_GOOD_MAX_AGE_SECS = 86_400;
 
+/** Ledgers in a day (5 s each); the pool guard's TTL is 30 days, extended to 30 when below 29. */
+const LEDGERS_PER_DAY = 17_280;
+/** Extend the pool guard's instance when fewer than this many days are left (status warns below 20). */
+export const GUARD_EXTEND_BELOW_DAYS = 25;
+
+/**
+ * Whether the pool guard's instance needs an `extend_ttl` now. No price read
+ * touches the guard, so without this its TTL runs out after 30 days idle: an
+ * archived guard cannot stop borrowing until it is restored. `liveUntil` is the
+ * ledger its instance lives until (null: unknown, extend to be safe).
+ */
+export function guardExtendDue(liveUntil: number | null, currentLedger: number, belowDays: number = GUARD_EXTEND_BELOW_DAYS): boolean {
+  if (liveUntil === null) return true;
+  return (liveUntil - currentLedger) / LEDGERS_PER_DAY < belowDays;
+}
+
 export interface KeeperThresholds {
   /** Poke when the stored price is at least this old (s) and the source has a newer storable record. */
   refreshSecs: number;

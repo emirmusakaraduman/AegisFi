@@ -281,6 +281,20 @@ export function refCoversSource(config: AssetConfig, newRef: bigint, sourcePrice
   return cap !== null && src !== null && cap >= src;
 }
 
+/**
+ * Rust `ref_covers_records` (D13): the new cap covers every positive,
+ * not-future record of the source's recent window. False for no usable record.
+ */
+export function refCoversRecords(config: AssetConfig, newRef: bigint, records: readonly PriceData[], now: bigint): boolean {
+  let any = false;
+  for (const r of records) {
+    if (r.price <= 0n || r.timestamp > now) continue;
+    any = true;
+    if (!refCoversSource(config, newRef, r.price)) return false;
+  }
+  return any;
+}
+
 /** Rust `within_step`: `|new − old| × BPS ≤ old × step_bps`. */
 function withinStep(oldRef: bigint, newRef: bigint, stepBps: number): boolean {
   const diff = newRef > oldRef ? newRef - oldRef : oldRef - newRef;
@@ -294,11 +308,18 @@ export type RefMove = 'ok' | 'FixedRefLocked' | 'RefBelowSource' | 'RefStepTooLa
 /**
  * `set_ref_price` without the interval check (D13, D14, D16): what a call by
  * the ref updater does. `freshSource` is the source price if it is fresh, else null.
+ * A fall that covers the latest source price is free only if it also covers the
+ * source's recent window (`window`); otherwise it is one step per interval. A
+ * caller that does not model the window passes none: the window is then just
+ * the latest price.
  */
-export function refMove(config: AssetConfig, newRef: bigint, freshSource: bigint | null): RefMove {
+export function refMove(config: AssetConfig, newRef: bigint, freshSource: bigint | null, window?: { records: readonly PriceData[]; now: bigint }): RefMove {
   if (config.mode === 'Fixed') return 'FixedRefLocked';
   if (!validateConfig({ ...config, refPrice: newRef })) return 'InvalidConfig';
-  if (newRef < config.refPrice && freshSource !== null) return refCoversSource(config, newRef, freshSource) ? 'ok' : 'RefBelowSource';
+  if (newRef < config.refPrice && freshSource !== null) {
+    if (!refCoversSource(config, newRef, freshSource)) return 'RefBelowSource';
+    if (window === undefined || refCoversRecords(config, newRef, window.records, window.now)) return 'ok';
+  }
   return newRef === config.refPrice || withinStep(config.refPrice, newRef, config.maxRefStepBps) ? 'ok' : 'RefStepTooLarge';
 }
 

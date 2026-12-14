@@ -2637,3 +2637,6 @@ Adapter changes from the 2026-12-14 audit round (details: `docs/decisions/D17.md
 - `accept_admin` removes the queued source, guardian, NAV oracle, ref updater and every queued asset config.
 - Source answers read by `lastprice` (the window) and `prices` are cut to `MAX_WINDOW_RECORDS`; `prices(asset, records)` clamps `records` to it.
 - Pool guard: `extend_ttl` is covered by a test; `pnpm status` reports the guard's instance TTL (`TTL_LOW` / `TTL_CRITICAL`, subject `pool-guard`).
+- `set_ref_price` (D13): a downward move with a fresh source is free only if the new cap covers every usable record of the source's last `MAX_WINDOW_RECORDS` records (`ref_covers_records`); otherwise it is one step per interval. `RefBelowSource` (below the latest price) is unchanged.
+- New error `SourceDoesNotPriceAsset = 22`: `apply_source_oracle` refuses a source that has no positive price for a Guarded asset (Blend would freeze the reserve, D3).
+- Keeper: `keeper.ts` extends the pool guard's instance TTL (`extend_ttl`) when under 25 days are left (`--guard`, `AEGIS_POOL_GUARD_ID` or the deployment state).

@@ -267,6 +267,9 @@ pub enum AdapterError {
     /// The constructor was given the same address as admin and guardian: the
     /// guardian's veto only means something as a separate key (D10).
     SameAdminAndGuardian = 21,
+    /// A queued source oracle has no positive price for a guarded asset: after
+    /// the swap that asset would answer `None` and Blend would freeze it (D3).
+    SourceDoesNotPriceAsset = 22,
 }
 
 /// Basis points in 1.
@@ -1009,6 +1012,30 @@ pub fn ref_covers_source(config: &AssetConfig, new_ref: i128, p_src: i128) -> bo
     }
 }
 
+/// True if the cap of `new_ref` covers every positive, not-future record of
+/// the source's recent history (D13): a downward `set_ref_price` may then skip
+/// the step limit, because it cannot clip any price the source showed in that
+/// window. `false` for no usable record: with nothing to compare, the cut is
+/// rate-limited like any other.
+pub fn ref_covers_records(
+    config: &AssetConfig,
+    new_ref: i128,
+    records: &Vec<PriceData>,
+    now: u64,
+) -> bool {
+    let mut any = false;
+    for r in records.iter() {
+        if r.price <= 0 || r.timestamp > now {
+            continue;
+        }
+        any = true;
+        if !ref_covers_source(config, new_ref, r.price) {
+            return false;
+        }
+    }
+    any
+}
+
 fn validate(config: &AssetConfig) -> bool {
     if config.ref_price <= 0
         || config.max_ref_step_bps > MAX_REF_STEP_BPS
@@ -1455,7 +1482,19 @@ impl AegisAdapter {
                 if !ref_covers_source(&config, ref_price, p_src) {
                     panic_with_error!(&env, AdapterError::RefBelowSource);
                 }
-                false
+                // A cut is free only if it also covers every record of the
+                // source's recent window, not just the latest one. Else a
+                // ref updater could cut to `p_src / (1 + cap)` at a dip, and
+                // the recovering source would be clipped at the low cap
+                // (wrongful liquidations). A cut the window does not back is
+                // one step per interval, like a cut with no fresh source.
+                let covered = match source(&env).try_prices(&asset, &MAX_WINDOW_RECORDS) {
+                    Ok(Ok(Some(records))) => {
+                        ref_covers_records(&config, ref_price, &bounded_records(records), now)
+                    }
+                    _ => false,
+                };
+                !covered
             }
             (true, _) | (false, None) => true,
         };
@@ -1523,11 +1562,21 @@ impl AegisAdapter {
         // records read from the new source; else the check fails open.
         let next_resolution = next.resolution() as u64;
         for asset in Self::assets(env.clone()).iter() {
-            if let Some(config) = Self::asset_config(env.clone(), asset) {
+            if let Some(config) = Self::asset_config(env.clone(), asset.clone()) {
                 if config.nav_asset != NavAsset::Off
                     && config.confirm_secs > (MAX_WINDOW_RECORDS as u64 - 1) * next_resolution
                 {
                     panic_with_error!(&env, AdapterError::InvalidSourceResolution);
+                }
+                // The new source must price every guarded asset (a positive
+                // price, however old: a late record is the keeper's concern,
+                // a missing asset is a frozen Blend reserve). Fixed assets
+                // never ask the source (D2).
+                if config.mode == PriceMode::Guarded {
+                    match next.try_lastprice(&asset) {
+                        Ok(Ok(Some(d))) if d.price > 0 => {}
+                        _ => panic_with_error!(&env, AdapterError::SourceDoesNotPriceAsset),
+                    }
                 }
             }
         }
