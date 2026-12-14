@@ -36,6 +36,7 @@ import {
   type ReserveConfigInput,
 } from '@aegisfi/testnet-scripts';
 import { BadRequest } from './analysis.ts';
+import { describeTransaction, type TxPreview } from './preview.ts';
 import { devSignerEnabled, env, repoRoot, servicesEnabled } from './env.ts';
 
 export const WEB_POOL_NAME = 'AegisFi RWA (web)';
@@ -343,6 +344,8 @@ export interface Prepared {
   xdr: string;
   summary: string;
   networkPassphrase: string;
+  /** Read back from the prepared transaction itself, for the page to show before signing. */
+  preview: TxPreview;
 }
 
 /** Build and simulate a wallet step with the wallet as source. */
@@ -371,7 +374,12 @@ export async function prepare(raw: unknown): Promise<Prepared> {
     throw new BadRequest(`simulation failed: ${simError(e)}`);
   }
   rememberPrepared(prepared);
-  return { xdr: prepared.toXDR(), summary, networkPassphrase: Networks.TESTNET };
+  return { xdr: prepared.toXDR(), summary, networkPassphrase: Networks.TESTNET, preview: describeTransaction(prepared, stackLabels(s)) };
+}
+
+/** Contract address → name, for the preview. */
+function stackLabels(s: Stack): Record<string, string> {
+  return { [s.adapter]: 'AegisFi adapter', [s.poolFactory]: 'pool factory', [s.backstop]: 'backstop', [s.comet]: 'BLND:USDC LP', [s.rwa.sac]: s.rwa.code, [s.usdc]: 'USDC', [s.blnd]: 'BLND' };
 }
 
 function simError(e: unknown): string {

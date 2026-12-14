@@ -9,6 +9,20 @@ export const ROUTE_TIMEOUT_MS = 120_000;
 export const ROUTE_RATE_PER_MINUTE = 120;
 
 const hits = new Map<string, number[]>();
+/** Buckets kept at most; stale ones are dropped first, so one caller cannot grow the map without bound. */
+const MAX_BUCKETS = 5_000;
+
+/**
+ * Who is calling. Behind Vercel the platform sets the forwarding header itself,
+ * so its first address is the caller; anywhere else a client could write that
+ * header, so every request counts as one caller (`local`): the app listens on
+ * 127.0.0.1 only and the limit just stops runaway loops.
+ */
+export function clientId(req: Request, env: Record<string, string | undefined> = process.env): string {
+  if (!env['VERCEL']) return 'local';
+  const fwd = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return (fwd || req.headers.get('x-real-ip') || 'unknown').slice(0, 64);
+}
 
 /** Sliding one-minute window per key. For tests: `now`. */
 export function rateLimited(key: string, now: number = Date.now(), limit: number = ROUTE_RATE_PER_MINUTE): boolean {
@@ -16,6 +30,15 @@ export function rateLimited(key: string, now: number = Date.now(), limit: number
   const over = recent.length >= limit;
   if (!over) recent.push(now);
   hits.set(key, recent);
+  if (hits.size > MAX_BUCKETS) {
+    for (const [k, v] of hits) if (v.every((t) => t <= now - 60_000)) hits.delete(k);
+    // Still full of live buckets: drop the oldest, never the one just used.
+    while (hits.size > MAX_BUCKETS) {
+      const oldest = hits.keys().next().value as string;
+      if (oldest === key) break;
+      hits.delete(oldest);
+    }
+  }
   return over;
 }
 
@@ -75,7 +98,7 @@ export async function handle(req: Request, fn: () => Promise<unknown> | unknown)
   } catch {
     // keep '' as the key
   }
-  if (rateLimited(`${req.method} ${path}`)) {
+  if (rateLimited(`${clientId(req)} ${req.method} ${path}`)) {
     return Response.json({ error: 'too many requests' }, { status: 429, headers: { ...noStore, 'Retry-After': '60' } });
   }
   let timer: ReturnType<typeof setTimeout> | undefined;

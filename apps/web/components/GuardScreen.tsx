@@ -35,15 +35,31 @@ export function GuardScreen() {
     return () => clearInterval(t);
   }, []);
 
-  const run = async (step: GuardStep) => {
+  // Step 1: the server builds the transaction; the page shows what it contains. Step 2: the wallet signs it.
+  const [review, setReview] = useState<{ step: GuardStep; prepared: Prepared } | null>(null);
+
+  const prepare = async (step: GuardStep) => {
     if (!wallet) return;
     setBusy(step);
     setNote(null);
+    setReview(null);
     try {
-      const prepared = await post<Prepared>('/api/guard/prepare', { step, address: wallet.address });
-      const signed = await wallet.sign(prepared.xdr);
+      setReview({ step, prepared: await post<Prepared>('/api/guard/prepare', { step, address: wallet.address }) });
+    } catch (e) {
+      setNote({ kind: 'bad', text: errorText(e) });
+      announce(L('The step cannot be prepared', 'Adım hazırlanamadı'));
+    }
+    setBusy(null);
+  };
+
+  const sign = async () => {
+    if (!wallet || !review) return;
+    setBusy(review.step);
+    try {
+      const signed = await wallet.sign(review.prepared.xdr);
       const res = await post<{ hash: string }>('/api/setup/submit', { xdr: signed });
-      setNote({ kind: 'ok', text: prepared.summary, hash: res.hash });
+      setNote({ kind: 'ok', text: review.prepared.summary, hash: res.hash });
+      setReview(null);
       announce(L('Done', 'Tamam'));
       await load();
     } catch (e) {
@@ -82,8 +98,8 @@ export function GuardScreen() {
 
   const Btn = ({ step, label, enabled, why }: { step: GuardStep; label: string; enabled: boolean; why: string }) => (
     <div className="row">
-      <button type="button" className={enabled ? 'primary' : undefined} disabled={!wallet || !enabled || busy !== null} onClick={() => run(step)} aria-describedby={`why-${step}`}>
-        {busy === step ? L('Waiting for your signature…', 'İmzanı bekliyor…') : label}
+      <button type="button" className={enabled ? 'primary' : undefined} disabled={!wallet || !enabled || busy !== null} onClick={() => prepare(step)} aria-describedby={`why-${step}`}>
+        {busy === step && !review ? L('Preparing…', 'Hazırlanıyor…') : label}
       </button>
       <span id={`why-${step}`} className="muted small">{why}</span>
     </div>
@@ -162,6 +178,28 @@ export function GuardScreen() {
             </div>
           </li>
         </ol>
+        {review && (
+          <div className="warning-box" role="region" aria-label={L('What you are about to sign', 'İmzalayacağın işlem')}>
+            <strong>{L('You are about to sign', 'İmzalamak üzeresin')}</strong>
+            <ul className="small">
+              <li>{L('Network', 'Ağ')}: {review.prepared.preview.network === 'testnet' ? 'Testnet' : L('NOT testnet: do not sign', 'Testnet DEĞİL: imzalama')}</li>
+              <li>{L('From', 'Gönderen')}: <span className="mono">{review.prepared.preview.source}</span></li>
+              {review.prepared.preview.calls.map((c, i) => (
+                <li key={i}>
+                  <span className="mono">{c.fn}({c.args.join(', ')})</span> {L('on', 'şurada:')} {c.label ?? L('an unknown contract', 'bilinmeyen bir kontrat')} <span className="mono">{c.contract}</span>
+                </li>
+              ))}
+              {review.prepared.preview.otherOperations > 0 && <li className="error">{L(`${review.prepared.preview.otherOperations} operation(s) that are not contract calls: do not sign`, `Kontrat çağrısı olmayan ${review.prepared.preview.otherOperations} işlem: imzalama`)}</li>}
+            </ul>
+            <p className="small muted">{L('Your wallet shows the same call. If they differ, reject it.', 'Cüzdanın aynı çağrıyı gösterir. Farklıysa reddet.')}</p>
+            <div className="row">
+              <button type="button" className="primary" disabled={busy !== null || review.prepared.preview.network !== 'testnet' || review.prepared.preview.otherOperations > 0} onClick={sign}>
+                {busy ? L('Waiting for your signature…', 'İmzanı bekliyor…') : L('Sign in wallet', 'Cüzdanda imzala')}
+              </button>
+              <button type="button" className="link" disabled={busy !== null} onClick={() => setReview(null)}>{L('Cancel', 'Vazgeç')}</button>
+            </div>
+          </div>
+        )}
         {note && (
           <p className={note.kind === 'ok' ? 'small' : 'error'} role={note.kind === 'ok' ? 'status' : 'alert'}>
             {note.text}{' '}

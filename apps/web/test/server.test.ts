@@ -29,7 +29,7 @@ const { applyEdits, parseEdits } = await import('../lib/server/params.ts');
 const { BadRequest, fitSimConfig, parseAnalyzeRequest, recommendFor, simulateFor, exampleCard } = await import('../lib/server/analysis.ts');
 const { STEPS, devSign, operationFor, parsePlan, rememberPrepared, submit } = await import('../lib/server/setup.ts');
 const { isLocalRequest, webOnly } = await import('../lib/server/env.ts');
-const { allowedHost, body, handle, rateLimited, redact, MAX_BODY_BYTES } = await import('../lib/server/http.ts');
+const { allowedHost, body, clientId, handle, rateLimited, redact, MAX_BODY_BYTES } = await import('../lib/server/http.ts');
 const { ASSET_CLASSES, analyzeBody, classConfirmed, shortDate } = await import('../components/TokenScreen.tsx');
 
 const card = exampleCard();
@@ -364,6 +364,18 @@ describe('http and locality', () => {
   it('redacts URLs, paths and secrets from error messages', () => {
     const m = redact(`fetch https://rpc.example/key=abc failed at C:\\Users\\me\\repo\\x.ts and /home/me/x.ts with ${DEV.secret()}`);
     expect(m).toBe('fetch <url> failed at <path> and <path> with <secret>');
+  });
+
+  it('counts callers apart only where the platform sets the forwarding header', () => {
+    const req = (h: Record<string, string>) => new Request('http://x/api', { headers: h });
+    expect(clientId(req({ 'x-forwarded-for': '1.2.3.4' }), {})).toBe('local');
+    expect(clientId(req({ 'x-forwarded-for': '1.2.3.4, 10.0.0.1' }), { VERCEL: '1' })).toBe('1.2.3.4');
+    expect(clientId(req({ 'x-real-ip': '5.6.7.8' }), { VERCEL: '1' })).toBe('5.6.7.8');
+    expect(clientId(req({}), { VERCEL: '1' })).toBe('unknown');
+    const t = 5_000_000;
+    for (let i = 0; i < 2; i++) rateLimited('a POST /api/c', t + i, 2);
+    expect(rateLimited('a POST /api/c', t + 5, 2)).toBe(true);
+    expect(rateLimited('b POST /api/c', t + 5, 2)).toBe(false);
   });
 
   it('limits requests per route and caps a streamed body', async () => {

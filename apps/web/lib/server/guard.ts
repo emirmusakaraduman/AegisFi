@@ -14,6 +14,7 @@ import { BASE_FEE, Contract, Networks, StrKey, TransactionBuilder, type xdr } fr
 import { addr } from '@aegisfi/testnet-scripts';
 import { BadRequest } from './analysis.ts';
 import { repoRoot } from './env.ts';
+import { describeTransaction } from './preview.ts';
 import { EXPLORER, chain, rememberPrepared, type Prepared } from './setup.ts';
 
 /** The guard's own constants (contracts/pool-guard/src/lib.rs). */
@@ -131,7 +132,7 @@ export async function guardPrepare(raw: unknown): Promise<Prepared> {
     throw new BadRequest(`simulation failed: ${guardSimError(e)}`);
   }
   rememberPrepared(prepared);
-  return { xdr: prepared.toXDR(), summary, networkPassphrase: Networks.TESTNET };
+  return { xdr: prepared.toXDR(), summary, networkPassphrase: Networks.TESTNET, preview: describeTransaction(prepared, { [a.guard]: 'pool-guard', [a.pool]: 'guarded pool', [a.adapter]: 'AegisFi adapter' }) };
 }
 
 /** pool-guard `GuardError` codes (contracts/pool-guard/src/lib.rs) as sentences. */
