@@ -35,7 +35,7 @@ const StressScreen = dynamic(() => import('./StressScreen.tsx').then((m) => m.St
 import { useI18n, useL } from '../lib/i18n.tsx';
 import { AnnouncerProvider, EmptyState, ErrorState, Skeleton, useAnnounce } from './states.tsx';
 import { TokenScreen, analyzeBody, classConfirmed, type TokenForm } from './TokenScreen.tsx';
-import { freighterOnTestnet, type Wallet } from './wallet.ts';
+import { connectFreighter, freighterOnTestnet, type Wallet } from './wallet.ts';
 
 const STEPS = ['Token & risk card', 'Parameters', 'Stress test', 'Deploy'] as const;
 const STEPS_TR = ['Token ve risk kartı', 'Parametreler', 'Stres testi', 'Deploy'] as const;
@@ -315,6 +315,18 @@ function Workbench() {
   const analysisEndpoints = health?.endpoints.filter((e) => e.id.endsWith(form.network)) ?? [];
   const offline = health !== null && (health.endpoints.length === 0 || analysisEndpoints.some((e) => !e.ok));
 
+  const connectWalletFromBar = async () => {
+    setWalletProblem(null);
+    try {
+      const w = await connectFreighter();
+      setWallet(w);
+      announce(L('Wallet connected', 'Cüzdan bağlandı'));
+    } catch (e) {
+      setWalletProblem(e instanceof Error ? e.message : String(e));
+      announce(L('The wallet could not be connected', 'Cüzdan bağlanamadı'));
+    }
+  };
+
   /* ------------------------------------------------ demo */
   const startDemo = async () => {
     setBusyRestore(true);
@@ -443,7 +455,7 @@ function Workbench() {
         </button>
       </header>
 
-      <StatusBar network={form.network} wallet={wallet} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={loadSavedCard} adapter={adapterLive} />
+      <StatusBar network={form.network} wallet={wallet} onConnect={connectWalletFromBar} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={loadSavedCard} adapter={adapterLive} />
 
       <div className="modes wb-tabs" role="tablist" aria-label={L('What to do', 'Ne yapmak istiyorsun')}>
         <button type="button" role="tab" id="wb-tab-setup" aria-selected={tab === 'setup'} aria-controls="wb-panel" tabIndex={tab === 'setup' ? 0 : -1} className={`mode ${tab === 'setup' ? 'active' : ''}`} onClick={() => selectTab('setup')} onKeyDown={onTabKey}>
@@ -556,7 +568,7 @@ function Workbench() {
 
 /* ---------------------------------------------------------------- Status bar */
 
-function StatusBar({ network, wallet, walletProblem, walletNetworkOk, health, offline, onUseSaved, adapter }: { network: string; wallet: Wallet | null; walletProblem: string | null; walletNetworkOk: boolean | null; health: Health | null; offline: boolean; onUseSaved: () => void; adapter: AdapterLive | 'error' | null }) {
+function StatusBar({ network, wallet, onConnect, walletProblem, walletNetworkOk, health, offline, onUseSaved, adapter }: { network: string; wallet: Wallet | null; onConnect: () => void; walletProblem: string | null; walletNetworkOk: boolean | null; health: Health | null; offline: boolean; onUseSaved: () => void; adapter: AdapterLive | 'error' | null }) {
   const L = useL();
   const bad = adapter !== null && adapter !== 'error' && (adapter.worst === 'stale' || adapter.worst === 'none');
   const guarded = adapter && adapter !== 'error' ? adapter.assets.filter((a) => a.mode === 'Guarded') : [];
@@ -570,6 +582,15 @@ function StatusBar({ network, wallet, walletProblem, walletNetworkOk, health, of
       </span>
       <span role="status" className={wrong ? 'warn-text' : ''}>
         <b>{L('Wallet', 'Cüzdan')}</b> {wallet && !wrong ? L(`connected ${short(wallet.address)}`, `bağlı ${short(wallet.address)}`) : wrong ? L('wrong network: switch Freighter to Testnet', 'yanlış ağ: Freighter\'ı Testnet\'e al') : L('not connected', 'bağlı değil')}
+        {!wallet && (
+          <>
+            {' '}
+            <button type="button" className="link" onClick={onConnect}>
+              {L('Connect wallet', 'Cüzdanı bağla')}
+            </button>
+          </>
+        )}
+        {walletProblem && !wrong && <span className="warn-text"> · {walletProblem}</span>}
       </span>
       <span role="status" className={offline ? 'warn-text' : ''}>
         <b>{L('Services', 'Servisler')}</b>{' '}

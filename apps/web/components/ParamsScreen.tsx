@@ -98,6 +98,10 @@ const UNIT_TR: Record<string, string> = { ratio: 'oran', tokens: 'token' };
 /** A row's label in the chosen language. */
 export const rowLabel = (row: Row, tr: boolean): string => (tr ? (ROW_LABEL_TR[row.key] ?? row.label) : row.label);
 
+function hoursAgo(secs: number, tr: boolean): string {
+  return secs < 3600 ? `${Math.max(1, Math.round(secs / 60))} ${tr ? 'dk' : 'min'}` : `${(secs / 3600).toFixed(1)} ${tr ? 'sa' : 'h'}`;
+}
+
 export function ParamsScreen(props: {
   request: Request;
   assumptions: Assumptions;
@@ -120,6 +124,23 @@ export function ParamsScreen(props: {
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState(assumptions);
   const seq = useRef(0);
+  // An independent NAV (RedStone, mainnet) offered for the NAV field. It only fills the draft; nothing is applied until Recompute.
+  const [navHint, setNavHint] = useState<{ source: string; valueUsd: number; ageSecs: number; old: boolean } | null>(null);
+  const contractId = request.card.token.contractId;
+  useEffect(() => {
+    if (!contractId) return;
+    let live = true;
+    post<{ suggestion: { source: string; valueUsd: number; ageSecs: number; old: boolean } | null }>('/api/nav-suggest', { contractId })
+      .then((r) => {
+        if (!live || !r.suggestion) return;
+        setNavHint(r.suggestion);
+        setDraft((d) => (d.referenceNavUsd === null && !r.suggestion!.old ? { ...d, referenceNavUsd: Number(r.suggestion!.valueUsd.toFixed(6)) } : d));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [contractId]);
 
   // The recommendation (no edits) for the "recommended" column.
   useEffect(() => {
@@ -207,6 +228,16 @@ export function ParamsScreen(props: {
               value={draft.referenceNavUsd ?? ''}
               onChange={(e) => setDraft({ ...draft, referenceNavUsd: e.target.value === '' ? null : Number(e.target.value) })}
             />
+            {navHint && (
+              <span className="small muted">
+                {L(`Suggested by ${navHint.source}: ${navHint.valueUsd.toFixed(4)} USD, ${hoursAgo(navHint.ageSecs, false)} old.${navHint.old ? ' Older than 24 h: check it with the issuer.' : ''} Check it, then press Recompute.`, `${navHint.source} önerisi: ${navHint.valueUsd.toFixed(4)} USD, ${hoursAgo(navHint.ageSecs, true)} önce.${navHint.old ? ' 24 saatten eski: ihraççıdan doğrula.' : ''} Kontrol et, sonra Recompute'a bas.`)}{' '}
+                {draft.referenceNavUsd !== navHint.valueUsd && (
+                  <button type="button" className="link" onClick={() => setDraft({ ...draft, referenceNavUsd: Number(navHint.valueUsd.toFixed(6)) })}>
+                    {L('Use it', 'Kullan')}
+                  </button>
+                )}
+              </span>
+            )}
           </label>
           <label>
             {L('Pool backstop (USD)', 'Havuz backstop\'u (USD)')}
