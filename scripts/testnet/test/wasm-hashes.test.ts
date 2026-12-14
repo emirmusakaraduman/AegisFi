@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTRACTS, buildManifest, manifestProblems, rustChannel, textSha256 } from '../../build/wasm-hashes.ts';
+import { CONTRACTS, buildManifest, manifestKey, manifestProblems, rustChannel, textSha256 } from '../../build/wasm-hashes.ts';
 
 const H = (c: string) => c.repeat(64);
 const wasm = { aegis_adapter: H('a'), pool_guard: H('b'), mock_oracle: H('c') };
@@ -36,6 +36,30 @@ describe('wasm hash manifest', () => {
     const problems = manifestProblems(buildManifest(wasm, '1.101.0', 'other lock\n'), manifest, deployed);
     expect(problems.some((p) => p.includes('Rust channel'))).toBe(true);
     expect(problems.some((p) => p.includes('Cargo.lock'))).toBe(true);
+  });
+
+  it('checks a Linux build against its own record and keeps the deployment tied to the other', () => {
+    const linux = { ...wasm, aegis_adapter: H('f'), mock_oracle: H('g') };
+    const both = { ...manifest, wasmLinux: linux };
+    // A Linux build equals the Linux record, not the deployed bytes, and that is fine.
+    expect(manifestProblems(buildManifest(linux, '1.100.1', 'lock\n'), both, deployed, 'wasmLinux')).toEqual([]);
+    // The same build on Windows would be a mismatch.
+    expect(manifestProblems(buildManifest(linux, '1.100.1', 'lock\n'), both, deployed, 'wasm').length).toBe(2);
+    // The deployment record is checked against `wasm` whichever platform runs.
+    const stale = manifestProblems(buildManifest(linux, '1.100.1', 'lock\n'), both, { ...deployed, aegisAdapter: { wasmSha256: H('e') } }, 'wasmLinux');
+    expect(stale).toHaveLength(1);
+    expect(stale[0]).toContain('deployment.json');
+  });
+
+  it('says so when this platform has no record yet', () => {
+    const problems = manifestProblems(manifest, manifest, deployed, 'wasmLinux');
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('wasmLinux');
+  });
+
+  it('picks the record by platform', () => {
+    expect(manifestKey('linux')).toBe('wasmLinux');
+    expect(manifestKey('win32')).toBe('wasm');
   });
 
   it('names a manifest that no longer matches what is deployed', () => {

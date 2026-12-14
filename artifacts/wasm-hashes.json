@@ -12,5 +12,10 @@
     "aegis_adapter": "ad44f80e35a2b8fb48c0f28962f640d9921eabd65fdfda54bbcf01b254cb3482",
     "pool_guard": "8f7d1d90bf5d09996ff63542ceac494197f548ac417787b407f2425e81458974",
     "mock_oracle": "c8c3f164c7c4d230e4ccab2e57beebbb474cf849ad2ad49e99f41a5cf8b923a1"
+  },
+  "wasmLinux": {
+    "aegis_adapter": "f758138e5e840a4616fd2b09961e184b6eb6bfdac8d6e485fb2755a0a5211f7c",
+    "pool_guard": "8f7d1d90bf5d09996ff63542ceac494197f548ac417787b407f2425e81458974",
+    "mock_oracle": "eb2b78ce353bd736113430e33f9fb358ac823e8422c06f4be2ee155392f905dd"
   }
 }

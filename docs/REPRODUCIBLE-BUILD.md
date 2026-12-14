@@ -14,9 +14,21 @@ build the sources, hash the wasm, compare with the chain.
 | The expected hashes | `artifacts/wasm-hashes.json` |
 
 The wasm holds no host path and no symbols, so the same inputs give the same
-bytes on any machine. Checked: a clean build in another target directory on
-Windows gave identical hashes, and CI builds on Linux and must give the same
-ones (below).
+bytes on one operating system, in any directory. Checked: a clean build in
+another target directory on Windows gave identical hashes, and a Linux build
+(WSL clone and the CI runner, different paths) gave identical hashes too.
+
+**It is not the same on Windows and Linux.** `aegis_adapter.wasm` and
+`mock_oracle.wasm` have the same size on both and differ in 497 and 268 bytes,
+all in the order of the functions (type indices in the function section and the
+calls to them); `pool_guard.wasm` is identical on both. The cause is not found
+(it is not a host path: none is in the wasm). So `artifacts/wasm-hashes.json`
+holds two records: `wasm`, the Windows build, which is what is deployed on
+testnet and what `artifacts/deployment.json` carries, and `wasmLinux`, the Linux
+build. Each platform is checked against its own record. A Linux build does **not**
+reproduce the bytes on chain, and that is not yet shown to be harmless: until the
+contracts are redeployed from a Linux build (or the difference is removed), the
+claim "anyone can rebuild and get the deployed hash" holds on Windows only.
 
 ## Check it yourself
 
@@ -44,12 +56,15 @@ The contract ids are in `artifacts/deployment.json` and the README table.
 The `contracts` job builds the wasm on Linux and runs
 `node scripts/build/wasm-hashes.ts --check`. A pull request that changes a
 contract's source (or `Cargo.lock`) without refreshing the manifest fails there.
-A Linux hash that differs from the Windows-built manifest also fails there, which
-is the point: it shows an input that is not pinned.
+On Linux it compares with the `wasmLinux` record, so a change that is not
+pinned (toolchain, dependency, source) still fails there. It does not compare
+with the deployed bytes: see above.
 
 ## When a contract changes
 
-1. `pnpm build:manifest` (builds, then rewrites `artifacts/wasm-hashes.json`).
+1. `pnpm build:manifest` on Windows (builds, then rewrites the `wasm` record of
+   `artifacts/wasm-hashes.json`), and the same on Linux (WSL works) for `wasmLinux`:
+   it only rewrites the record of the platform it runs on.
 2. Redeploy (steps in `CLAUDE.md`), then update `artifacts/deployment.json`.
 3. `pnpm build:verify` must pass: manifest, build and deployment record agree.
 
