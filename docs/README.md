@@ -27,7 +27,7 @@ path says otherwise.
 | Pool grades | [`METHODOLOGY.md`](METHODOLOGY.md) |
 | Compatibility with another market | [`PRECEPT.md`](PRECEPT.md) |
 | Pilot plan and outreach | [`PILOT.md`](PILOT.md), [`outreach/`](outreach/README.md) (drafts, nothing sent) |
-| Funding, bounty and revenue (drafts, nothing submitted) | [`SCF-APPLICATION.md`](SCF-APPLICATION.md), [`BOUNTY.md`](BOUNTY.md), [`REVENUE.md`](REVENUE.md) |
+| Bounty and revenue (drafts, nothing submitted) | [`BOUNTY.md`](BOUNTY.md), [`REVENUE.md`](REVENUE.md) |
 | What is deployed | [`../artifacts/deployment.json`](../artifacts/deployment.json) |
 | What the tests prove | [`../scripts/proof/claims.json`](../scripts/proof/claims.json), the site's `/proof` page |
 
