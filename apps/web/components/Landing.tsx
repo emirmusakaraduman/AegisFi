@@ -339,7 +339,7 @@ export function Trust() {
           ))}
         </div>
         <p className="diff-more">
-          <a href="/decisions">{s.allDecisions}</a> · <a href="/pools">{s.poolTable}</a>
+          <a href="/decisions">{s.allDecisions}</a> · <a href="/pools">{s.poolTable}</a> · <a href="/guard">{s.adminHandover}</a>
         </p>
       </div>
 

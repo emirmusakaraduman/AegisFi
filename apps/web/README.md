@@ -16,6 +16,13 @@ caps and the pool's backstop (`@aegisfi/risk-engine` `runPoolScan`,
 `/api/scan-pool`). Named mainnet pools: YieldBloxV2, FixedV2; any pool
 address also works. "Use the saved mainnet scan" works offline.
 
+A separate page, **`/guard` (Admin handover)**, reads the guarded pool's pool-guard from
+`artifacts/deployment.json`: admin, guardian, a queued pool admin move with its ETA and
+whether it can be applied, cancelled or has expired (D16). The wallet signs only the steps
+that are not the multisig's: `apply_pool_admin`, `cancel_pool_admin`, the pool's and the
+guard's `accept_admin`. Queuing a move stays with the 2-of-3 multisig
+(`/api/guard`, `/api/guard/prepare`; the relay is `/api/setup/submit`).
+
 The browser never sees a secret key. The server builds and simulates each
 transaction and returns the XDR. The wallet signs it, and the server relays the
 signed XDR to testnet. Parameters are always recomputed on the server from the

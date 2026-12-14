@@ -52,7 +52,7 @@ export interface Stack {
 }
 
 let soroban: Soroban | null = null;
-function chain(): Soroban {
+export function chain(): Soroban {
   soroban ??= new Soroban(testnetSettings(env()));
   return soroban;
 }
