@@ -25,6 +25,8 @@ const config: NextConfig = {
       '../../docs/**/*.md',
       '../../GOVERNANCE.md',
       '../../scripts/proof/claims.json',
+      // The public contract addresses: /guard and the workbench's adapter status read them by path.
+      '../../artifacts/deployment.json',
     ],
   },
   async headers() {

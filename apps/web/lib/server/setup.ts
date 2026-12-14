@@ -54,7 +54,17 @@ export interface Stack {
 
 let soroban: Soroban | null = null;
 export function chain(): Soroban {
-  soroban ??= new Soroban(testnetSettings(env()));
+  // A hosted copy has no .env: the public testnet endpoints are the defaults for reads. Anything set
+  // explicitly wins, and `testnetSettings` still refuses a network other than testnet.
+  soroban ??= new Soroban(
+    testnetSettings({
+      STELLAR_NETWORK: 'testnet',
+      NETWORK_PASSPHRASE: Networks.TESTNET,
+      RPC_URL: 'https://soroban-testnet.stellar.org',
+      FRIENDBOT_URL: 'https://friendbot.stellar.org',
+      ...env(),
+    }),
+  );
   return soroban;
 }
 
