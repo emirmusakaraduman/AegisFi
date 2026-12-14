@@ -4,7 +4,7 @@ import type { RiskCard } from '@aegisfi/analyzer';
 import type { RiskReport } from '@aegisfi/risk-engine';
 import { get, post } from '../components/api.ts';
 import { BoundPanel, CeilingChart, maxBorrowLine, ParamsPanel, RiskCardPanel, type PanelData } from '../components/Visuals.tsx';
-import { Closing, CtaArrow, HeroCard, HowItWorks, LessonNumbers, SectHead, SiteFooter, TechStrip, Trust, WhatsInside } from '../components/Landing.tsx';
+import { AttackStory, Closing, CtaArrow, HeroCard, HowItWorks, LessonNumbers, SectHead, SiteFooter, TechStrip, Trust, WhatsInside } from '../components/Landing.tsx';
 import type { LandingData } from '../lib/landing-data.ts';
 import { EXAMPLE_ASSUMPTIONS } from '../lib/workbench-state.ts';
 import { fmt, useT } from '../lib/i18n.tsx';
@@ -138,6 +138,7 @@ export default function Home({ landing }: { landing: LandingData }) {
             </dl>
           </figure>
         </div>
+        <AttackStory data={landing} />
       </section>
 
       <section className="sect" id="how" aria-labelledby="how-title">

@@ -151,6 +151,29 @@ export function LessonNumbers({ data }: { data: LandingData }) {
   );
 }
 
+/* ---------------------------------------------------------------- YieldBlox step by step */
+
+export function AttackStory({ data }: { data: LandingData }) {
+  const s = useT().story;
+  const y = data.yieldblox;
+  const v = { src: usd(y.sourcePriceUsd), cap: usd(y.adapterPriceUsd, 3), borrowNo: usd(y.borrowedWithoutUsd), borrowWith: usd(y.borrowedWithUsd, 0) };
+  return (
+    <div className="story">
+      <h3 className="story-title">{s.label}</h3>
+      <ol className="story-list">
+        {s.steps.map((st, i) => (
+          <li key={st.title} className="story-step">
+            <span className="how-n" aria-hidden="true">{i + 1}</span>
+            <strong>{st.title}</strong>
+            <p className="story-bad"><span>{s.without}</span> {fmt(st.without, v)}</p>
+            <p className="story-good"><span>{s.withAegis}</span> {fmt(st.withAegis, v)}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- How it works */
 
 export function HowItWorks({ scenarioCount }: { scenarioCount: number }) {

@@ -485,6 +485,18 @@ details p, details ul { margin-top: 6px; }
 
 /* ---------- Landing restructure: product card, tech strip, big numbers, how it works, trust tabs, closing ---------- */
 .hero-honest { margin: 18px 0 0; font-size: 13.5px; color: var(--text-2); }
+.story { margin-top: 28px; text-shadow: none; }
+.story-title { margin: 0 0 14px; font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; }
+.story-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 960px) { .story-list { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .story-list { grid-template-columns: 1fr; } }
+.story-step { display: flex; flex-direction: column; gap: 8px; padding: 18px; background: linear-gradient(180deg, rgba(14, 15, 21, 0.78), rgba(8, 9, 13, 0.7)); border: 1px solid rgba(255, 255, 255, 0.12); }
+.story-step p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-2); overflow-wrap: anywhere; }
+.story-step p span { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.story-bad { box-shadow: inset 3px 0 0 var(--series-raw); padding-left: 10px; }
+.story-bad span { color: var(--series-raw); }
+.story-good { box-shadow: inset 3px 0 0 var(--gold); padding-left: 10px; }
+.story-good span { color: var(--gold); }
 .hero-demo { margin: 8px 0 0; font-size: 14px; }
 .hero-demo a { color: #FDDA24; text-decoration: underline; text-underline-offset: 3px; }
 .hero-badge { padding: 3px 10px; border: 1px solid #FDDA24; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #FDDA24; }

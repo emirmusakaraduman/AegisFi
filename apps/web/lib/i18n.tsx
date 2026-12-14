@@ -35,6 +35,17 @@ const en = {
   },
   techAria: 'Built with',
   techProof: '{n}/{total} claims passing',
+  story: {
+    label: 'The attack, step by step',
+    without: 'Without AegisFi',
+    withAegis: 'With AegisFi',
+    steps: [
+      { title: 'A thin market is pushed', without: 'The attacker trades in an illiquid market until the source price reads {src}.', withAegis: 'The same push happens; the source price still reads {src}.' },
+      { title: 'The pool asks for the price', without: 'Blend reads {src} from its oracle and believes it.', withAegis: 'Blend asks the adapter, which checks the price and answers {cap}.' },
+      { title: 'The attacker borrows', without: 'Collateral is valued at the fake price: {borrowNo} leaves the pool.', withAegis: 'Borrowing is bounded by the cap: at most {borrowWith}.' },
+      { title: 'Prices fall back', without: 'The pool is left with bad debt.', withAegis: 'Drops pass through unchanged, so liquidations keep running.' },
+    ],
+  },
   lesson: {
     label: 'The YieldBlox lesson',
     note: '22 February 2026 · replayed with the AegisFi simulator',
@@ -183,6 +194,17 @@ const tr: Dict = {
   },
   techAria: 'Kullanılan teknolojiler',
   techProof: '{n}/{total} iddia geçiyor',
+  story: {
+    label: 'Saldırı, adım adım',
+    without: 'AegisFi olmadan',
+    withAegis: 'AegisFi ile',
+    steps: [
+      { title: 'İnce bir piyasa itilir', without: 'Saldırgan, kaynak fiyat {src} gösterene kadar likiditesiz bir piyasada işlem yapar.', withAegis: 'Aynı itme olur; kaynak fiyat yine {src} gösterir.' },
+      { title: 'Havuz fiyatı sorar', without: 'Blend oracle’dan {src} okur ve buna inanır.', withAegis: 'Blend adapter’a sorar; adapter fiyatı denetler ve {cap} cevabını verir.' },
+      { title: 'Saldırgan borç alır', without: 'Teminat sahte fiyattan değerlenir: havuzdan {borrowNo} çıkar.', withAegis: 'Borç tavanla sınırlıdır: en fazla {borrowWith}.' },
+      { title: 'Fiyatlar geri düşer', without: 'Havuzda kötü borç kalır.', withAegis: 'Düşüşler olduğu gibi geçer, likidasyonlar çalışmaya devam eder.' },
+    ],
+  },
   lesson: {
     label: 'YieldBlox dersi',
     note: '22 Şubat 2026 · AegisFi simülatörüyle yeniden oynatıldı',
