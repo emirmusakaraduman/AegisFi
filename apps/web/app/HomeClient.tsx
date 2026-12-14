@@ -47,6 +47,7 @@ export default function Home({ landing }: { landing: LandingData }) {
             <p className="hero-eyebrow">
               <span className="hero-name">AegisFi</span>
               <span aria-hidden="true">·</span> {s.hero.eyebrow}
+              <span className="hero-badge">{s.hero.badge}</span>
             </p>
             <h1 className="hero-title">
               {s.hero.title1}
@@ -65,6 +66,9 @@ export default function Home({ landing }: { landing: LandingData }) {
               </A>
             </div>
             <p className="hero-honest">{s.hero.honest}</p>
+            <p className="hero-demo">
+              <A href="/workbench?demo=1">{s.hero.demo} →</A>
+            </p>
           </div>
           <HeroCard data={landing} />
         </div>

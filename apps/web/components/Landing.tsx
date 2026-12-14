@@ -111,6 +111,7 @@ const TECH = [
 
 export function TechStrip() {
   const s = useT();
+  const passed = PROOF.claims.filter((c) => c.status === 'passed').length;
   return (
     <section className="tech-strip" aria-label={s.techAria}>
       <ul>
@@ -121,6 +122,11 @@ export function TechStrip() {
             </a>
           </li>
         ))}
+        <li>
+          <A className="tech-proof" href="/proof">
+            <i className={`dot ${passed === PROOF.claims.length ? 'good' : 'bad'}`} /> {fmt(s.techProof, { n: passed, total: PROOF.claims.length })}
+          </A>
+        </li>
       </ul>
     </section>
   );

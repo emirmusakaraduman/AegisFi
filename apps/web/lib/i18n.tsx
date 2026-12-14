@@ -18,6 +18,8 @@ const en = {
     start: 'Start a guarded pool',
     scan: 'Scan an existing pool',
     honest: 'Testnet prototype. No real funds; mainnet is read only, for analysis.',
+    badge: 'Testnet',
+    demo: 'No wallet needed: replay the YieldBlox attack',
   },
   card: {
     aria: 'Example: USTRY price check',
@@ -32,6 +34,7 @@ const en = {
     today: "Today's USTRY proposal: max borrow",
   },
   techAria: 'Built with',
+  techProof: '{n}/{total} claims passing',
   lesson: {
     label: 'The YieldBlox lesson',
     note: '22 February 2026 · replayed with the AegisFi simulator',
@@ -163,6 +166,8 @@ const tr: Dict = {
     start: 'Korumalı havuz başlat',
     scan: 'Mevcut bir havuzu tara',
     honest: 'Testnet prototipi. Gerçek para yok; mainnet yalnızca analiz için salt okunur.',
+    badge: 'Testnet',
+    demo: 'Cüzdan gerekmez: YieldBlox saldırısını yeniden oynat',
   },
   card: {
     aria: 'Örnek: USTRY fiyat kontrolü',
@@ -177,6 +182,7 @@ const tr: Dict = {
     today: 'Bugünün USTRY önerisi: en fazla borç',
   },
   techAria: 'Kullanılan teknolojiler',
+  techProof: '{n}/{total} iddia geçiyor',
   lesson: {
     label: 'YieldBlox dersi',
     note: '22 Şubat 2026 · AegisFi simülatörüyle yeniden oynatıldı',
