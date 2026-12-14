@@ -17,6 +17,13 @@
  *   answer becomes None again when `fallback_secs` ends.
  * - yieldblox-variants: the YieldBlox attack at different push sizes, hard
  *   bands and keeper states; the answer never exceeds the cap.
+ * - flash-push: the source is pushed for a single record and falls back (a
+ *   flash loan or one-block manipulation): the adapter's window keeps the answer
+ *   at the honest price, the raw source does not.
+ * - usdc-depeg: USDC leaves its peg while the adapter keeps it at 1 (D2, an
+ *   accepted risk): how many positions the pool and the real market disagree on.
+ * - sensitivity: one parameter at a time (cap, c_factor, supply cap, a wrong
+ *   ref price); the bound `supply_cap × cap price × c_factor` is linear in each.
  *
  * Deterministic: no clock, no randomness, no I/O. The same inputs give the
  * same bytes (see `runExtended`).
@@ -40,6 +47,7 @@ import {
   type PoolParams,
   type Position,
   type StoredGood,
+  withoutWindow,
 } from './model.ts';
 import { round2, round4, scenario, variant, type ScenarioResult, type SimContext, type VariantResult, type YieldBloxInput } from './scenarios.ts';
 
@@ -75,6 +83,9 @@ export interface ExtendedSpec {
   navDisagreement: { pushDownPcts: number[]; pushedFallPct: number };
   outageExpiry: { hours: number; marketDropPct: number; fallbackSecs: number[] };
   yieldbloxVariants: { multiples: number[] };
+  flashPush: { multiples: number[]; honestRecords: number };
+  usdcDepeg: { pegs: number[] };
+  sensitivity: { capBps: number[]; cFactorScale: number[]; supplyCapScale: number[]; refPriceErrorPct: number[]; pushMultiple: number };
 }
 
 export const DEFAULT_EXTENDED_SPEC: ExtendedSpec = {
@@ -90,6 +101,9 @@ export const DEFAULT_EXTENDED_SPEC: ExtendedSpec = {
   navDisagreement: { pushDownPcts: [1, 2, 3, 5, 10, 30], pushedFallPct: 30 },
   outageExpiry: { hours: 12, marketDropPct: 10, fallbackSecs: [0, 7_200, 21_600, 43_200] },
   yieldbloxVariants: { multiples: [2, 10, 100, 1_000] },
+  flashPush: { multiples: [2, 10, 100, 1_000], honestRecords: 11 },
+  usdcDepeg: { pegs: [0.8, 0.9, 0.95, 1.05, 1.1, 1.25] },
+  sensitivity: { capBps: [100, 200, 300, 500, 1_000], cFactorScale: [0.5, 0.75, 1, 1.25], supplyCapScale: [0.5, 1, 2, 4], refPriceErrorPct: [-20, -10, 10, 20], pushMultiple: 100 },
 };
 
 // ---------------------------------------------------------------------------
@@ -544,11 +558,178 @@ export function yieldBloxVariants(ctx: SimContext, y: YieldBloxInput, spec: Exte
 }
 
 // ---------------------------------------------------------------------------
+// 7. Flash push: one record, then back
+// ---------------------------------------------------------------------------
+
+/**
+ * The source reports `m × ref` for a single record and the honest price in the
+ * records before it (a flash loan or one-block manipulation that is gone by the
+ * next record). The pool reads the newest answer once. Without the adapter that
+ * answer is the pushed price; with it the confirmation window (D11) and the
+ * stored honest price (D15) keep the answer at or below the cap price.
+ */
+export function flashPush(ctx: SimContext, spec: ExtendedSpec['flashPush']): ScenarioResult {
+  const pool = ctx.pool;
+  const records = Math.min(spec.honestRecords, MAX_RECORDS - 1);
+  const liquidity = pool.poolSizeUsd * pool.maxUtil;
+  const capUsd = fromOracleUnits(capPrice(pool.adapter)!, pool.oracleDecimals);
+  const boundUsd = pool.supplyCapTokens * capUsd * pool.cFactor;
+  const cases: { id: string; label: string; kind: OracleKind; config: AssetConfig }[] = [
+    { id: 'raw', label: 'No adapter', kind: 'raw', config: pool.adapter },
+    { id: 'band-only', label: 'Adapter, window off (D1 only)', kind: 'aegis', config: withoutWindow(pool.adapter) },
+    { id: 'window', label: 'Adapter with the window', kind: 'aegis', config: pool.adapter },
+  ];
+  const variants: VariantResult[] = [];
+  for (const m of spec.multiples) {
+    const factors = [m, ...Array<number>(records).fill(1)];
+    for (const c of cases) {
+      const oracle = oracleWithHistory(c.kind, { ...pool, adapter: c.config }, factors, 0, c.config);
+      const theoretical = borrowAgainst(pool.supplyCapTokens, oracle, pool.cFactor);
+      const borrow = Math.min(theoretical, liquidity);
+      const proceeds = borrow > 0 ? sellAndConsume(shiftLadder(ctx.ladder, 1), pool.supplyCapTokens).proceedsUsd : 0;
+      const bad = borrow > 0 ? Math.max(0, borrow - proceeds / (1 + ctx.liquidatorMargin)) : 0;
+      variants.push(
+        emptyVariant(ctx, `x${m}-${c.id}`, `×${m} for one record · ${c.label}`, c.kind, oracle, pool.refPriceUsd, bad, {
+          sourceMultiple: m,
+          oracleMultiple: oracle === null ? null : round4(oracle / pool.refPriceUsd),
+          theoreticalBorrowUsd: round2(theoretical),
+          borrowUsd: round2(borrow),
+          boundUsd: round2(boundUsd),
+          withinBound: flag(c.kind === 'raw' ? false : theoretical <= boundUsd * (1 + 1e-9)),
+        }),
+      );
+    }
+  }
+  return scenario(
+    'flash-push',
+    'Flash push: the source is pushed for one record and falls back',
+    `The pool supplies ${pool.supplyCapTokens.toLocaleString('en-US')} tokens to the cap and borrows against the one answer it reads while the push lasts. The raw source answers the pushed price; the adapter's window ignores a record that nothing confirms, and in no case does it answer above the cap price (bound ${round2(boundUsd)} USD).`,
+    [
+      `The ${records} records before the push are honest (1 × ref), one every ${pool.sourceResolutionSecs} s; the adapter sees them through prices() (D11) and a keeper has stored them (D15).`,
+      `Borrowing is also limited by the pool's liquidity: size × max_util = ${round2(liquidity)} USD.`,
+      'A real flash loan cannot move a Reflector price; this models a source that follows a manipulable market for one record.',
+    ],
+    variants,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 8. USDC de-peg
+// ---------------------------------------------------------------------------
+
+/**
+ * D2: the adapter never asks the source for USDC, it answers the reference
+ * price (1 USD). If USDC really trades at `p`, the pool keeps valuing debt at 1.
+ * Positions whose real health (debt at `p`) and pool health disagree are counted,
+ * and the real shortfall of those the pool will not liquidate (collateral at the
+ * market price below the debt at `p`) is the bad debt shown. Without the adapter
+ * the pool reads USDC at `p` too, so the liquidations are right.
+ */
+export function usdcDepeg(ctx: SimContext, spec: ExtendedSpec['usdcDepeg']): ScenarioResult {
+  const pool = ctx.pool;
+  const variants: VariantResult[] = [];
+  for (const p of spec.pegs) {
+    for (const [kind, label] of [['aegis', 'USDC fixed at 1 (D2)'], ['raw', 'USDC read from the source'] ] as const) {
+      const debtPrice = kind === 'aegis' ? 1 : p;
+      let liquidatable = 0;
+      let hidden = 0;
+      let shortfall = 0;
+      for (const pos of ctx.portfolio) {
+        const poolHf = healthFactor(pos, pool.refPriceUsd, pool.cFactor) / debtPrice;
+        const realHf = healthFactor(pos, pool.refPriceUsd, pool.cFactor) / p;
+        if (poolHf < 1) liquidatable++;
+        if (poolHf >= 1) {
+          if (realHf < 1) hidden++;
+          shortfall += Math.max(0, pos.debtUsd * p - pos.collateralTokens * pool.refPriceUsd);
+        }
+      }
+      variants.push(
+        variant(ctx, {
+          id: `p${Math.round(p * 100)}-${kind}`,
+          label: `USDC at ${p.toFixed(2)} · ${label}`,
+          oracle: kind,
+          oraclePriceUsd: pool.refPriceUsd,
+          marketPriceUsd: pool.refPriceUsd,
+          liquidatablePositions: liquidatable,
+          liquidatedPositions: liquidatable,
+          blockedPositions: 0,
+          unfilledPositions: 0,
+          badDebtUsd: shortfall,
+          extra: { usdcPriceUsd: p, poolDebtPriceUsd: debtPrice, positionsHealthyInPoolButNotInMarket: hidden, lendersLossIfPegLostUsd: round2(p < 1 ? pool.poolSizeUsd * (1 - p) : 0) },
+        }),
+      );
+    }
+  }
+  return scenario(
+    'usdc-depeg',
+    'USDC leaves its peg while the adapter keeps it at 1 USD',
+    'A USDC above 1 makes real debt larger than the pool thinks: positions that are under water in the market are not liquidated (hidden). A USDC below 1 makes the pool liquidate nothing wrongly and costs the lenders, not the borrowers; no oracle setting changes that.',
+    [
+      'Liquidated positions are assumed to clear with no loss: the USDC move, not the collateral, is the cause.',
+      'Bad debt is only the real shortfall: debt at the real USDC price minus the collateral at the market price, for positions the pool does not liquidate.',
+      'The monitor raises FIXED_PEG_BREAK when the source prices USDC outside 0.99 to 1.01 (THREAT-MODEL A5); this scenario shows what that alarm is for.',
+    ],
+    variants,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 9. Sensitivity
+// ---------------------------------------------------------------------------
+
+/**
+ * One parameter at a time, the others as in the risk report: the bound
+ * `supply_cap × cap price × c_factor` and the borrow of a push to
+ * `pushMultiple × ref`. Both are linear in every parameter; the table says by
+ * how much a mistake in each moves the worst case.
+ */
+export function sensitivity(ctx: SimContext, spec: ExtendedSpec['sensitivity']): ScenarioResult {
+  const pool = ctx.pool;
+  const d = pool.oracleDecimals;
+  const baseCap = fromOracleUnits(capPrice(pool.adapter)!, d);
+  const baseBound = pool.supplyCapTokens * baseCap * pool.cFactor;
+  const liquidity = pool.poolSizeUsd * pool.maxUtil;
+  const variants: VariantResult[] = [];
+  const point = (id: string, label: string, p: { capBps: number; cFactor: number; supply: number; refScale: number }) => {
+    const ref = BigInt(Math.round(pool.refPriceUsd * p.refScale * 10_000)) * 10n ** BigInt(d - 4);
+    const config: AssetConfig = { ...pool.adapter, refPrice: ref, capBps: p.capBps, hardBandBps: Math.max(pool.adapter.hardBandBps, p.capBps) };
+    if (!validateConfig(config)) throw new RangeError(`sensitivity: ${label} is a config set_asset_config would reject`);
+    const oracle = oracleWithHistory('aegis', { ...pool, adapter: config, refPriceUsd: pool.refPriceUsd * p.refScale }, [spec.pushMultiple], 0, config, null);
+    const bound = p.supply * fromOracleUnits(capPrice(config)!, d) * p.cFactor;
+    const borrow = Math.min(borrowAgainst(p.supply, oracle, p.cFactor), liquidity);
+    variants.push(
+      emptyVariant(ctx, id, label, 'aegis', oracle, pool.refPriceUsd, 0, {
+        boundUsd: round2(bound),
+        borrowUsd: round2(borrow),
+        boundVsBaselinePct: round2((bound / baseBound - 1) * 100),
+        withinBound: flag(borrow <= bound * (1 + 1e-9)),
+      }),
+    );
+  };
+  point('baseline', 'Baseline (the risk report)', { capBps: pool.adapter.capBps, cFactor: pool.cFactor, supply: pool.supplyCapTokens, refScale: 1 });
+  for (const c of spec.capBps) point(`cap${c}`, `cap ${c / 100}%`, { capBps: c, cFactor: pool.cFactor, supply: pool.supplyCapTokens, refScale: 1 });
+  for (const s of spec.cFactorScale) point(`c${s}`, `c_factor ×${s} (${round4(pool.cFactor * s)})`, { capBps: pool.adapter.capBps, cFactor: Math.min(1, pool.cFactor * s), supply: pool.supplyCapTokens, refScale: 1 });
+  for (const s of spec.supplyCapScale) point(`s${s}`, `supply cap ×${s}`, { capBps: pool.adapter.capBps, cFactor: pool.cFactor, supply: pool.supplyCapTokens * s, refScale: 1 });
+  for (const e of spec.refPriceErrorPct) point(`ref${e}`, `ref price ${e > 0 ? '+' : ''}${e}% wrong`, { capBps: pool.adapter.capBps, cFactor: pool.cFactor, supply: pool.supplyCapTokens, refScale: 1 + e / 100 });
+  return scenario(
+    'sensitivity',
+    'Sensitivity of the borrow bound to each parameter',
+    `Baseline bound ${round2(baseBound)} USD. A push to ×${spec.pushMultiple} borrows exactly the bound in every row (the cap clamps it); the rows show how far a wrong parameter moves the bound itself.`,
+    [
+      'One parameter changes per row; the others stay as in the risk report.',
+      'A wrong ref price moves the bound one for one: the ref is the number the 7-day queue and the ref updater (D13) protect.',
+      `Borrowing is also limited by the pool's liquidity: ${round2(liquidity)} USD.`,
+    ],
+    variants,
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Report
 // ---------------------------------------------------------------------------
 
 export const EXTENDED_REPORT_SCHEMA = 'aegisfi.simulation-extended';
-export const EXTENDED_REPORT_VERSION = '1.0.0';
+export const EXTENDED_REPORT_VERSION = '1.1.0';
 
 export interface ExtendedReport {
   schema: typeof EXTENDED_REPORT_SCHEMA;
@@ -574,6 +755,9 @@ export function runExtended(inputs: LoadedInputs, spec: ExtendedSpec = DEFAULT_E
     navDisagreement(ctx, nc, spec.navDisagreement),
     outageExpiry(ctx, nc, spec.outageExpiry),
     yieldBloxVariants(ctx, inputs.config.yieldblox, spec.yieldbloxVariants),
+    flashPush(ctx, spec.flashPush),
+    usdcDepeg(ctx, spec.usdcDepeg),
+    sensitivity(ctx, spec.sensitivity),
   ];
   if (scenarios.map((s) => s.id).join() !== EXTENDED_SCENARIO_IDS.join()) throw new Error('EXTENDED_SCENARIO_IDS does not match the scenarios runExtended produces');
   const base = dirname(inputs.configPath);

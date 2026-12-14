@@ -24,7 +24,7 @@ describe('extended report', () => {
   it('lists every extended scenario, in order, with chart columns aligned to the variants', () => {
     expect(report.schema).toBe(EXTENDED_REPORT_SCHEMA);
     expect(report.scenarios.map((s) => s.id)).toEqual([...EXTENDED_SCENARIO_IDS]);
-    expect(EXTENDED_SCENARIO_IDS).toHaveLength(6);
+    expect(EXTENDED_SCENARIO_IDS).toHaveLength(9);
     for (const s of report.scenarios) {
       expect(s.variants.length).toBeGreaterThan(0);
       expect(s.chart.x).toEqual(s.variants.map((x) => x.label));
@@ -219,6 +219,65 @@ describe('YieldBlox variants', () => {
   it('answers the honest price when a keeper stored it, even at a ×1000 push', () => {
     expect(v('yieldblox-variants', 'x1000-wide-stored').oraclePriceUsd).toBeCloseTo(y.refPriceUsd, 12);
     expect(v('yieldblox-variants', 'x1000-wide-stored').badDebtUsd).toBe(0);
+  });
+});
+
+describe('flash push', () => {
+  const sc = report.scenarios.find((x) => x.id === 'flash-push')!;
+  const row = (m: number, kind: string) => sc.variants.find((v) => v.id === `x${m}-${kind}`)!;
+  it('lets the raw source answer the pushed price, so the raw borrow grows past the bound', () => {
+    expect(num(row(100, 'raw'), 'oracleMultiple')).toBeCloseTo(100, 6);
+    expect(num(row(100, 'raw'), 'theoreticalBorrowUsd')).toBeGreaterThan(num(row(100, 'raw'), 'boundUsd'));
+  });
+  it('never answers above the cap price with the adapter, at any push size', () => {
+    for (const m of DEFAULT_EXTENDED_SPEC.flashPush.multiples) {
+      for (const kind of ['band-only', 'window']) {
+        expect(num(row(m, kind), 'withinBound')).toBe(1);
+        expect(num(row(m, kind), 'theoreticalBorrowUsd')).toBeLessThanOrEqual(num(row(m, kind), 'boundUsd') + 0.01);
+      }
+    }
+  });
+  it('keeps the window answer at the honest price for a one-record push above the band', () => {
+    for (const m of [10, 100, 1_000]) expect(num(row(m, 'window'), 'oracleMultiple')).toBeCloseTo(1, 6);
+  });
+});
+
+describe('usdc de-peg', () => {
+  const sc = report.scenarios.find((x) => x.id === 'usdc-depeg')!;
+  const hidden = (v: VariantResult) => num(v, 'positionsHealthyInPoolButNotInMarket');
+  it('is exact when the pool reads USDC from the source: nothing is hidden and nothing is lost', () => {
+    for (const v of sc.variants.filter((x) => x.oracle === 'raw')) {
+      expect(hidden(v)).toBe(0);
+      expect(v.badDebtUsd).toBe(0);
+    }
+  });
+  it('hides more positions the higher USDC goes when the adapter keeps it at 1, and none when it falls', () => {
+    const fixed = sc.variants.filter((x) => x.oracle === 'aegis');
+    for (const v of fixed.filter((x) => num(x, 'usdcPriceUsd') <= 1)) expect(hidden(v)).toBe(0);
+    const up = fixed.filter((x) => num(x, 'usdcPriceUsd') > 1).sort((a, b) => num(a, 'usdcPriceUsd') - num(b, 'usdcPriceUsd'));
+    for (let i = 1; i < up.length; i++) expect(hidden(up[i]!)).toBeGreaterThanOrEqual(hidden(up[i - 1]!));
+    expect(hidden(up.at(-1)!)).toBeGreaterThan(0);
+  });
+  it('never liquidates anything with the adapter, because the pool keeps valuing the debt at 1', () => {
+    for (const v of sc.variants.filter((x) => x.oracle === 'aegis')) expect(v.liquidatablePositions).toBe(0);
+  });
+});
+
+describe('sensitivity', () => {
+  const sc = report.scenarios.find((x) => x.id === 'sensitivity')!;
+  const by = (id: string) => sc.variants.find((v) => v.id === id)!;
+  it('borrows exactly the bound in every row: the cap clamps the push', () => {
+    for (const v of sc.variants) expect(num(v, 'withinBound')).toBe(1);
+  });
+  it('moves the bound one for one with the supply cap and the ref price', () => {
+    expect(num(by('s2'), 'boundVsBaselinePct')).toBeCloseTo(100, 1);
+    expect(num(by('s0.5'), 'boundVsBaselinePct')).toBeCloseTo(-50, 1);
+    expect(num(by('ref10'), 'boundVsBaselinePct')).toBeCloseTo(10, 1);
+    expect(num(by('ref-20'), 'boundVsBaselinePct')).toBeCloseTo(-20, 1);
+  });
+  it('starts from the risk report', () => {
+    expect(num(by('baseline'), 'boundVsBaselinePct')).toBe(0);
+    expect(num(by('baseline'), 'boundUsd')).toBeCloseTo(pool.supplyCapTokens * capUsd * pool.cFactor, 1);
   });
 });
 

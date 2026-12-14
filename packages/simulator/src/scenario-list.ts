@@ -43,6 +43,9 @@ export const EXTENDED_SCENARIO_IDS = [
   'nav-disagreement',
   'outage-expiry',
   'yieldblox-variants',
+  'flash-push',
+  'usdc-depeg',
+  'sensitivity',
 ] as const;
 
 export type ExtendedScenarioId = (typeof EXTENDED_SCENARIO_IDS)[number];

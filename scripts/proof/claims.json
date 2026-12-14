@@ -522,6 +522,58 @@
           "name": "TypeScript adapter == Soroban contract > validate: what set_asset_config accepts"
         }
       ]
+    },
+    {
+      "id": "flash-push",
+      "statement": "A source pushed for a single record (a flash loan or one-block manipulation) at up to ×1,000 never makes the adapter answer above the cap price, and with the confirmation window the answer stays at the honest price; the raw source answers the pushed price.",
+      "source": "Simulator · flash push",
+      "suite": "packages/simulator",
+      "tests": [
+        {
+          "runner": "vitest",
+          "package": "packages/simulator",
+          "file": "packages/simulator/test/extended.test.ts",
+          "name": "flash push > lets the raw source answer the pushed price, so the raw borrow grows past the bound"
+        },
+        {
+          "runner": "vitest",
+          "package": "packages/simulator",
+          "file": "packages/simulator/test/extended.test.ts",
+          "name": "flash push > never answers above the cap price with the adapter, at any push size"
+        },
+        {
+          "runner": "vitest",
+          "package": "packages/simulator",
+          "file": "packages/simulator/test/extended.test.ts",
+          "name": "flash push > keeps the window answer at the honest price for a one-record push above the band"
+        }
+      ]
+    },
+    {
+      "id": "usdc-depeg",
+      "statement": "The USDC risk is measured, not hidden: with USDC fixed at 1 (D2) a USDC above 1 leaves positions the market sees as under water unliquidated, and the simulator counts them; below 1 nothing is hidden. Reading USDC from the source would liquidate correctly but lets the source be pushed.",
+      "source": "Simulator · USDC de-peg",
+      "suite": "packages/simulator",
+      "tests": [
+        {
+          "runner": "vitest",
+          "package": "packages/simulator",
+          "file": "packages/simulator/test/extended.test.ts",
+          "name": "usdc de-peg > is exact when the pool reads USDC from the source: nothing is hidden and nothing is lost"
+        },
+        {
+          "runner": "vitest",
+          "package": "packages/simulator",
+          "file": "packages/simulator/test/extended.test.ts",
+          "name": "usdc de-peg > hides more positions the higher USDC goes when the adapter keeps it at 1, and none when it falls"
+        },
+        {
+          "runner": "vitest",
+          "package": "packages/simulator",
+          "file": "packages/simulator/test/extended.test.ts",
+          "name": "usdc de-peg > never liquidates anything with the adapter, because the pool keeps valuing the debt at 1"
+        }
+      ]
     }
   ]
 }

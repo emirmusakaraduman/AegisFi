@@ -1,7 +1,7 @@
 {
   "schema": "aegisfi.proof",
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-14T16:03:10.138Z",
+  "generatedAt": "2026-12-14T16:52:28.184Z",
   "environment": "local",
   "commit": null,
   "repoUrl": null,
@@ -610,7 +610,7 @@
           "runner": "vitest",
           "name": "extended CLI > parses --extended and writes the same bytes twice",
           "file": "packages/simulator/test/extended.test.ts",
-          "line": 226,
+          "line": 285,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"parses --extended and writes the same bytes twice\""
         },
@@ -670,6 +670,72 @@
           "line": 200,
           "status": "passed",
           "command": "cd packages/simulator && npx vitest run test/adapter-parity.test.ts -t \"validate: what set_asset_config accepts\""
+        }
+      ]
+    },
+    {
+      "id": "flash-push",
+      "statement": "A source pushed for a single record (a flash loan or one-block manipulation) at up to ×1,000 never makes the adapter answer above the cap price, and with the confirmation window the answer stays at the honest price; the raw source answers the pushed price.",
+      "source": "Simulator · flash push",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "flash push > lets the raw source answer the pushed price, so the raw borrow grows past the bound",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 228,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"lets the raw source answer the pushed price, so the raw borrow grows past the bound\""
+        },
+        {
+          "runner": "vitest",
+          "name": "flash push > never answers above the cap price with the adapter, at any push size",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 232,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"never answers above the cap price with the adapter, at any push size\""
+        },
+        {
+          "runner": "vitest",
+          "name": "flash push > keeps the window answer at the honest price for a one-record push above the band",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 240,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"keeps the window answer at the honest price for a one-record push above the band\""
+        }
+      ]
+    },
+    {
+      "id": "usdc-depeg",
+      "statement": "The USDC risk is measured, not hidden: with USDC fixed at 1 (D2) a USDC above 1 leaves positions the market sees as under water unliquidated, and the simulator counts them; below 1 nothing is hidden. Reading USDC from the source would liquidate correctly but lets the source be pushed.",
+      "source": "Simulator · USDC de-peg",
+      "suite": "packages/simulator",
+      "status": "passed",
+      "tests": [
+        {
+          "runner": "vitest",
+          "name": "usdc de-peg > is exact when the pool reads USDC from the source: nothing is hidden and nothing is lost",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 248,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"is exact when the pool reads USDC from the source: nothing is hidden and nothing is lost\""
+        },
+        {
+          "runner": "vitest",
+          "name": "usdc de-peg > hides more positions the higher USDC goes when the adapter keeps it at 1, and none when it falls",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 254,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"hides more positions the higher USDC goes when the adapter keeps it at 1, and none when it falls\""
+        },
+        {
+          "runner": "vitest",
+          "name": "usdc de-peg > never liquidates anything with the adapter, because the pool keeps valuing the debt at 1",
+          "file": "packages/simulator/test/extended.test.ts",
+          "line": 261,
+          "status": "passed",
+          "command": "cd packages/simulator && npx vitest run test/extended.test.ts -t \"never liquidates anything with the adapter, because the pool keeps valuing the debt at 1\""
         }
       ]
     }
