@@ -225,6 +225,14 @@ describe('improvement checks: drops, near cap, peg drift, source gaps, pool admi
     expect(f.message).toMatch(/GNEWADMIN.*cancel_pool_admin/);
     expect(codes({ ...snapshot(), guard: { id: 'CGUARD', queuedPoolAdmin: null } })).not.toContain('alert:POOL_ADMIN_QUEUED');
   });
+
+  it('a pending guard admin handover is an alert: it has no delay and no veto', () => {
+    const s = { ...snapshot(), guard: { id: 'CGUARD', queuedPoolAdmin: null, pendingAdmin: 'GNEWGUARDADMIN' } };
+    const f = evaluateStatus(s).findings.find((x) => x.code === 'GUARD_PENDING_ADMIN')!;
+    expect(f.severity).toBe('alert');
+    expect(f.message).toMatch(/GNEWGUARDADMIN.*no delay and no guardian veto/);
+    expect(codes({ ...snapshot(), guard: { id: 'CGUARD', queuedPoolAdmin: null, pendingAdmin: null } })).not.toContain('alert:GUARD_PENDING_ADMIN');
+  });
 });
 
 describe('NAV cross-check (D17 groundwork)', () => {

@@ -2640,3 +2640,4 @@ Adapter changes from the 2026-12-14 audit round (details: `docs/decisions/D17.md
 - `set_ref_price` (D13): a downward move with a fresh source is free only if the new cap covers every usable record of the source's last `MAX_WINDOW_RECORDS` records (`ref_covers_records`); otherwise it is one step per interval. `RefBelowSource` (below the latest price) is unchanged.
 - New error `SourceDoesNotPriceAsset = 22`: `apply_source_oracle` refuses a source that has no positive price for a Guarded asset (Blend would freeze the reserve, D3).
 - Keeper: `keeper.ts` extends the pool guard's instance TTL (`extend_ttl`) when under 25 days are left (`--guard`, `AEGIS_POOL_GUARD_ID` or the deployment state).
+- Pool guard: `accept_admin` drops the queued pool admin move and every queued reserve limit. The guard's admin transfer has no delay and no guardian veto, by decision (`docs/decisions/D16.md`); `pnpm status` alerts `GUARD_PENDING_ADMIN` while one is pending.

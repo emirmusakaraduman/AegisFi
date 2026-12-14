@@ -217,6 +217,29 @@ fn pausing_is_idempotent_and_never_touches_a_frozen_pool() {
 }
 
 #[test]
+fn a_guard_admin_transfer_drops_what_the_old_admin_queued() {
+    let s = setup();
+    let other = Address::generate(&s.env);
+    s.guard.queue_pool_admin(&other);
+    let looser = ReserveLimit {
+        max_supply_cap: rwa_limit().max_supply_cap + 1,
+        ..rwa_limit()
+    };
+    s.guard.queue_reserve_limit(&s.rwa, &looser);
+    assert!(s.guard.queued_pool_admin().is_some());
+    assert!(s.guard.queued_reserve_limit(&s.rwa).is_some());
+
+    let next = Address::generate(&s.env);
+    s.guard.set_admin(&next);
+    s.guard.accept_admin();
+
+    assert_eq!(s.guard.queued_pool_admin(), None);
+    assert_eq!(s.guard.queued_reserve_limit(&s.rwa), None);
+    // The limit in force is untouched.
+    assert_eq!(s.guard.reserve_limit(&s.rwa), Some(rwa_limit()));
+}
+
+#[test]
 fn the_guard_admin_proposal_is_inclusive_at_the_grace_boundary() {
     let s = setup();
     let next = Address::generate(&s.env);

@@ -535,7 +535,10 @@ impl PoolGuard {
     }
 
     /// Step 1 of this contract's admin transfer (as the adapter's, D6). The
-    /// proposal expires after `GRACE_SECS` (D16).
+    /// proposal expires after `GRACE_SECS` (D16). There is no delay and no
+    /// guardian veto, on purpose and like the adapter's: a guardian that could
+    /// cancel an admin handover could lock the admin out (D16). What the admin
+    /// queued is dropped on accept instead (see `accept_admin`).
     pub fn set_admin(env: Env, new_admin: Address) {
         let admin = Self::admin(env.clone());
         admin.require_auth();
@@ -550,7 +553,10 @@ impl PoolGuard {
         .publish(&env);
     }
 
-    /// Step 2: the proposed admin accepts.
+    /// Step 2: the proposed admin accepts. Whatever the old admin queued (a
+    /// pool admin move, reserve limits) is dropped: a taken-over admin key must
+    /// not leave a change that anyone can apply 7 days later. The new admin
+    /// queues again what it wants.
     pub fn accept_admin(env: Env) {
         let s = env.storage().instance();
         let Some(new_admin) = s.get::<_, Address>(&DataKey::PendingAdmin) else {
@@ -567,6 +573,15 @@ impl PoolGuard {
         s.set(&DataKey::Admin, &new_admin);
         s.remove(&DataKey::PendingAdmin);
         s.remove(&DataKey::PendingAdminAt);
+        s.remove(&DataKey::QueuedPoolAdmin);
+        for asset in BlendPoolClient::new(&env, &Self::pool(env.clone()))
+            .get_reserve_list()
+            .iter()
+        {
+            env.storage()
+                .persistent()
+                .remove(&DataKey::QueuedLimit(asset));
+        }
         extend_instance(&env);
         AdminSet {
             old_admin,

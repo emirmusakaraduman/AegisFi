@@ -3,24 +3,24 @@
   "schemaVersion": "1.0.0",
   "network": "testnet",
   "passphrase": "Test SDF Network ; September 2015",
-  "design": "D19 (adapter and guarded pool redeployed 2026-12-14 with the audit-round hardening; pool-guard wasm unchanged, a new instance)",
+  "design": "D19 (adapter, pool-guard and guarded pool redeployed 2026-12-14 with the audit-round hardening)",
   "wasmHashesReadFromChain": "2026-12-14",
   "note": "Public identifiers only. Contract wasm hashes were read from testnet with `stellar contract fetch` and SHA-256; the secrets live in .env and are never committed. Earlier pools (D15, D16, D17 and the 2026-12-12 D19 pool) remain on chain.",
   "contracts": {
     "guardedPool": {
-      "id": "CAHMNYRGAPSZY53WX6MQ5VQDXPDBTQBUU4FYSMXSGGVADWOGDWQNRPYC",
+      "id": "CCUTDE5TXJB2P7Y7E4NYBBMPGFUP7647TMTJNALH4DLRK4F7CQM6USKG",
       "wasmSha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
       "source": "Blend v2 pool, unmodified (blend-utils wasm_v2); oracle = aegis-adapter, admin = pool-guard"
     },
     "aegisAdapter": {
-      "id": "CBUDCNTNN62HXPBOCZBVAXZV2PI5QZKJ3QHIXGVWVBYFLSU4CUJU3RDI",
+      "id": "CBDTWAH4CFHFVJVDKD2RPCNAMSS6CGS5JZTGPJB3JA24XWHH4E4X2O3W",
       "wasmSha256": "ad44f80e35a2b8fb48c0f28962f640d9921eabd65fdfda54bbcf01b254cb3482",
       "source": "contracts/aegis-adapter (D19: NAV check and standby, fallback_secs 21,600; 2026-12-14 audit rounds: NAV oracle removal refused while a NAV check is on, NAV oracle differs from the source, admin transfer drops the old queues, source answers cut to the window, a free ref cut must be backed by the source window, a source swap must price every guarded asset)"
     },
     "poolGuard": {
-      "id": "CBOA76OMYNXNXF6YLNSQIS67JPH6CQZULJKSCUBJWSCIWAZT2Q6TLYOG",
-      "wasmSha256": "7ab72a8b1fc8eabd4838bce41d5af68a247e1d4f425f05cf4def6756a13ecd22",
-      "source": "contracts/pool-guard (D18: per-reserve limits)"
+      "id": "CDAQJI3UBTF5QET3P6J2DFSK5ZJ7U77SZIIPXMFCHDRT65GOYJ2H5FIO",
+      "wasmSha256": "8f7d1d90bf5d09996ff63542ceac494197f548ac417787b407f2425e81458974",
+      "source": "contracts/pool-guard (D18: per-reserve limits; accept_admin drops the old admin's queues)"
     },
     "mockSourceOracle": {
       "id": "CBYROHVWABLMB3TZYWQWVAL6GVILTWWFT6AEVFTQDQCOQEU23DE26RKI",

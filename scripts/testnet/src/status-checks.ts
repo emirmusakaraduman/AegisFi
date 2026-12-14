@@ -147,6 +147,8 @@ export interface StatusSnapshot {
   /** The pool guard (D15/D16), when known: its queued pool-admin move. */
   guard?: {
     id: string;
+    /** A guard admin handover proposed and not yet accepted. There is no delay and no veto (D16): it takes effect the moment that address accepts. */
+    pendingAdmin?: string | null | undefined;
     /** Ledger until which the guard's instance lives; nothing extends it but a call (extend_ttl, anyone). */
     instanceLiveUntil?: number | null | undefined;
     queuedPoolAdmin: { address: string; eta: number } | null;
@@ -536,6 +538,7 @@ export function evaluateStatus(s: StatusSnapshot, t: StatusThresholds = DEFAULT_
   // --- Pool guard ---------------------------------------------------------------
   const g = s.guard;
   // The guard's own TTL: no price read extends it. Archived, it cannot pause borrowing.
+  if (g?.pendingAdmin) add('alert', 'GUARD_PENDING_ADMIN', 'pool-guard', `The pool guard's admin is proposed to move to ${g.pendingAdmin}; it takes effect when that address calls accept_admin, with no delay and no guardian veto (D16). Whoever is admin of the guard controls the pool. If this was not intended, the current admin can cancel it by proposing itself again (set_admin).`);
   if (g?.instanceLiveUntil !== undefined) checkTtl('pool-guard', 'Pool guard instance', g.instanceLiveUntil);
   if (g?.queuedPoolAdmin) {
     add('alert', 'POOL_ADMIN_QUEUED', 'pool-guard', `The pool's admin is queued to move to ${g.queuedPoolAdmin.address}, ETA ${at(g.queuedPoolAdmin.eta)}. After it the pool guard, and with it the guardian's stop, no longer controls this pool. The admin or the guardian can cancel it (cancel_pool_admin).`);

@@ -25,7 +25,7 @@ audit through the Audit Bank once the contracts are frozen.
 | Contract | `src/lib.rs` lines | Tests | Release wasm sha256 (built with the pinned toolchain; the testnet deployment) |
 | --- | --- | --- | --- |
 | `contracts/aegis-adapter` | 2,093 | 124 unit + about 12,500 pure parity vectors (`packages/simulator/test/fixtures/adapter-vectors.json`) | `ad44f80e…54cb3482` |
-| `contracts/pool-guard` | 727 | 29 | `7ab72a8b…13ecd22` |
+| `contracts/pool-guard` | 742 | 30 | `8f7d1d90…81458974` |
 | `contracts/mock-oracle` | 230 | testnet only, **out of scope** | — |
 
 Off-chain code (analyzer, risk engine, simulator, monitor, keeper, web) is out

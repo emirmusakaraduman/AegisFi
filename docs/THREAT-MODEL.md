@@ -89,6 +89,7 @@ not priced).
 | A23 | The NAV oracle is removed (or made the source) so D17 and D19 go quiet | `apply_nav_oracle(None)` is refused while an asset has a NAV check; the NAV oracle may not be the source oracle (`InvalidNavOracle`) | An asset's NAV check can still be switched off on purpose (`nav_off`, a queued config) |
 | A24 | A ref updater key (stolen, or a bot on one bad record) cuts the ref at a brief source dip so the recovering source is clipped and borrowers are liquidated wrongly | A free cut must cover the source's whole recent window (D13 hardening, `ref_covers_records`); otherwise one step per interval; the admin or the guardian can revoke the role at once | A fall that lasts the whole window is followed at once, so a source held low for an hour still moves the ref; the ref updater's upward steps are bounded as before |
 | A25 | A queued source oracle that does not price a guarded asset is applied, freezing the reserve (`None`, D3) | `apply_source_oracle` refuses it (`SourceDoesNotPriceAsset`) | A source that prices the asset but wrongly is the admin's 7-day-queued choice, with the guardian's veto |
+| A26 | The guard's admin multisig, with a threshold of its keys stolen, hands the guard (and with it the pool) to the thief at once | The handover is visible (`GUARD_PENDING_ADMIN` alert, `AdminProposed` event) and the guard drops what the old admin queued; the guard's limits (D18) still bound what the new admin can ask of the pool, and its loosening is queued 7 days with the guardian's cancel | No delay and no guardian veto on the handover itself, by D16 (a guardian veto would let a rogue guardian lock the admin out); the multisig threshold and signer separation are the defence |
 
 ## 5. Invariants for an auditor
 
@@ -142,7 +143,7 @@ through the contract never answer above the cap or older than the window), and
 stellar contract build            # first: the tests load the mock oracle's wasm
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace            # 124 adapter, 29 pool guard, 16 mock oracle (2026-12-14)
+cargo test --workspace            # 124 adapter, 30 pool guard, 16 mock oracle (2026-12-14)
 corepack pnpm install --frozen-lockfile
 corepack pnpm -r run build
 corepack pnpm -r run typecheck
