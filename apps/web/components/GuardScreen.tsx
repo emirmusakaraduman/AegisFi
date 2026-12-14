@@ -97,7 +97,7 @@ export function GuardScreen() {
     expired: L('The queued move expired: nobody can apply it. The admin has to queue it again; the guardian can drop it.', 'Kuyruktaki devrin süresi doldu: kimse uygulayamaz. Admin yeniden kuyruğa almalı; guardian silebilir.'),
   };
 
-  const Btn = ({ step, label, enabled, why }: { step: GuardStep; label: string; enabled: boolean; why: string }) => (
+  const renderBtn = ({ step, label, enabled, why }: { step: GuardStep; label: string; enabled: boolean; why: string }) => (
     <div className="row">
       <button type="button" className={enabled ? 'primary' : undefined} disabled={!wallet || !enabled || busy !== null} onClick={() => prepare(step)} aria-describedby={`why-${step}`}>
         {busy === step && !review ? L('Preparing…', 'Hazırlanıyor…') : label}
@@ -156,25 +156,25 @@ export function GuardScreen() {
           <li className="step-item pending">
             <div>
               <div>{L('2. Wait 7 days, or cancel', '2. 7 gün bekle ya da iptal et')}</div>
-              <Btn step="cancel" label={L('Cancel the queued move', 'Kuyruktaki devri iptal et')} enabled={q !== null && (isAdmin || isGuardian)} why={q === null ? L('nothing is queued', 'kuyrukta bir şey yok') : isAdmin || isGuardian ? L('you are the admin or guardian', 'admin ya da guardian\'sın') : L('only the guard admin or the guardian', 'yalnızca guard admini ya da guardian')} />
+              {renderBtn({ step: 'cancel', label: L('Cancel the queued move', 'Kuyruktaki devri iptal et'), enabled: q !== null && (isAdmin || isGuardian), why: q === null ? L('nothing is queued', 'kuyrukta bir şey yok') : isAdmin || isGuardian ? L('you are the admin or guardian', 'admin ya da guardian\'sın') : L('only the guard admin or the guardian', 'yalnızca guard admini ya da guardian') })}
             </div>
           </li>
           <li className="step-item pending">
             <div>
               <div>{L('3. Apply: propose the new admin to the pool', '3. Uygula: yeni admini havuza öner')}</div>
-              <Btn step="apply" label={L('Apply the queued move', 'Kuyruktaki devri uygula')} enabled={phase === 'ready'} why={phase === 'ready' ? L('anyone can do this now', 'şimdi herkes yapabilir') : phase === 'waiting' ? L('the delay has not passed', 'gecikme dolmadı') : phase === 'expired' ? L('expired', 'süresi doldu') : L('nothing is queued', 'kuyrukta bir şey yok')} />
+              {renderBtn({ step: 'apply', label: L('Apply the queued move', 'Kuyruktaki devri uygula'), enabled: phase === 'ready', why: phase === 'ready' ? L('anyone can do this now', 'şimdi herkes yapabilir') : phase === 'waiting' ? L('the delay has not passed', 'gecikme dolmadı') : phase === 'expired' ? L('expired', 'süresi doldu') : L('nothing is queued', 'kuyrukta bir şey yok') })}
             </div>
           </li>
           <li className="step-item pending">
             <div>
               <div>{L('4. The new admin accepts on the pool', '4. Yeni admin havuzda kabul eder')}</div>
-              <Btn step="accept-pool" label={L('Accept the pool admin role', 'Havuz admin rolünü kabul et')} enabled={wallet !== null} why={L('works only for the account the pool was proposed to; the pool refuses anyone else', 'yalnızca havuzun önerildiği hesap için çalışır; başkasını havuz reddeder')} />
+              {renderBtn({ step: 'accept-pool', label: L('Accept the pool admin role', 'Havuz admin rolünü kabul et'), enabled: wallet !== null, why: L('works only for the account the pool was proposed to; the pool refuses anyone else', 'yalnızca havuzun önerildiği hesap için çalışır; başkasını havuz reddeder') })}
             </div>
           </li>
           <li className="step-item pending">
             <div>
               <div>{L('Guard admin handover (separate)', 'Guard admin devri (ayrı)')}</div>
-              <Btn step="accept-guard" label={L('Accept the guard admin role', 'Guard admin rolünü kabul et')} enabled={view.pendingAdmin !== null && me === view.pendingAdmin} why={view.pendingAdmin ? (me === view.pendingAdmin ? L('it was proposed to you', 'sana önerildi') : L('only the proposed account can accept', 'yalnızca önerilen hesap kabul edebilir')) : L('no handover is proposed', 'öneri yok')} />
+              {renderBtn({ step: 'accept-guard', label: L('Accept the guard admin role', 'Guard admin rolünü kabul et'), enabled: view.pendingAdmin !== null && me === view.pendingAdmin, why: view.pendingAdmin ? (me === view.pendingAdmin ? L('it was proposed to you', 'sana önerildi') : L('only the proposed account can accept', 'yalnızca önerilen hesap kabul edebilir')) : L('no handover is proposed', 'öneri yok') })}
               <div className="small muted">{L('Accepting drops what the old admin queued (pool admin move, reserve limits).', 'Kabul etmek eski adminin kuyruğa aldıklarını (havuz admin devri, rezerv limitleri) siler.')}</div>
             </div>
           </li>
