@@ -287,6 +287,12 @@ describe('analyzeToken: classic SAC token (synthetic USTRY market)', () => {
     expect(card.verdict.status).toBe('NOT_ELIGIBLE');
   });
 
+  it('flags an oracle timestamp ahead of the ledger end to end (not clamped to age 0)', async () => {
+    const card = await setup(ustryMarket(), { quote: oracleQuote(1.08, -3_600) }).run(USTRY_INPUT, withSetup({ usesAegisAdapter: true }));
+    expect(card.priceSource.ageSecs).toBe(-3_600);
+    expect(card.liquidation.findings.map((f) => f.code)).toContain('ORACLE_TIMESTAMP_IN_FUTURE');
+  });
+
   it('an oracle error is recorded; a reference NAV still clears the price red line', async () => {
     const { run } = setup(ustryMarket(), { quote: new Error('HostError: Error(Contract, #1)') });
     const noNav = await run(USTRY_INPUT, withSetup({ usesAegisAdapter: true }));

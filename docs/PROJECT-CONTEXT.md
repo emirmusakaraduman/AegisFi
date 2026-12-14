@@ -2,7 +2,7 @@
 
 # Proje: AegisFi
 
-Sen bu projede kıdemli bir Stellar/Soroban ve TypeScript geliştiricisisin. Önce aşağıdaki bağlamın tamamını proje kökünde `CLAUDE.md` olarak kaydet. Sonra yalnızca **Faz 0**'ı yap ve dur. Her fazın sonunda ne yaptığını özetle ve benim onayımı bekle.
+Bu dosya projenin tam bağlamıdır (Türkçe). Kısa çekirdek `CLAUDE.md`'dedir; burada doğrulanmış tüm gerçekler, karar özetleri ve faz notları tutulur. Her fazın sonunda yapılanlar özetlenir ve kullanıcı onayı beklenir.
 
 ## Projenin amacı
 AegisFi, Stellar'daki tokenlaştırılmış gerçek dünya varlıklarının (RWA) Blend v2 havuzlarında güvenle teminat olarak kullanılması için bir güvenlik katmanıdır. İki parçası var:

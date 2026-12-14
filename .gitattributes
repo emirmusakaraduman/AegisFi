@@ -1,0 +1,10 @@
+# Text files are LF in the repository and on every platform: the parity
+# vectors, proof claims and wasm-adjacent fixtures must hash the same on
+# Windows and Linux.
+* text=auto eol=lf
+
+*.wasm binary
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.woff2 binary

@@ -51,11 +51,11 @@ jobs:
       - name: rustfmt
         run: cargo fmt --all --check
       - name: clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Unit tests
         # Includes adapter_vectors_match_the_fixture: it fails if the TS simulator's
         # parity vectors (packages/simulator/test/fixtures) no longer match the contract.
-        run: cargo test --workspace
+        run: cargo test --workspace --locked
       - name: Wasm hashes
         # Printed, not asserted: docs/INTERFACES.md §20.8 lists the hashes of the
         # deployed wasm, built on Windows; a Linux build may differ in panic paths.
@@ -161,7 +161,7 @@ jobs:
       # RustSec advisories for the contracts' dependencies (deny.toml).
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
         with:
-          command: check advisories
+          command: check advisories bans sources
       # Commits and files are scanned for keys and tokens. A repository owned by
       # an organization needs a GITLEAKS_LICENSE secret for this action.
       - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2

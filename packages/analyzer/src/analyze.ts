@@ -711,7 +711,9 @@ async function probeOracle(
   if (!q) return result;
   const usdBased = q.base === `Stellar:${usdSac}` || q.base === 'Other:USD';
   result.priceUsd = usdBased ? q.price : null;
-  result.ageSecs = Math.max(0, Math.round(now.getTime() / 1000 - q.timestamp));
+  // Negative on purpose: a timestamp ahead of the ledger must reach
+  // ORACLE_TIMESTAMP_IN_FUTURE in checks.ts, not be clamped to 0.
+  result.ageSecs = Math.round(now.getTime() / 1000 - q.timestamp);
   if (result.priceUsd !== null && marketMidUsd !== null && marketMidUsd > 0) {
     result.deviationFromMarketPct = ((result.priceUsd - marketMidUsd) / marketMidUsd) * 100;
   }

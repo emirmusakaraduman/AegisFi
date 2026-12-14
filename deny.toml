@@ -1,5 +1,17 @@
-# cargo-deny: only RustSec advisories are checked in CI (see .github/workflows/ci.yml).
-# Licenses and duplicate versions are left to review.
+# cargo-deny: advisories, bans and sources are checked in CI (see
+# .github/workflows/ci.yml). Licenses are not checked yet: review them before an audit.
+
+[bans]
+# Duplicate versions come with soroban-sdk's own tree; reported, not blocking.
+multiple-versions = "warn"
+wildcards = "warn"
+
+[sources]
+# Only crates.io: no unknown registries and no git dependencies.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
 [advisories]
 version = 2
 yanked = "warn"
