@@ -22,7 +22,7 @@ audit through the Audit Bank once the contracts are frozen.
 
 ## Scope
 
-| Contract | `src/lib.rs` lines | Tests | Release wasm sha256 (Windows build; the testnet deployment) |
+| Contract | `src/lib.rs` lines | Tests | Release wasm sha256 (built with the pinned toolchain; the testnet deployment) |
 | --- | --- | --- | --- |
 | `contracts/aegis-adapter` | 2,093 | 124 unit + about 12,500 pure parity vectors (`packages/simulator/test/fixtures/adapter-vectors.json`) | `ad44f80e…54cb3482` |
 | `contracts/pool-guard` | 727 | 29 | `7ab72a8b…13ecd22` |
@@ -75,6 +75,6 @@ price logic, tied to it by the parity vectors (`docs/INTERFACES.md` §18).
 ## Before requesting
 
 - Freeze the contracts (no D20 during the audit).
-- Rebuild on Linux in CI and record those hashes; the hashes above are from a
-  Windows build and may differ.
+- Reproducible build: CI builds on Linux and asserts the hashes against
+  `artifacts/wasm-hashes.json`; see `docs/REPRODUCIBLE-BUILD.md`.
 - Close the open items in `docs/THREAT-MODEL.md`.

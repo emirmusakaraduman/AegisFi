@@ -19,6 +19,8 @@
     "test": "pnpm -r --if-present run test",
     "test:contracts": "stellar contract build && cargo test --workspace",
     "build:contracts": "stellar contract build",
+    "build:verify": "stellar contract build && node scripts/build/wasm-hashes.ts --check",
+    "build:manifest": "stellar contract build && node scripts/build/wasm-hashes.ts --write",
     "deploy:oracles": "stellar contract build && pnpm --filter @aegisfi/testnet-scripts deploy:oracles",
     "multisig:admin": "pnpm --filter @aegisfi/testnet-scripts multisig:admin",
     "setup:pool": "pnpm --filter @aegisfi/testnet-scripts setup:pool",

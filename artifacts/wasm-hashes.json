@@ -1,0 +1,16 @@
+{
+  "schema": "aegisfi.wasm-hashes",
+  "schemaVersion": "1.0.0",
+  "build": {
+    "rust": "1.100.1",
+    "stellarCli": "30.0.1",
+    "target": "wasm32v1-none",
+    "command": "stellar contract build",
+    "cargoLockSha256": "1e624509b1104246abcffa47b20805bfe485001defb84d6647630d3688f05fc3"
+  },
+  "wasm": {
+    "aegis_adapter": "ad44f80e35a2b8fb48c0f28962f640d9921eabd65fdfda54bbcf01b254cb3482",
+    "pool_guard": "7ab72a8b1fc8eabd4838bce41d5af68a247e1d4f425f05cf4def6756a13ecd22",
+    "mock_oracle": "c8c3f164c7c4d230e4ccab2e57beebbb474cf849ad2ad49e99f41a5cf8b923a1"
+  }
+}

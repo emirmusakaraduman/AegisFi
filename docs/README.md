@@ -40,7 +40,6 @@ stellar contract fetch --id <contract id> \
 sha256sum x.wasm
 ```
 
-The result must equal that contract's `wasmSha256`. The hashes were read from
-chain on 2026-12-12. Matching them to a build of this repository's source needs
-the pinned toolchain in `rust-toolchain.toml` and `stellar contract build`;
-that comparison has not been published yet.
+The result must equal that contract's `wasmSha256`. Matching it to a build of
+this repository's source: `pnpm build:verify` (`docs/REPRODUCIBLE-BUILD.md`);
+CI asserts the same on Linux against `artifacts/wasm-hashes.json`.

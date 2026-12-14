@@ -56,16 +56,19 @@ jobs:
         # Includes adapter_vectors_match_the_fixture: it fails if the TS simulator's
         # parity vectors (packages/simulator/test/fixtures) no longer match the contract.
         run: cargo test --workspace --locked
-      - name: Wasm hashes
-        # Printed, not asserted: docs/INTERFACES.md §20.8 lists the hashes of the
-        # deployed wasm, built on Windows; a Linux build may differ in panic paths.
-        run: sha256sum target/wasm32v1-none/release/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
       - name: pnpm (the version in package.json, via corepack)
         run: corepack enable
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: pnpm
+      - name: Wasm hashes are the reproducible-build manifest
+        # The wasm built here (Linux) must equal artifacts/wasm-hashes.json, and
+        # that must equal the hashes in artifacts/deployment.json (the testnet
+        # contracts): docs/REPRODUCIBLE-BUILD.md. The hashes go to the job summary.
+        run: |
+          set -o pipefail
+          node scripts/build/wasm-hashes.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Install (for the simulator tests the claims use)
         run: pnpm install --frozen-lockfile
       # The site's "What the tests show" badges: run exactly the tests behind each

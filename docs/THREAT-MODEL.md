@@ -155,8 +155,9 @@ cargo deny check advisories       # deny.toml
 
 CI runs the same, split into jobs (`.github/workflows/ci.yml`): `contracts`,
 `quality` (lint, docs drift), `typescript` and `security`. The wasm hashes in
-`artifacts/deployment.json` are of the Windows build deployed on testnet; the
-`contracts` job prints the Linux hashes in its summary.
+`artifacts/deployment.json` are of the build deployed on testnet; the
+`contracts` job builds on Linux and fails if those hashes differ from
+`artifacts/wasm-hashes.json` (`docs/REPRODUCIBLE-BUILD.md`).
 
 ## 7. Known limitations
 
