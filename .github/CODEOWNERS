@@ -1,0 +1,17 @@
+# Every change needs the owner's review. The security-critical paths are listed
+# on their own so a second owner can be added to them later (audit, multisig).
+
+*                          @emirmusakaraduman
+
+# On-chain contracts and the decisions behind them
+/contracts/                @emirmusakaraduman
+/docs/decisions/           @emirmusakaraduman
+/docs/THREAT-MODEL.md      @emirmusakaraduman
+/GOVERNANCE.md             @emirmusakaraduman
+
+# Deployment, keys and CI
+/scripts/testnet/          @emirmusakaraduman
+/artifacts/                @emirmusakaraduman
+/.github/                  @emirmusakaraduman
+/deny.toml                 @emirmusakaraduman
+/SECURITY.md               @emirmusakaraduman
