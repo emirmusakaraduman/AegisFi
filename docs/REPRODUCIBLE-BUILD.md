@@ -80,7 +80,9 @@ with the deployed bytes: see above.
 
 ## Releases
 
-Pushing a tag `v*` runs `.github/workflows/release.yml`. It builds on Linux with the pinned
+Pushing a tag `v*` runs `.github/workflows/release.yml`. The tag must be on `main`, the full CI
+workflow must pass on it, and the publish step waits for the owner's approval (the `release`
+environment). Then it builds on Linux with the pinned
 toolchain, runs the tests and `pnpm build:verify`'s check, runs the proof claims and publishes a
 GitHub release with `aegis_adapter.wasm`, `pool_guard.wasm`, `mock_oracle.wasm`, `SHA256SUMS`,
 `wasm-hashes.json` and `proof.json` (its `commit` and `runUrl` are the tag's). The release
