@@ -117,17 +117,17 @@ async function newPage(ctx: BrowserContext): Promise<Page> {
 
 async function toScreen4(page: Page): Promise<void> {
   await page.goto(`${URL_}/workbench`);
-  await page.getByRole('button', { name: /saved USTRY card/ }).click();
+  await page.getByRole('button', { name: /saved USTRY card/ }).first().click();
   await page.getByRole('button', { name: /Next: parameters/ }).click();
   // USTRY: the engine asks for the issuer's NAV and the backstop (NEEDS_INPUT) until they are given.
   await page.getByLabel(/Issuer NAV/).fill('1.08');
   await page.getByLabel(/Pool backstop/).fill('62500');
   await page.getByRole('button', { name: 'Recompute' }).click();
-  await page.getByText('B_max: the most anyone can borrow').waitFor({ timeout: 30_000 });
+  await page.getByText(/the most anyone can borrow/).first().waitFor({ timeout: 30_000 });
   const next = page.getByRole('button', { name: /Next: stress test/ });
   await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent?.includes('Next: stress test') && !b.disabled), null, { timeout: 15_000 });
   await next.click();
-  await page.getByText('YieldBlox, replayed').waitFor({ timeout: 60_000 });
+  await page.getByText("YieldBlox, replayed").filter({ visible: true }).first().waitFor({ timeout: 60_000 });
   await page.getByRole('button', { name: /Next: deploy on testnet/ }).click();
   await page.getByRole('button', { name: 'Connect Freighter' }).waitFor({ timeout: 30_000 });
 }
@@ -186,14 +186,14 @@ async function main(): Promise<void> {
 
     // 1. Not installed: freighter-api times out after 2 s and the app says so.
     await page.getByRole('button', { name: 'Connect Freighter' }).click();
-    await page.getByText(/Freighter is not installed/).waitFor({ timeout: 10_000 });
+    await page.getByText(/Freighter is not installed/).filter({ visible: true }).first().waitFor({ timeout: 10_000 });
     log('not installed → clear message');
 
     // 2. Installed but on mainnet: refused before any transaction is built.
     state.installed = true;
     state.passphrase = PUBLIC_PASSPHRASE;
     await page.getByRole('button', { name: 'Connect Freighter' }).click();
-    await page.getByText(/Switch it to Testnet/).waitFor({ timeout: 10_000 });
+    await page.getByText(/Freighter is on the wrong network/).filter({ visible: true }).first().waitFor({ timeout: 10_000 });
     assert.equal(state.signed, 0);
     log('mainnet wallet → refused');
 
@@ -251,7 +251,9 @@ async function main(): Promise<void> {
     // Progress is saved per wallet and plan: aegisfi.setup.<address>.<plan hash>.
     const pool = await page.evaluate((addr) => {
       const key = Object.keys(localStorage).find((k) => k.startsWith(`aegisfi.setup.${addr}.`));
-      return JSON.parse((key && localStorage.getItem(key)) || '{}').pool as string;
+      // The page stores { v, data } (a schema version around the progress).
+      const saved = JSON.parse((key && localStorage.getItem(key)) || '{}') as { data?: { pool?: string }; pool?: string };
+      return (saved.data?.pool ?? saved.pool) as string;
     }, kp.publicKey());
     assert.match(pool, /^C[A-Z2-7]{55}$/);
     const config = (await view(kp.publicKey(), pool, 'get_config')) as { oracle: string; status: number };
@@ -261,7 +263,7 @@ async function main(): Promise<void> {
     assert.equal(config.oracle, adapter.stack.adapter, 'the pool prices through the AegisFi adapter');
     assert.equal(Number(config.status), 0, 'the pool is active');
     log(`pool ${pool}: admin = Freighter account, oracle = adapter, status 0`);
-    await page.getByText('On chain').waitFor({ timeout: 30_000 });
+    await page.getByText("On chain").filter({ visible: true }).first().waitFor({ timeout: 30_000 });
     console.log(JSON.stringify({ ok: true, wallet: kp.publicKey(), pool, signatures: state.signed, seconds: Math.round((Date.now() - t0) / 1000) }));
   } catch (e) {
     console.error(`screenshot: ${join(tmpdir(), 'aegisfi-freighter-e2e-failure.png')}`);
