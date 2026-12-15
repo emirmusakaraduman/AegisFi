@@ -116,7 +116,8 @@ describe('DeployScreen', () => {
       localStorage.setItem(storageKey, junk);
       await mount();
       expect(screen.getByRole('button', { name: 'Start setup' })).toBeTruthy();
-      expect(localStorage.getItem(storageKey), junk).toBeNull();
+      // The page reads (and clears) the saved progress after the first paint: wait for it.
+      await waitFor(() => expect(localStorage.getItem(storageKey), junk).toBeNull());
     }
   });
 
