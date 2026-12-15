@@ -149,6 +149,9 @@ pub enum GuardError {
     /// `admin_call("queue_set_reserve")` with arguments that are not
     /// `(Address, ReserveConfig)`.
     BadReserveArgs = 12,
+    /// `accept_admin` by the adapter's guardian: the pausing key and the
+    /// admin must stay two keys.
+    SameAdminAndGuardian = 13,
 }
 
 /// Blend v2 status "admin on-ice": no borrowing, supply and liquidations go on.
@@ -177,6 +180,9 @@ enum DataKey {
     Adapter,
     Limit(Address),
     QueuedLimit(Address),
+    /// Every asset with a queued limit, listed or not yet listed by the pool
+    /// (instance storage), so a change of admin can drop them all.
+    QueuedAssets,
 }
 
 /// A queued pool admin move (D16).
@@ -215,6 +221,12 @@ pub struct PoolAdminQueued {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PoolAdminProposed {
     pub new_admin: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PoolAdminProposalCancelled {
+    pub by: Address,
 }
 
 #[contractevent]
@@ -420,6 +432,20 @@ impl PoolGuard {
         .publish(&env);
     }
 
+    /// Withdraw a pool admin proposal that `apply_pool_admin` already made to
+    /// the pool. Blend has no cancel call and its proposals never expire, so
+    /// the guard proposes itself again, which replaces the pending address.
+    /// The admin or the adapter's guardian: the veto of `cancel_pool_admin`
+    /// must not end once the queue has run. Fails if the pool's admin is no
+    /// longer this contract (the proposal was accepted).
+    pub fn cancel_pool_admin_proposal(env: Env, caller: Address) {
+        require_admin_or_guardian(&env, &caller);
+        BlendPoolClient::new(&env, &Self::pool(env.clone()))
+            .propose_admin(&env.current_contract_address());
+        extend_instance(&env);
+        PoolAdminProposalCancelled { by: caller }.publish(&env);
+    }
+
     pub fn queued_pool_admin(env: Env) -> Option<QueuedPoolAdmin> {
         env.storage().instance().get(&DataKey::QueuedPoolAdmin)
     }
@@ -447,6 +473,7 @@ impl PoolGuard {
         env.storage()
             .persistent()
             .remove(&DataKey::QueuedLimit(asset.clone()));
+        untrack_queued(&env, &asset);
         extend_instance(&env);
         ReserveLimitSet { asset, limit }.publish(&env);
     }
@@ -466,6 +493,7 @@ impl PoolGuard {
             },
         );
         extend_persistent(&env, &key);
+        track_queued(&env, &asset);
         extend_instance(&env);
         ReserveLimitQueued { asset, limit, eta }.publish(&env);
     }
@@ -485,6 +513,7 @@ impl PoolGuard {
             panic_with_error!(&env, GuardError::QueuedChangeExpired);
         }
         env.storage().persistent().remove(&qkey);
+        untrack_queued(&env, &asset);
         let key = DataKey::Limit(asset.clone());
         env.storage().persistent().set(&key, &q.limit);
         extend_persistent(&env, &key);
@@ -504,6 +533,7 @@ impl PoolGuard {
             panic_with_error!(&env, GuardError::NothingQueued);
         }
         env.storage().persistent().remove(&qkey);
+        untrack_queued(&env, &asset);
         extend_instance(&env);
         ReserveLimitCancelled { asset, by: caller }.publish(&env);
     }
@@ -563,6 +593,9 @@ impl PoolGuard {
             panic_with_error!(&env, GuardError::NoPendingAdmin);
         };
         new_admin.require_auth();
+        if new_admin == Self::guardian(env.clone()) {
+            panic_with_error!(&env, GuardError::SameAdminAndGuardian);
+        }
         let at: u64 = s
             .get(&DataKey::PendingAdminAt)
             .unwrap_or(env.ledger().timestamp());
@@ -574,14 +607,14 @@ impl PoolGuard {
         s.remove(&DataKey::PendingAdmin);
         s.remove(&DataKey::PendingAdminAt);
         s.remove(&DataKey::QueuedPoolAdmin);
-        for asset in BlendPoolClient::new(&env, &Self::pool(env.clone()))
-            .get_reserve_list()
-            .iter()
-        {
+        // Every queued limit, also of an asset the pool does not list yet.
+        let tracked: Vec<Address> = s.get(&DataKey::QueuedAssets).unwrap_or(Vec::new(&env));
+        for asset in tracked.iter() {
             env.storage()
                 .persistent()
                 .remove(&DataKey::QueuedLimit(asset));
         }
+        s.remove(&DataKey::QueuedAssets);
         extend_instance(&env);
         AdminSet {
             old_admin,
@@ -660,6 +693,24 @@ fn require_admin_or_guardian(env: &Env, caller: &Address) {
         panic_with_error!(env, GuardError::NotAuthorized);
     }
     caller.require_auth();
+}
+
+fn track_queued(env: &Env, asset: &Address) {
+    let s = env.storage().instance();
+    let mut list: Vec<Address> = s.get(&DataKey::QueuedAssets).unwrap_or(Vec::new(env));
+    if !list.contains(asset) {
+        list.push_back(asset.clone());
+        s.set(&DataKey::QueuedAssets, &list);
+    }
+}
+
+fn untrack_queued(env: &Env, asset: &Address) {
+    let s = env.storage().instance();
+    let mut list: Vec<Address> = s.get(&DataKey::QueuedAssets).unwrap_or(Vec::new(env));
+    if let Some(i) = list.first_index_of(asset) {
+        list.remove(i);
+        s.set(&DataKey::QueuedAssets, &list);
+    }
 }
 
 fn check_limit(env: &Env, limit: &ReserveLimit) {

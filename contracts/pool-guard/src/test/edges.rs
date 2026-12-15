@@ -319,3 +319,78 @@ fn limit_order_laws_hold_for_random_limits_and_configs() {
         "{chains} / {within_count}"
     );
 }
+
+#[test]
+fn a_proposal_already_made_to_the_pool_can_be_withdrawn_by_the_guardian_or_the_admin() {
+    for caller in ["guardian", "multisig"] {
+        let s = setup();
+        let next = Address::generate(&s.env);
+        s.guard.queue_pool_admin(&next);
+        s.env.ledger().set_timestamp(NOW + POOL_ADMIN_DELAY_SECS);
+        s.guard.apply_pool_admin();
+        // `next` is now the pool's pending admin and Blend has no cancel call.
+        let by = if caller == "guardian" {
+            s.guardian.clone()
+        } else {
+            s.multisig.clone()
+        };
+        let stranger = Address::generate(&s.env);
+        assert_eq!(
+            s.guard.try_cancel_pool_admin_proposal(&stranger),
+            Err(Ok(GuardError::NotAuthorized.into()))
+        );
+        s.guard.cancel_pool_admin_proposal(&by);
+        assert_eq!(
+            s.env.events().all(),
+            [crate::PoolAdminProposalCancelled { by }.to_xdr(&s.env, &s.guard.address)]
+        );
+        // Whoever accepts now is the guard itself: the admin did not move.
+        s.pool.accept_admin();
+        assert_eq!(s.pool.get_admin(), s.guard.address);
+    }
+}
+
+#[test]
+fn an_admin_change_drops_a_queued_limit_of_an_asset_the_pool_does_not_list_yet() {
+    let s = setup();
+    let unlisted = Address::generate(&s.env);
+    s.guard
+        .queue_reserve_limit(&unlisted, &limit(SCALAR_7, SCALAR_7, i128::MAX));
+    s.guard
+        .queue_reserve_limit(&s.rwa, &limit(9_000_000, 0, 200_000));
+    let next = Address::generate(&s.env);
+    s.guard.set_admin(&next);
+    s.guard.accept_admin();
+    assert_eq!(s.guard.queued_reserve_limit(&unlisted), None);
+    assert_eq!(s.guard.queued_reserve_limit(&s.rwa), None);
+    s.env.ledger().set_timestamp(NOW + LIMIT_DELAY_SECS);
+    assert_eq!(
+        s.guard.try_apply_reserve_limit(&unlisted),
+        Err(Ok(GuardError::NothingQueued.into()))
+    );
+}
+
+#[test]
+fn the_queued_asset_list_follows_apply_cancel_and_an_immediate_set() {
+    let s = setup();
+    let a = Address::generate(&s.env);
+    s.guard.queue_reserve_limit(&a, &limit(1, 1, 1));
+    s.guard.queue_reserve_limit(&a, &limit(2, 2, 2));
+    s.guard.cancel_reserve_limit(&s.guardian, &a);
+    // Nothing left to drop; an admin change must not trip over a stale entry.
+    let next = Address::generate(&s.env);
+    s.guard.set_admin(&next);
+    s.guard.accept_admin();
+    assert_eq!(s.guard.admin(), next);
+}
+
+#[test]
+fn the_guard_admin_cannot_become_the_adapters_guardian() {
+    let s = setup();
+    s.guard.set_admin(&s.guardian);
+    assert_eq!(
+        s.guard.try_accept_admin(),
+        Err(Ok(GuardError::SameAdminAndGuardian.into()))
+    );
+    assert_eq!(s.guard.admin(), s.multisig);
+}

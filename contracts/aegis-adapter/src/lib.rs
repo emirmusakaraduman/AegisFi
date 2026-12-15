@@ -1613,7 +1613,12 @@ impl AegisAdapter {
 
     /// Queue a new guardian.
     pub fn queue_guardian(env: Env, guardian: Address) {
-        Self::admin(env.clone()).require_auth();
+        let admin = Self::admin(env.clone());
+        admin.require_auth();
+        // The guardian is a second key (D10): never the admin's own.
+        if guardian == admin {
+            panic_with_error!(&env, AdapterError::SameAdminAndGuardian);
+        }
         let eta = env.ledger().timestamp() + CONFIG_DELAY_SECS;
         env.storage().instance().set(
             &DataKey::QueuedGuardian,
@@ -1630,6 +1635,10 @@ impl AegisAdapter {
     pub fn apply_guardian(env: Env) {
         let queued = take_queued(&env, &DataKey::QueuedGuardian);
         let s = env.storage().instance();
+        // The admin may have changed since the guardian was queued.
+        if Some(queued.address.clone()) == s.get::<_, Address>(&DataKey::Admin) {
+            panic_with_error!(&env, AdapterError::SameAdminAndGuardian);
+        }
         let old_guardian: Address = s.get(&DataKey::Guardian).unwrap();
         s.set(&DataKey::Guardian, &queued.address);
         extend_instance(&env);
@@ -1677,6 +1686,7 @@ impl AegisAdapter {
     }
 
     /// Apply a queued NAV oracle once its `eta` has passed (anyone can call).
+    /// A new feed must price every NAV-checked asset (`InvalidNavOracle`).
     pub fn apply_nav_oracle(env: Env) {
         let s = env.storage().instance();
         let Some(queued) = s.get::<_, QueuedNavOracle>(&DataKey::QueuedNavOracle) else {
@@ -1690,6 +1700,27 @@ impl AegisAdapter {
                     panic_with_error!(&env, AdapterError::InvalidNavOracle);
                 }
                 let nav_decimals = check_nav_oracle(&env, nav);
+                // Every NAV-checked asset must have a positive NAV record in
+                // the new feed that rescales to the adapter's decimals. A feed
+                // that does not know the asset would make `read_nav` answer
+                // `None`, and D17 and D19 would fail open without a word.
+                let decimals = Self::decimals(env.clone());
+                let next = SourceOracleClient::new(&env, nav);
+                for asset in Self::assets(env.clone()).iter() {
+                    let Some(config) = Self::asset_config(env.clone(), asset) else {
+                        continue;
+                    };
+                    let Some(feed) = config.nav_asset.asset() else {
+                        continue;
+                    };
+                    match next.try_lastprice(feed) {
+                        Ok(Ok(Some(d)))
+                            if d.price > 0
+                                && matches!(rescale(d.price, nav_decimals, decimals), Some(p) if p > 0) =>
+                            {}
+                        _ => panic_with_error!(&env, AdapterError::InvalidNavOracle),
+                    }
+                }
                 s.set(&DataKey::NavOracle, nav);
                 s.set(&DataKey::NavDecimals, &nav_decimals);
             }
@@ -1877,6 +1908,9 @@ impl AegisAdapter {
             panic_with_error!(&env, AdapterError::NoPendingAdmin);
         };
         new_admin.require_auth();
+        if Some(new_admin.clone()) == s.get::<_, Address>(&DataKey::Guardian) {
+            panic_with_error!(&env, AdapterError::SameAdminAndGuardian);
+        }
         let proposed_at: u64 = s
             .get(&DataKey::PendingAdminAt)
             .unwrap_or(env.ledger().timestamp());

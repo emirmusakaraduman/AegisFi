@@ -324,3 +324,18 @@ fn a_silent_source_makes_the_real_pool_revert_the_borrow() {
         .lastprice(&Asset::Stellar(w.ustry.clone()))
         .is_none());
 }
+
+/// The real pool lets its admin overwrite a pending admin proposal, including
+/// with its own address. The pool guard relies on this to cancel a proposal
+/// (`cancel_pool_admin_proposal`): Blend has no cancel call of its own.
+#[test]
+fn the_real_pool_lets_the_admin_overwrite_a_pending_proposal_with_itself() {
+    let w = world(true, guarded());
+    let admin = w.pool.get_admin();
+    let attacker = Address::generate(&w.env);
+    w.pool.propose_admin(&attacker);
+    w.pool.propose_admin(&admin);
+    // Whoever accepts now is the old admin: the pool's admin is unchanged.
+    w.pool.accept_admin();
+    assert_eq!(w.pool.get_admin(), admin);
+}

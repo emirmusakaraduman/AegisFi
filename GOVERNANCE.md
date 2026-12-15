@@ -57,6 +57,7 @@ direction of *less* risk:
   queued change.
 - `revoke_ref_updater(guardian)`: remove a ref updater whose key is suspected (D16).
 - `cancel_pool_admin` on the pool guard: drop a queued move of the pool's admin (D16).
+- `cancel_pool_admin_proposal` on the pool guard (admin or guardian): withdraw a move already proposed to the pool, before the new admin accepts. Not deployed yet (branch `contracts-hardening`).
 - `nav_off(guardian, asset)`: switch an asset's NAV check off at once (D17).
   Falls then pass at once again, as in D16. Turning it back on needs the
   admin's 7-day config queue. `cancel_nav_oracle`: drop a queued NAV oracle change.

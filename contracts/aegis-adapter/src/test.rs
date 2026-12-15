@@ -2829,8 +2829,14 @@ fn d17_the_nav_oracle_changes_through_the_queue() {
     assert_eq!(s.adapter.queued_nav_oracle(), None);
     s.adapter.queue_nav_oracle(&Some(next.clone()));
     after_delay(&s.env);
-    s.adapter.apply_nav_oracle();
-    assert_eq!(s.adapter.nav_oracle(), Some(next.clone()));
+    // A feed that does not price the NAV-checked asset would turn D17 and D19
+    // off without a word: refused, the old feed stays.
+    let old_nav = s.adapter.nav_oracle();
+    assert_eq!(
+        s.adapter.try_apply_nav_oracle(),
+        Err(Ok(AdapterError::InvalidNavOracle.into()))
+    );
+    assert_eq!(s.adapter.nav_oracle(), old_nav);
     // An 18-decimal NAV is rescaled to the adapter's 14.
     let t = s.env.ledger().timestamp();
     MockOracleClient::new(&s.env, &next).set_price(
@@ -2838,6 +2844,8 @@ fn d17_the_nav_oracle_changes_through_the_queue() {
         &(105 * 10i128.pow(16)),
         &(t - 10),
     );
+    s.adapter.apply_nav_oracle();
+    assert_eq!(s.adapter.nav_oracle(), Some(next.clone()));
     assert_eq!(s.adapter.nav_price(&s.ustry), Some(pd(REF, t - 10)));
     // Removal under an asset that still has a NAV check is refused: it would
     // switch D17 and D19 off without a word.
@@ -3456,4 +3464,28 @@ fn ref_covers_records_needs_a_usable_record_and_covers_all_of_them() {
         !crate::ref_covers_records(&c, REF, &v, NOW),
         "one record above the cap"
     );
+}
+
+#[test]
+fn the_admin_and_the_guardian_stay_two_keys_through_every_change() {
+    let s = setup();
+    // Queueing the admin as guardian is refused at once.
+    assert_eq!(
+        s.adapter.try_queue_guardian(&s.admin),
+        Err(Ok(AdapterError::SameAdminAndGuardian.into()))
+    );
+    // Proposing the guardian as the next admin is refused when it accepts.
+    s.adapter.set_admin(&s.guardian);
+    assert_eq!(
+        s.adapter.try_accept_admin(),
+        Err(Ok(AdapterError::SameAdminAndGuardian.into()))
+    );
+    assert_eq!(s.adapter.admin(), s.admin);
+    // A guardian queued before an admin change cannot become the new admin's twin.
+    let next_admin = Address::generate(&s.env);
+    let next_guardian = next_admin.clone();
+    s.adapter.queue_guardian(&next_guardian);
+    s.adapter.set_admin(&next_admin);
+    s.adapter.accept_admin();
+    assert_eq!(s.adapter.admin(), next_admin);
 }
