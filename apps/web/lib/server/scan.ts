@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { InputError, ORACLE_KINDS, type OracleKind } from '@aegisfi/analyzer';
 import { BLEND_MAINNET, isContractAddress, loadRiskConfig, runPoolScan, type PoolScanReport } from '@aegisfi/risk-engine';
-import { BadRequest } from './analysis.ts';
+import { z } from 'zod';
+import { BadRequest } from './errors.ts';
+import { asRecord, parseWith } from './schemas.ts';
 import { env, repoRoot } from './env.ts';
 
 export interface ScanRequest {
@@ -19,15 +21,19 @@ export interface ScanRequest {
   markets: boolean;
 }
 
+const scanShape = z.object({
+  network: z.enum(['mainnet', 'testnet'], { error: 'network must be mainnet or testnet' }),
+  pool: z.string().trim().catch(''),
+});
+
 export function parseScanRequest(raw: unknown): ScanRequest {
-  const r = (raw ?? {}) as Record<string, unknown>;
-  if (r['network'] !== 'mainnet' && r['network'] !== 'testnet') throw new BadRequest('network must be mainnet or testnet');
-  const pool = typeof r['pool'] === 'string' ? r['pool'].trim() : '';
-  const named = r['network'] === 'mainnet' && Object.hasOwn(BLEND_MAINNET.pools, pool);
+  const r = asRecord(raw);
+  const { network, pool } = parseWith(scanShape, r);
+  const named = network === 'mainnet' && Object.hasOwn(BLEND_MAINNET.pools, pool);
   if (!named && !isContractAddress(pool)) throw new BadRequest('pool must be a contract address (C…) or a known pool name');
   const kind = r['oracleKind'];
   if (kind !== undefined && kind !== null && kind !== '' && !(ORACLE_KINDS as readonly unknown[]).includes(kind)) throw new BadRequest('unknown oracle kind');
-  return { network: r['network'], pool, oracleKind: kind ? (kind as OracleKind) : null, markets: r['markets'] !== false };
+  return { network, pool, oracleKind: kind ? (kind as OracleKind) : null, markets: r['markets'] !== false };
 }
 
 export async function scanFor(req: ScanRequest): Promise<PoolScanReport> {

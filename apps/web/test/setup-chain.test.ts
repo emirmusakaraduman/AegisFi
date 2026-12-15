@@ -131,6 +131,26 @@ function req(path: string, payload: unknown, headers: Record<string, string> = {
   });
 }
 
+describe('what the server prepares is what the page expects to sign', () => {
+  it('every wallet step passes the client-side verifier, and a wrong-step XDR does not', async () => {
+    const { expectedSetupTx } = await import('../lib/tx-expect.ts');
+    const { verifyPreparedTx } = await import('../lib/verify-tx.ts');
+    const s = setup.stack();
+    const plan = setup.parsePlan(PLAN);
+    const ctx = (pool: string | null) => ({ networkPassphrase: Networks.TESTNET, address: USER.publicKey(), stack: s, plan, pool });
+    const steps = ['deploy', 'queue-usdc', 'set-usdc', 'queue-rwa', 'set-rwa', 'deposit', 'activate'] as const;
+    const prepared: Record<string, Awaited<ReturnType<typeof setup.prepare>>> = {};
+    for (const step of steps) {
+      prepared[step] = await setup.prepare({ step, address: USER.publicKey(), plan: PLAN, pool: step === 'deploy' ? undefined : POOL });
+      const want = expectedSetupTx(step, ctx(POOL))!;
+      expect(verifyPreparedTx(prepared[step].xdr, prepared[step].networkPassphrase, want), step).toEqual({ ok: true });
+    }
+    // The XDR of one step handed back for another step is refused.
+    const wrong = expectedSetupTx('set-usdc', ctx(POOL))!;
+    expect(verifyPreparedTx(prepared['set-rwa']!.xdr, Networks.TESTNET, wrong)).toMatchObject({ ok: false });
+  });
+});
+
 describe('prepare and relay', () => {
   it('prepares a wallet step with the wallet as source, relays it once signed', async () => {
     const p = await setup.prepare({ step: 'deploy', address: USER.publicKey(), plan: PLAN });

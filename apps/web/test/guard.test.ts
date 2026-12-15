@@ -1,6 +1,8 @@
 /** The admin handover page's server side: phases, the operations a wallet signs, and the deployment read. No network. */
-import { Address, Keypair, Operation, StrKey, type xdr } from '@stellar/stellar-sdk';
+import { Account, Address, Keypair, Networks, Operation, StrKey, TransactionBuilder, type xdr } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
+import { expectedGuardTx } from '../lib/tx-expect.ts';
+import { verifyPreparedTx } from '../lib/verify-tx.ts';
 import { GRACE_SECS, GUARD_STEPS, POOL_ADMIN_DELAY_SECS, guardAddresses, guardOperation, guardSimError, queuePhase } from '../lib/server/guard.ts';
 
 describe('queuePhase', () => {
@@ -40,6 +42,12 @@ describe('guardOperation', () => {
     expect(call('cancel')).toMatchObject({ fn: 'cancel_pool_admin', argc: 1, target: a.guard });
     expect(call('accept-guard')).toMatchObject({ fn: 'accept_admin', argc: 0, target: a.guard });
     expect(call('accept-pool')).toMatchObject({ fn: 'accept_admin', argc: 0, target: a.pool });
+  });
+  it('what the server builds for each step is what the page expects to sign', () => {
+    for (const step of GUARD_STEPS) {
+      const tx = new TransactionBuilder(new Account(wallet, '1'), { fee: '100', networkPassphrase: Networks.TESTNET }).addOperation(guardOperation(step, a, wallet).op).setTimeout(60).build();
+      expect(verifyPreparedTx(tx.toXDR(), Networks.TESTNET, expectedGuardTx(step, a, wallet, Networks.TESTNET)!), step).toEqual({ ok: true });
+    }
   });
   it('never offers to queue or propose: that is the multisig', () => {
     expect(GUARD_STEPS.join()).not.toMatch(/queue|propose/);

@@ -17,7 +17,6 @@ a { color: var(--gold); text-underline-offset: 3px; }
 .mode.active { background: #fff; color: #0b0b0b; }
 
 /* Stepper: four numbered cells with a status line; the current one gets the gold edge. */
-.stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
 .step { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: 0; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font-weight: 500; text-align: left; text-shadow: none; }
 .step::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; background: transparent; }
 .step:hover:not(:disabled) { border-color: rgba(253, 218, 36, 0.45); }
@@ -31,7 +30,6 @@ a { color: var(--gold); text-underline-offset: 3px; }
 .step-label { font-size: 15px; line-height: 1.3; }
 .step-state { font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; }
 .step.active .step-state { color: var(--gold); }
-@media (max-width: 860px) { .stepper { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .modes { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: 14px; } .mode { padding: 8px 10px; font-size: 14px; border-radius: 10px; } .step { padding: 12px; gap: 10px; } .step-n { width: 30px; height: 30px; } .step-label { font-size: 14px; } }
 
 /* ---------- Panels & layout ---------- */

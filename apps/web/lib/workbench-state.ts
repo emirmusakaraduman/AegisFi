@@ -2,6 +2,7 @@
 // Only the user's choices go in: token, network, asset class, step, edited parameters, assumptions.
 // Never a wallet address, a key or an analysis result: those are fetched again (or loaded from the saved card).
 import type { EDIT_KEYS } from './server/params.ts';
+import { loadVersioned, saveVersioned, type StoreSchema } from './storage.ts';
 
 export type EditKey = (typeof EDIT_KEYS)[number];
 export const EDIT_KEY_LIST = ['cFactor', 'supplyCapTokens', 'util', 'maxUtil', 'minCollateralUsd', 'capBps', 'hardBandBps', 'lowBandBps', 'windowSecs', 'maxAgeSecs', 'maxRefStepBps'] as const satisfies readonly EditKey[];
@@ -128,13 +129,19 @@ export function serialize(s: WorkbenchState): string {
   return JSON.stringify(s);
 }
 
+/** A stored value as a valid state (same validation as the URL: through the query form), or null. */
+function sanitize(p: unknown): WorkbenchState | null {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+  return fromQuery(toQuery({ ...DEFAULT_STATE, ...(p as Partial<WorkbenchState>), tab: 'setup' }));
+}
+
+/** Version 2 is the enveloped form (lib/storage.ts); the bare state a v1 release wrote still reads. */
+export const WORKBENCH_SCHEMA: StoreSchema<WorkbenchState> = { version: 2, parse: sanitize, migrate: sanitize };
+
 export function deserialize(raw: string | null): WorkbenchState | null {
   if (!raw) return null;
   try {
-    const p = JSON.parse(raw) as unknown;
-    if (!p || typeof p !== 'object') return null;
-    // Same validation as the URL: go through the query form.
-    return fromQuery(toQuery({ ...DEFAULT_STATE, ...(p as Partial<WorkbenchState>), tab: 'setup' }));
+    return sanitize(JSON.parse(raw) as unknown);
   } catch {
     return null;
   }
@@ -146,20 +153,13 @@ export function leaksAddress(q: URLSearchParams, wallet: string): boolean {
   return text.includes(wallet) || /\bS[A-Z2-7]{55}\b/.test(text) || (ADDRESS_LIKE.test(text.replace(/a=[^&]*/, '')));
 }
 
-export function loadSaved(storage: Pick<Storage, 'getItem'>): WorkbenchState | null {
-  try {
-    return deserialize(storage.getItem(STORAGE_KEY));
-  } catch {
-    return null;
-  }
+/** The saved state, or null; a corrupt or unknown-version value is removed instead of crashing the page. */
+export function loadSaved(storage: Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'removeItem'>>): WorkbenchState | null {
+  return loadVersioned(storage, STORAGE_KEY, WORKBENCH_SCHEMA);
 }
 
 export function save(storage: Pick<Storage, 'setItem'>, s: WorkbenchState): void {
-  try {
-    storage.setItem(STORAGE_KEY, serialize(s));
-  } catch {
-    /* storage blocked or full: the URL still holds the state */
-  }
+  saveVersioned(storage, STORAGE_KEY, WORKBENCH_SCHEMA, s);
 }
 
 export function clearSaved(storage: Pick<Storage, 'removeItem'>): void {

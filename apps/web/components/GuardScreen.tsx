@@ -5,9 +5,11 @@ import type { Prepared } from '../lib/server/setup.ts';
 import { queuePhase, type GuardPhase } from '../lib/guard-phase.ts';
 import { errorText, get, post } from './api.ts';
 import { short } from './format.ts';
-import { connectFreighter, type Wallet } from './wallet.ts';
+import { TESTNET_PASSPHRASE, connectFreighter, type Wallet } from './wallet.ts';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
-import { useL } from '../lib/i18n.tsx';
+import { useL, useT } from '../lib/i18n.tsx';
+import { expectedGuardTx } from '../lib/tx-expect.ts';
+import { signVerified } from './sign-verified.ts';
 import { A } from './A.tsx';
 
 const fmtDate = (sec: number) => new Date(sec * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
@@ -21,6 +23,7 @@ function fmtLeft(secs: number): string {
 /** The pool guard's admin handover: read from chain, with the steps a wallet can sign. */
 export function GuardScreen() {
   const L = useL();
+  const { txCheck } = useT();
   const announce = useAnnounce();
   const [view, setView] = useState<GuardView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +60,8 @@ export function GuardScreen() {
     if (!wallet || !review) return;
     setBusy(review.step);
     try {
-      const signed = await wallet.sign(review.prepared.xdr);
+      const want = view ? expectedGuardTx(review.step, view.addresses, wallet.address, TESTNET_PASSPHRASE) : null;
+      const signed = await signVerified(wallet, review.prepared, want, txCheck);
       const res = await post<{ hash: string }>('/api/setup/submit', { xdr: signed });
       setNote({ kind: 'ok', text: review.prepared.summary, hash: res.hash });
       setReview(null);

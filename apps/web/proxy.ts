@@ -6,13 +6,15 @@
  *    injected inline script does not run. Next.js reads the nonce from this header
  *    and puts it on its own scripts and styles. This makes every page dynamic.
  * 2. The language from the URL: `/tr/x` is rewritten to `/x` (the address bar keeps
- *    `/tr/x`) and the page learns the language from the `x-lang` header. The header
- *    is always set here, so a client cannot choose it.
+ *    `/tr/x`) and the page learns the language from the `x-lang` header. The headers
+ *    (`x-lang`, and `x-path` for canonical/hreflang) are always set here, so a client cannot choose them.
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import { splitLang } from './lib/lang-path.ts';
 
 const dev = process.env['NODE_ENV'] !== 'production';
+/** Same-origin endpoint for CSP violation reports (app/api/csp-report). */
+export const CSP_REPORT_PATH = '/api/csp-report';
 
 /** The browser talks only to this app: Horizon, RPC and friendbot are the server's, and Freighter is reached through window.postMessage. */
 export function contentSecurityPolicy(nonce: string, isDev: boolean = dev): string {
@@ -29,6 +31,9 @@ export function contentSecurityPolicy(nonce: string, isDev: boolean = dev): stri
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    // Both: Chromium uses report-to (named in the Reporting-Endpoints header, next.config.ts), others report-uri.
+    `report-uri ${CSP_REPORT_PATH}`,
+    'report-to csp',
   ].join('; ');
 }
 
@@ -54,6 +59,8 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set('x-nonce', nonce);
   headers.set('x-lang', lang);
+  // The page's path without the language prefix, for the canonical URL and hreflang links (app/layout.tsx).
+  headers.set('x-path', path);
   headers.set('Content-Security-Policy', csp);
 
   let response: NextResponse;

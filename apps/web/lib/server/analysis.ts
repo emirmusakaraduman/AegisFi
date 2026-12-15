@@ -2,6 +2,7 @@
  * Screens 1–3 on the server: analyzer card, risk-engine recommendation,
  * simulator run. Inputs from the browser are untrusted and re-validated here.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ASSET_CLASSES, HorizonClient, applyPlannedSetup, InputError, RpcSorobanReader, analyzeToken, networkConfig, parseInput, systemResolveHost, type AssetClass, type FetchLike, type RiskCard } from '@aegisfi/analyzer';
@@ -9,10 +10,11 @@ import { loadRiskConfig, parseRiskCard, recommend, type RiskReport } from '@aegi
 import { DEFAULT_SIM_CONFIG_PATH, buildContext, parseSimConfig, runAll, type SimConfig, type SimulationReport } from '@aegisfi/simulator';
 import { EXAMPLE_ASSUMPTIONS } from '../workbench-state.ts';
 import { env, repoRoot } from './env.ts';
+import { BadRequest } from './errors.ts';
+import { asRecord, parseWith } from './schemas.ts';
+import { z } from 'zod';
 
-export class BadRequest extends Error {
-  override name = 'BadRequest';
-}
+export { BadRequest };
 
 export interface AnalyzeRequest {
   network: 'mainnet' | 'testnet';
@@ -28,15 +30,18 @@ export function declared(v: unknown): boolean | null {
   return v === true ? true : v === false ? false : null;
 }
 
+const analyzeShape = z.object({
+  network: z.enum(['mainnet', 'testnet'], { error: 'network must be mainnet or testnet' }),
+  asset: z.string({ error: 'asset must be CODE:ISSUER or a contract address' }).trim().min(1, 'asset must be CODE:ISSUER or a contract address').max(120, 'asset must be CODE:ISSUER or a contract address'),
+});
+
 export function parseAnalyzeRequest(raw: unknown): AnalyzeRequest {
-  const r = (raw ?? {}) as Record<string, unknown>;
-  if (r['network'] !== 'mainnet' && r['network'] !== 'testnet') throw new BadRequest('network must be mainnet or testnet');
-  const asset = typeof r['asset'] === 'string' ? r['asset'].trim() : '';
-  if (asset.length === 0 || asset.length > 120) throw new BadRequest('asset must be CODE:ISSUER or a contract address');
+  const r = asRecord(raw);
+  const { network, asset } = parseWith(analyzeShape, r);
   const cls = r['assetClass'];
   if (cls !== undefined && cls !== null && cls !== '' && !(ASSET_CLASSES as readonly unknown[]).includes(cls)) throw new BadRequest('unknown asset class');
   return {
-    network: r['network'],
+    network,
     asset,
     assetClass: cls ? (cls as AssetClass) : undefined,
     usesAegisAdapter: r['usesAegisAdapter'] !== false,
@@ -78,7 +83,7 @@ export function demoCard(): RiskCard {
  * red lines and verdict are decided again from the facts in the card. Nothing is fetched.
  */
 export function recheckFor(raw: unknown): RiskCard {
-  const r = (raw ?? {}) as Record<string, unknown>;
+  const r = asRecord(raw);
   let card: RiskCard;
   try {
     card = parseRiskCard(r['card']);
@@ -127,7 +132,7 @@ function optional(r: Record<string, unknown>, key: string, min: number, max: num
 }
 
 export function recommendFor(raw: unknown): RiskReport {
-  const r = (raw ?? {}) as Record<string, unknown>;
+  const r = asRecord(raw);
   let card: RiskCard;
   try {
     card = parseRiskCard(r['card']);
@@ -183,14 +188,16 @@ export function fitSimConfig(base: SimConfig, report: RiskReport): { config: Sim
 
 export function simulateFor(card: RiskCard, report: RiskReport): SimulationReport & { portfolioNote: string | null } {
   if (!report.recommendations || !report.analysis) throw new BadRequest('no recommendations to stress-test');
-  const base = parseSimConfig(JSON.parse(readFileSync(DEFAULT_SIM_CONFIG_PATH, 'utf8')));
+  const configBytes = readFileSync(DEFAULT_SIM_CONFIG_PATH);
+  const base = parseSimConfig(JSON.parse(configBytes.toString('utf8')));
+  const riskConfig = loadRiskConfig();
   const { config, note } = fitSimConfig(base, report);
   let built;
   try {
-    built = buildContext(config, card, report);
+    built = buildContext(config, card, report, riskConfig);
   } catch (e) {
     throw new BadRequest(e instanceof Error ? e.message : String(e));
   }
-  const out = runAll({ config, configPath: DEFAULT_SIM_CONFIG_PATH, cardPath: '', reportPath: '', report: built.report, context: built.context });
-  return { ...out, inputs: { config: 'packages/simulator/config/sim-config.json', card: `${card.token.code ?? card.token.symbol ?? 'token'} risk card (${card.network})`, riskReport: 'parameters from screen 2' }, portfolioNote: note };
+  const out = runAll({ config, configPath: DEFAULT_SIM_CONFIG_PATH, riskConfig, configSha256: createHash('sha256').update(configBytes).digest('hex'), cardPath: '', reportPath: '', report: built.report, context: built.context });
+  return { ...out, inputs: { ...out.inputs, config: 'packages/simulator/config/sim-config.json', card: `${card.token.code ?? card.token.symbol ?? 'token'} risk card (${card.network})`, riskReport: 'parameters from screen 2' }, portfolioNote: note };
 }

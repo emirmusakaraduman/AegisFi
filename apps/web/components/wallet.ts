@@ -1,10 +1,10 @@
-'use client';
 /**
  * Wallets that can sign the setup transactions. Freighter is the real one;
  * the dev signer (local development only) signs on the server with a testnet
  * key from .env, so the flow can be exercised without a browser extension.
+ * The Freighter API is loaded only when a connection is attempted (`freighter()`), so pages
+ * that never connect a wallet do not pay for it.
  */
-import { getNetworkDetails, isConnected, requestAccess, signTransaction } from '@stellar/freighter-api';
 import { post } from './api.ts';
 
 export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
@@ -19,7 +19,10 @@ export interface Wallet {
   sign(xdr: string): Promise<string>;
 }
 
+const freighter = () => import('@stellar/freighter-api');
+
 export async function connectFreighter(): Promise<Wallet> {
+  const { getNetworkDetails, isConnected, requestAccess, signTransaction } = await freighter();
   const conn = await isConnected();
   // freighter-api gets no answer within 2 s: no extension, or the extension may not run on this site.
   if (conn.error || !conn.isConnected) {
@@ -51,6 +54,7 @@ export async function connectFreighter(): Promise<Wallet> {
 /** The network Freighter is on right now: true = testnet. Null when it cannot be read. */
 export async function freighterOnTestnet(): Promise<boolean | null> {
   try {
+    const { getNetworkDetails } = await freighter();
     const net = await getNetworkDetails();
     return net.error ? null : net.networkPassphrase === TESTNET_PASSPHRASE;
   } catch {

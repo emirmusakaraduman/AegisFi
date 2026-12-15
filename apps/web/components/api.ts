@@ -1,4 +1,3 @@
-'use client';
 /** Small fetch helpers for the app's own API routes. */
 export async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

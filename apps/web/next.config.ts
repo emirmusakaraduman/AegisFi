@@ -4,7 +4,16 @@ import type { NextConfig } from 'next';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 // Pages get their Content-Security-Policy (with a per-request nonce) from proxy.ts.
 // Next's own routes under /api answer JSON only: nothing may load from them.
-const apiCsp = "default-src 'none'; frame-ancestors 'none'";
+// Violations are reported to our own endpoint (a bounded, rate-limited log line; see app/api/csp-report).
+const apiCsp = "default-src 'none'; frame-ancestors 'none'; report-uri /api/csp-report; report-to csp";
+const reportingEndpoints = 'csp="/api/csp-report"';
+// What the app never asks a browser for. Freighter is reached through window.postMessage, so nothing here blocks it.
+const permissionsPolicy = 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()';
+// Strict-Transport-Security only means something over https, and a browser ignores it over http, so
+// localhost is never affected; still, it is sent only where https is known to be in front: Vercel (which
+// also adds its own) or when AEGIS_WEB_HSTS=1 is set for a self-hosted https deployment.
+// No includeSubDomains/preload: this app does not own the parent domain's other hosts.
+const hsts = process.env['VERCEL'] || process.env['AEGIS_WEB_HSTS'] === '1' ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }] : [];
 
 const config: NextConfig = {
   // Workspace packages run as plain Node ESM on the server (their built dist/),
@@ -38,6 +47,10 @@ const config: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'no-referrer' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+          { key: 'Permissions-Policy', value: permissionsPolicy },
+          { key: 'Reporting-Endpoints', value: reportingEndpoints },
+          ...hsts,
         ],
       },
       { source: '/api/(.*)', headers: [{ key: 'Content-Security-Policy', value: apiCsp }] },

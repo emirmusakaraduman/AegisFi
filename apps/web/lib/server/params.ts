@@ -6,7 +6,8 @@
  */
 import { adapterConfigErrors, reserveConfigErrors, type ReserveConfigOnChain, type RiskReport } from '@aegisfi/risk-engine';
 import { USDC_RESERVE_BASE } from '@aegisfi/testnet-scripts';
-import { BadRequest } from './analysis.ts';
+import { BadRequest } from './errors.ts';
+import { asRecord } from './schemas.ts';
 
 /** Editable fields, in human units. Missing = keep the recommendation. */
 export interface Edits {
@@ -53,7 +54,7 @@ export interface Applied {
 }
 
 export function parseEdits(raw: unknown): Edits {
-  const r = (raw ?? {}) as Record<string, unknown>;
+  const r = asRecord(raw);
   const out: Edits = {};
   for (const k of EDIT_KEYS) {
     const v = r[k];

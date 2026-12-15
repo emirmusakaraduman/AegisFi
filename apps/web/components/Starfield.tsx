@@ -223,6 +223,11 @@ function renderSky(target: HTMLCanvasElement) {
 // Optional video background: a clip you have the rights to at
 // apps/web/public/sky.mp4 replaces the drawn sky (same 16:9 cover frame and
 // opacity). The layout checks for the file on the server and passes `video`.
+/** No animation: the visitor asked for less motion, or this is a small / touch screen where a full-screen canvas loop costs battery. */
+export function calmScreen(w: Pick<Window, 'matchMedia'> = window): boolean {
+  return w.matchMedia('(prefers-reduced-motion: reduce)').matches || w.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+}
+
 export function Starfield({ video }: { video?: string | null }) {
   const skyRef = useRef<HTMLCanvasElement>(null);
   const stillRef = useRef<HTMLCanvasElement>(null);
@@ -231,7 +236,7 @@ export function Starfield({ video }: { video?: string | null }) {
   const [useVideo, setUseVideo] = useState(Boolean(video));
 
   useEffect(() => {
-    if (useVideo && window.matchMedia('(prefers-reduced-motion: reduce)').matches) videoRef.current?.pause();
+    if (useVideo && calmScreen()) videoRef.current?.pause();
   }, [useVideo]);
 
   useEffect(() => {
@@ -244,7 +249,8 @@ export function Starfield({ video }: { video?: string | null }) {
     if (!skyCanvas || !still || !canvas || !sctx || !ctx) return;
     renderSky(skyCanvas);
 
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Calm screens get the painted sky and the still dust, with no animation loop at all.
+    const reduce = calmScreen();
     const motes = makeMotes();
     // Faint specks are drawn once; only the bright ones move and twinkle.
     const live = reduce ? [] : motes.filter((m) => m.base >= TWINKLE_FROM);

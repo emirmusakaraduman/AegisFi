@@ -8,13 +8,16 @@ const ADAPTER_FIELDS = ['ref_price', 'cap_bps', 'hard_band_bps', 'low_band_bps',
 import { errorText, get, post } from './api.ts';
 import { num, pct, price, short, units7, usd } from './format.ts';
 import type { Request } from './ParamsScreen.tsx';
-import { connectFreighter, devWallet, type Wallet } from './wallet.ts';
+import { TESTNET_PASSPHRASE, connectFreighter, devWallet, type Wallet } from './wallet.ts';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
 import { Gl } from './Plain.tsx';
 import { STEP_TITLES_TR, signingSummary } from '../lib/signing.ts';
-import { useI18n, useL } from '../lib/i18n.tsx';
+import { useI18n, useL, useT } from '../lib/i18n.tsx';
+import { EMPTY_PROGRESS, PROGRESS_SCHEMA, type Progress, type StepId } from '../lib/setup-progress.ts';
+import { loadVersioned, saveVersioned } from '../lib/storage.ts';
+import { expectedSetupTx } from '../lib/tx-expect.ts';
+import { signVerified } from './sign-verified.ts';
 
-type StepId = 'fund' | 'deploy' | 'queue-usdc' | 'set-usdc' | 'queue-rwa' | 'set-rwa' | 'fund-lp' | 'deposit' | 'authorize' | 'activate';
 const STEPS: { id: StepId; title: string; by: 'wallet' | 'service' | 'friendbot' }[] = [
   { id: 'fund', title: 'Fund your account with testnet XLM', by: 'friendbot' },
   { id: 'deploy', title: 'Deploy the pool: oracle = AegisFi adapter, you as admin', by: 'wallet' },
@@ -30,11 +33,6 @@ const STEPS: { id: StepId; title: string; by: 'wallet' | 'service' | 'friendbot'
 const BY_LABEL = { wallet: 'your wallet signs', service: 'AegisFi testnet service', friendbot: 'friendbot' } as const;
 const BY_LABEL_TR = { wallet: 'cüzdanın imzalar', service: 'AegisFi testnet servisi', friendbot: 'friendbot' } as const;
 
-type StepState = { status: 'pending' | 'running' | 'done' | 'error'; hash?: string | null; detail?: string };
-interface Progress {
-  pool: string | null;
-  steps: Partial<Record<StepId, StepState>>;
-}
 
 /**
  * Progress is saved per wallet AND per plan: after a parameter change the app
@@ -45,6 +43,7 @@ const storageKey = (address: string, planHash: string) => `aegisfi.setup.${addre
 export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onScanPool }: { request: Request; wallet: Wallet | null; setWallet: (w: Wallet | null) => void; onWalletProblem?: (message: string | null) => void; onScanPool?: (pool: string) => void }) {
   const announce = useAnnounce();
   const L = useL();
+  const { txCheck } = useT();
   const tr = L('en', 'tr') === 'tr';
   const stepTitle = (s: (typeof STEPS)[number]) => (tr ? (STEP_TITLES_TR[s.id] ?? s.title) : s.title);
   const [info, setInfo] = useState<SetupInfo | null>(null);
@@ -55,7 +54,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
   // Set when the server has no testnet stack (a hosted copy): the screen then only shows the plan.
   const [readOnly, setReadOnly] = useState<string | null>(null);
   const [account, setAccount] = useState<PoolStatusView['account'] | null>(null);
-  const [progress, setProgress] = useState<Progress>({ pool: null, steps: {} });
+  const [progress, setProgress] = useState<Progress>(EMPTY_PROGRESS());
   const [running, setRunning] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [final, setFinal] = useState<PoolStatusView['pool']>(null);
@@ -68,15 +67,11 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
 
   useEffect(() => {
     if (!wallet || !plan) return;
-    let saved: Progress | null = null;
-    try {
-      saved = JSON.parse(localStorage.getItem(storageKey(wallet.address, plan.planHash)) ?? 'null') as Progress | null;
-    } catch {
-      saved = null;
-    }
+    // Validated on read: a corrupt or old-format value is cleared and the setup starts clean.
+    const saved = loadVersioned(localStorage, storageKey(wallet.address, plan.planHash), PROGRESS_SCHEMA);
     // A step left "running" was interrupted: run it again (deploy is safe to retry, its salt is fixed).
     if (saved) for (const k of Object.keys(saved.steps) as StepId[]) if (saved.steps[k]?.status === 'running') delete saved.steps[k];
-    setProgress(saved ?? { pool: null, steps: {} });
+    setProgress(saved ?? EMPTY_PROGRESS());
     setFinal(null);
     setRecoverNote(null);
     refreshAccount(wallet.address);
@@ -84,7 +79,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
 
   const save = (p: Progress) => {
     setProgress(p);
-    if (wallet && plan) localStorage.setItem(storageKey(wallet.address, plan.planHash), JSON.stringify(p));
+    if (wallet && plan) saveVersioned(localStorage, storageKey(wallet.address, plan.planHash), PROGRESS_SCHEMA, p);
   };
 
   /** Ask the server for the pool this wallet deployed with this plan (the deploy's answer was lost). */
@@ -139,7 +134,9 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
       return { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: r.hash, detail: r.hash ? 'set_authorized(pool, true)' : L('already authorized', 'zaten yetkili') } } };
     }
     const prepared = await post<Prepared>('/api/setup/prepare', { step: id, address: w.address, plan: pl, pool: p.pool });
-    const signed = await w.sign(prepared.xdr);
+    // The page re-reads the XDR itself before the wallet sees it: the server is not trusted to build it.
+    const want = info ? expectedSetupTx(id, { networkPassphrase: TESTNET_PASSPHRASE, address: w.address, stack: info.stack, plan: pl, pool: p.pool }) : null;
+    const signed = await signVerified(w, prepared, want, txCheck);
     const res = await post<{ hash: string; value: unknown }>('/api/setup/submit', { xdr: signed });
     const next: Progress = { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: res.hash, detail: prepared.summary } } };
     if (id === 'deploy') {
@@ -184,7 +181,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
   const reset = () => {
     if (!wallet) return;
     if (plan) localStorage.removeItem(storageKey(wallet.address, plan.planHash));
-    setProgress({ pool: null, steps: {} });
+    setProgress(EMPTY_PROGRESS());
     setFinal(null);
   };
 

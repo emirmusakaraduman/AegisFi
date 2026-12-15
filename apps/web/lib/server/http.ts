@@ -1,5 +1,5 @@
 /** JSON route helpers: one place for error mapping and for what a request body must look like. */
-import { BadRequest } from './analysis.ts';
+import { BadRequest } from './errors.ts';
 import { env } from './env.ts';
 
 export const MAX_BODY_BYTES = 2_000_000;
@@ -131,9 +131,10 @@ export async function handle(
   } catch (e) {
     if (e instanceof Timeout) return Response.json({ error: 'the request timed out' }, { status: 504, headers: noStore });
     if (e instanceof BadRequest) return Response.json({ error: redact(e.message) }, { status: 400, headers: noStore });
-    const message = e instanceof Error ? e.message : String(e);
-    console.error('[aegisfi-web]', e);
-    return Response.json({ error: redact(message) }, { status: 500, headers: noStore });
+    // The caller gets a generic message and a reference; the detail stays in the server log under the same id.
+    const requestId = crypto.randomUUID().slice(0, 8);
+    console.error(`[aegisfi-web] ${requestId}`, e);
+    return Response.json({ error: `internal error (reference ${requestId})`, requestId }, { status: 500, headers: noStore });
   } finally {
     clearTimeout(timer);
   }

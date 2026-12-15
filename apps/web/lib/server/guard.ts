@@ -12,7 +12,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASE_FEE, Contract, Networks, StrKey, TransactionBuilder, type xdr } from '@stellar/stellar-sdk';
 import { addr } from '@aegisfi/testnet-scripts';
-import { BadRequest } from './analysis.ts';
+import { BadRequest } from './errors.ts';
+import { asRecord, guardPrepareBody, parseWith } from './schemas.ts';
 import { repoRoot } from './env.ts';
 import { describeTransaction } from './preview.ts';
 import { EXPLORER, chain, rememberPrepared, type Prepared } from './setup.ts';
@@ -110,11 +111,9 @@ export function guardOperation(step: GuardStep, a: GuardAddresses, wallet: strin
 
 /** Build and simulate a guard step with the wallet as source. Simulation is the check: the contract refuses what is not allowed. */
 export async function guardPrepare(raw: unknown): Promise<Prepared> {
-  const r = (raw ?? {}) as Record<string, unknown>;
-  const step = String(r['step']) as GuardStep;
-  if (!(GUARD_STEPS as readonly string[]).includes(step)) throw new BadRequest(`unknown guard step ${String(r['step'])}`);
-  const wallet = r['address'];
-  if (typeof wallet !== 'string' || !StrKey.isValidEd25519PublicKey(wallet)) throw new BadRequest('address must be a Stellar account (G...)');
+  const r = parseWith(guardPrepareBody(GUARD_STEPS), asRecord(raw));
+  const step = r.step as GuardStep;
+  const wallet = r.address;
   const a = guardAddresses();
   const { op, summary } = guardOperation(step, a, wallet);
   const c = chain();

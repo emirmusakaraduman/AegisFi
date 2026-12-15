@@ -7,9 +7,9 @@
  * because the NAV becomes the adapter's ref_price and must never be taken
  * silently from a feed. A token the feed does not carry gets `null`.
  */
-import { Account, Contract, Keypair, Networks, StrKey, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk';
+import { Account, Contract, Keypair, Networks, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk';
 import { sep40AssetScVal } from '@aegisfi/testnet-scripts';
-import { BadRequest } from './analysis.ts';
+import { asRecord, navBody, parseWith } from './schemas.ts';
 import { env } from './env.ts';
 
 /** RedStone SEP-40 feed, base USD (read 2026-12-07, docs/INTERFACES.md §27; same address as scripts/testnet nav-watch). */
@@ -30,9 +30,7 @@ export interface NavSuggestion {
 }
 
 export function parseNavRequest(raw: unknown): string {
-  const id = typeof (raw as Record<string, unknown> | null)?.['contractId'] === 'string' ? ((raw as Record<string, string>)['contractId'] ?? '').trim() : '';
-  if (!StrKey.isValidContract(id)) throw new BadRequest('contractId must be a contract address (C…)');
-  return id;
+  return parseWith(navBody, asRecord(raw)).contractId;
 }
 
 /** Turn a SEP-40 `lastprice` answer into a suggestion; pure, so it is tested without a network. */

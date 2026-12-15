@@ -1,8 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { localize } from '../lib/lang-path.ts';
+import { SITE_URL } from '../lib/site.ts';
 import { decisionIds, decisionHref } from '../lib/markdown.tsx';
-
-const SITE_URL = process.env['NEXT_PUBLIC_SITE_URL'] ?? 'https://aegisfi-nu.vercel.app';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = ['', '/workbench', '/pools', '/guard', '/proof', '/methodology', '/decisions', ...decisionIds().map(decisionHref)];
