@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { BrandVideo } from './BrandVideo.tsx';
 import { PROOF, proofDate } from '../lib/proof.ts';
 import { fmt, useI18n, useT, type Lang } from '../lib/i18n.tsx';
 import { REPO_URL, usd } from '../lib/site.ts';
@@ -84,6 +85,14 @@ export function HeroCard({ data }: { data: LandingData }) {
             </dd>
           </div>
         </dl>
+        <svg className="product-chart" viewBox="0 0 220 64" role="img" aria-label={s.chartAria} preserveAspectRatio="none">
+          <line x1="0" y1="46" x2="220" y2="46" className="pc-cap" />
+          <polyline className="pc-raw" points="0,58 60,56 100,52 130,34 150,4 220,4" />
+          <polyline className="pc-aegis" points="0,58 60,56 100,52 130,46 220,46" />
+        </svg>
+        <p className="product-chart-key">
+          <span className="pc-k raw">{s.chartRaw}</span> <span className="pc-k aegis">{s.chartAegis}</span>
+        </p>
         <p className="product-foot">
           {fmt(s.foot, { with: usd(y.borrowedWithUsd, 0), without: usd(y.borrowedWithoutUsd) })}
         </p>
@@ -479,7 +488,7 @@ export function SiteFooter() {
       <div className="foot-cols">
         <div>
           <span className="brand small-brand">
-            <img src="/logo-wordmark.png" alt="AegisFi" width={127} height={32} />
+            <BrandVideo className="brand-clip-sm" />
           </span>
           <p className="foot-line">{s.line}</p>
         </div>

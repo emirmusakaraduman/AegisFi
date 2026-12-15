@@ -4,6 +4,7 @@ import { LangSwitch } from './Landing.tsx';
 import { useT } from '../lib/i18n.tsx';
 import { splitLang } from '../lib/lang-path.ts';
 import { A } from './A.tsx';
+import { BrandVideo } from './BrandVideo.tsx';
 
 /** The top bar on every page: brand, section links (on the home page) and the Open workbench button. */
 export function SiteNav() {
@@ -17,7 +18,7 @@ export function SiteNav() {
   return (
     <nav className="site-nav" aria-label={s.nav.site}>
       <A className="brand" href={home ? '#top' : '/'}>
-        <img src="/logo-wordmark.png" alt="AegisFi" width={158} height={40} />
+        <BrandVideo />
       </A>
       <div className="site-links">
         {!onWorkbench && (
