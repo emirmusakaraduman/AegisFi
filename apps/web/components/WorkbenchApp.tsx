@@ -580,7 +580,7 @@ function StatusBar({ network, wallet, onConnect, walletProblem, walletNetworkOk,
         <b>{L('Network', 'Ağ')}</b> {L('Analysis', 'Analiz')}: {network}
         {network === 'mainnet' ? L(' (read only)', ' (salt okunur)') : ''} · Deploy: testnet
       </span>
-      <span role="status" className={wrong ? 'warn-text' : ''}>
+      <span role="status" className={wrong ? 'warn-text' : wallet ? 'is-on' : ''}>
         <b>{L('Wallet', 'Cüzdan')}</b> {wallet && !wrong ? L(`connected ${short(wallet.address)}`, `bağlı ${short(wallet.address)}`) : wrong ? L('wrong network: switch Freighter to Testnet', 'yanlış ağ: Freighter\'ı Testnet\'e al') : L('not connected', 'bağlı değil')}
         {!wallet && (
           <>
