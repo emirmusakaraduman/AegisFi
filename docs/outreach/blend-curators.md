@@ -31,5 +31,5 @@ you. The plan is in `docs/PILOT.md` in https://github.com/emirmusakaraduman/Aegi
 `<your name, contact>`
 
 ---
-Before sending: add the recipient and your name and contact. If the first
-sentence of the third paragraph is not true when you send, change it.
+Before sending: add the recipient and your name and contact. If "I have no
+pilot partner yet" is no longer true when you send, change it.
