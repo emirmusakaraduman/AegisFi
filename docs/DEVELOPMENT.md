@@ -43,6 +43,12 @@ Property tests in `contracts/aegis-adapter/src/test/properties.rs` use fixed
 seeds. `AEGIS_PROP_SEED=<number> cargo test -p aegis-adapter properties` mixes in
 a seed; CI sets a random one and prints it, so a failure reproduces.
 
+CI also uploads page screenshots (375, 768, 1440 px) as an artifact and runs
+Rust line coverage as an informational job. The Freighter end-to-end test
+(`pnpm --filter @aegisfi/web e2e:freighter`) is **not** in CI: it needs the
+Freighter extension, a funded testnet account and the project's `.env` keys,
+none of which belong on a shared runner. Run it by hand before a release.
+
 ## When you change the adapter's price logic
 
 1. `AEGIS_WRITE_VECTORS=1 cargo test -p aegis-adapter` regenerates the parity

@@ -79,7 +79,7 @@ export function BrandVideo({ className = '' }: { className?: string }) {
   return (
     <span className={`brand-clip ${className}`.trim()} role="img" aria-label="AegisFi">
       <canvas ref={canvasRef} width={OUT.w} height={OUT.h} />
-      <video ref={videoRef} className="brand-video" src="/logo-wordmark.mp4" autoPlay muted playsInline preload="auto" aria-hidden="true" />
+      <video ref={videoRef} className="brand-video" src="/logo-wordmark.mp4" autoPlay muted playsInline preload="auto" />
     </span>
   );
 }
