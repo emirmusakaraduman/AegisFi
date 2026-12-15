@@ -443,6 +443,7 @@ pnpm workspaces for TypeScript, a Cargo workspace for the contracts. TypeScript 
 | [`docs/PILOT.md`](docs/PILOT.md) | A draft testnet pilot with an issuer and a pool curator |
 | [`docs/PRECEPT.md`](docs/PRECEPT.md) | Compatibility notes for oracle consumers that need a 7-decimal feed |
 | [`docs/AUDIT.md`](docs/AUDIT.md) | Audit preparation |
+| [`docs/SCF.md`](docs/SCF.md) | Draft SCF Build application (owner fields marked) |
 
 ## Status and roadmap
 
