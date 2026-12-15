@@ -9,8 +9,8 @@
     "cargoLockSha256": "1e624509b1104246abcffa47b20805bfe485001defb84d6647630d3688f05fc3"
   },
   "wasm": {
-    "aegis_adapter": "ad44f80e35a2b8fb48c0f28962f640d9921eabd65fdfda54bbcf01b254cb3482",
-    "pool_guard": "8f7d1d90bf5d09996ff63542ceac494197f548ac417787b407f2425e81458974",
+    "aegis_adapter": "55fefd094abfcc670e14f9802ca36d3b13642660757f7f4a92c9055d669d94c9",
+    "pool_guard": "28e003fdf66c31d5abce258e6be5427a4adb0fd92182f161f8f5cde22d9acfbc",
     "mock_oracle": "c8c3f164c7c4d230e4ccab2e57beebbb474cf849ad2ad49e99f41a5cf8b923a1"
   }
 }

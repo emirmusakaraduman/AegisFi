@@ -2,14 +2,13 @@
 
 Prepared 2026-12-07, figures re-checked against the code on 2026-12-15. Nothing has been requested or sent.
 
-**Hardening branch (2026-12-15, `contracts-hardening`, not deployed):** the hashes below are
-the deployed testnet wasm; the branch's code differs and needs the redeploy chain
-(`CLAUDE.md`) and a new `artifacts/wasm-hashes.json` before it replaces them. It adds:
-`apply_nav_oracle` refuses a feed that does not price every NAV-checked asset;
-`pool-guard.cancel_pool_admin_proposal` (admin or guardian) withdraws a proposal
-already made to the pool; a pool-guard admin change also drops queued limits of
-assets the pool does not list yet; admin and guardian stay two keys on every
-change (`SameAdminAndGuardian`).
+**Redeployed 2026-12-15:** the hashes below are the testnet contracts, which now carry
+the hardening round: `apply_nav_oracle` refuses a feed that does not price every
+NAV-checked asset; `pool-guard.cancel_pool_admin_proposal` (admin or guardian)
+withdraws a proposal already made to the pool; a pool-guard admin change also
+drops queued limits of assets the pool does not list yet; admin and guardian
+stay two keys on every change (`SameAdminAndGuardian`). Earlier pools stay on
+chain.
 
 ## Funding: Soroban Security Audit Bank
 
@@ -33,8 +32,8 @@ audit through the Audit Bank once the contracts are frozen.
 
 | Contract | `src/lib.rs` lines | Tests | Release wasm sha256 (built with the pinned toolchain; the testnet deployment) |
 | --- | --- | --- | --- |
-| `contracts/aegis-adapter` | 2,227 | 131 unit (6 run the real Blend pool wasm) + about 12,700 pure parity vectors (`packages/simulator/test/fixtures/adapter-vectors.json`) | `ad44f80e…54cb3482` |
-| `contracts/pool-guard` | 793 | 34 | `8f7d1d90…81458974` |
+| `contracts/aegis-adapter` | 2,227 | 131 unit (6 run the real Blend pool wasm) + about 12,700 pure parity vectors (`packages/simulator/test/fixtures/adapter-vectors.json`) | `55fefd09…d94c9` |
+| `contracts/pool-guard` | 793 | 34 | `28e003fd…acfbc` |
 | `contracts/mock-oracle` | 230 | testnet only, **out of scope** | — |
 
 Off-chain code (analyzer, risk engine, simulator, monitor, keeper, web) is out

@@ -1,7 +1,7 @@
 {
   "schema": "aegisfi.proof",
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-15T08:04:05.474Z",
+  "generatedAt": "2026-12-15T09:17:34.456Z",
   "environment": "local",
   "commit": null,
   "repoUrl": null,
@@ -289,7 +289,7 @@
           "runner": "cargo",
           "name": "d17_never_lowers_an_answer_and_never_exceeds_ref_less_disagree_when_holding",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 3068,
+          "line": 3076,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d17_never_lowers_an_answer_and_never_exceeds_ref_less_disagree_when_holding"
         },
@@ -363,7 +363,7 @@
           "runner": "cargo",
           "name": "d19_a_source_outage_is_bridged_by_the_last_good_price_and_the_nav",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 3184,
+          "line": 3192,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_a_source_outage_is_bridged_by_the_last_good_price_and_the_nav"
         },
@@ -371,7 +371,7 @@
           "runner": "cargo",
           "name": "d19_the_nav_alone_never_decides",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 3209,
+          "line": 3217,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_the_nav_alone_never_decides"
         },
@@ -379,7 +379,7 @@
           "runner": "cargo",
           "name": "d19_the_standby_ends_after_fallback_secs_and_needs_a_keeper",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 3231,
+          "line": 3239,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_the_standby_ends_after_fallback_secs_and_needs_a_keeper"
         },
@@ -387,7 +387,7 @@
           "runner": "cargo",
           "name": "d19_property_the_standby_stays_between_the_nav_line_and_the_cap",
           "file": "contracts/aegis-adapter/src/test.rs",
-          "line": 3295,
+          "line": 3303,
           "status": "passed",
           "command": "cargo test -p aegis-adapter --lib -- --exact test::d19_property_the_standby_stays_between_the_nav_line_and_the_cap"
         },
