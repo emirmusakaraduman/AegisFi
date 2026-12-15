@@ -1,14 +1,14 @@
 'use client';
 // The three states every workbench screen has besides "data": nothing yet, loading, failed.
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import { useI18n } from '../lib/i18n.tsx';
+import { DICTS, useI18n } from '../lib/i18n.tsx';
 
 /** Placeholder blocks in the shape of the content that is coming (not a spinner). */
 export function Skeleton({ lines = 3, label }: { lines?: number; label?: string }) {
-  const { lang } = useI18n();
+  const s = useI18n().s.states;
   return (
     <div className="skeleton" role="status" aria-busy="true" aria-live="polite">
-      <span className="sr-only">{label ?? (lang === 'tr' ? 'Yükleniyor' : 'Loading')}…</span>
+      <span className="sr-only">{label ?? s.loading}…</span>
       <div className="sk-line sk-title" aria-hidden="true" />
       {Array.from({ length: lines }, (_, i) => (
         <div key={i} className="sk-line" style={{ width: `${92 - ((i * 13) % 38)}%` }} aria-hidden="true" />
@@ -36,18 +36,19 @@ export function EmptyState({ title, children, action }: { title: string; childre
 /** A raw error message turned into what happened and what to do; the raw text stays under Details. */
 export function explain(raw: string, lang: 'en' | 'tr' = 'en'): { title: string; hint: string } {
   const m = raw.toLowerCase();
-  const L = (en: string, tr: string) => (lang === 'tr' ? tr : en);
-  if (/429|rate limit|too many/.test(m)) return { title: L('The data service is rate-limiting requests', 'Veri servisi istekleri sınırlıyor'), hint: L('Wait a minute and try again, or use the saved card (offline).', 'Bir dakika bekleyip tekrar dene ya da kayıtlı kartı (çevrimdışı) kullan.') };
-  if (/testnet/.test(m) && /switch|network/.test(m)) return { title: L('Freighter is on the wrong network', 'Freighter yanlış ağda'), hint: L('Switch Freighter to Testnet and connect again.', 'Freighter\'ı Testnet\'e al ve yeniden bağlan.') };
-  if (/failed to fetch|network|fetch failed|econn|enotfound|timeout|timed out|504|502|503|unreachable|abort/.test(m)) return { title: L('The network could not be reached', 'Ağa ulaşılamadı'), hint: L('Check your connection and try again. The saved USTRY card works offline.', 'Bağlantını kontrol edip tekrar dene. Kayıtlı USTRY kartı çevrimdışı çalışır.') };
-  if (/not installed|freighter/.test(m)) return { title: L('Freighter is not available', 'Freighter kullanılamıyor'), hint: L('Install or enable the Freighter extension, allow it on this site, then reload.', 'Freighter eklentisini kur ya da etkinleştir, bu siteye izin ver, sonra sayfayı yenile.') };
-  if (/unknown host|421/.test(m)) return { title: L('This address is not allowed', 'Bu adrese izin verilmiyor'), hint: L('Open the app from 127.0.0.1 or localhost.', 'Uygulamayı 127.0.0.1 ya da localhost üzerinden aç.') };
-  if (/400|invalid|must be|not a valid|unknown (asset|token)|not found/.test(m)) return { title: L('That input was not accepted', 'Bu girdi kabul edilmedi'), hint: L('Check the asset (CODE:ISSUER or a contract address) and the network, then try again.', 'Varlığı (KOD:İHRAÇÇI ya da kontrat adresi) ve ağı kontrol edip tekrar dene.') };
-  return { title: L('Something went wrong', 'Bir şeyler ters gitti'), hint: L('Try again. If it keeps happening, the details below say what the server answered.', 'Tekrar dene. Sürerse aşağıdaki ayrıntılar sunucunun ne yanıt verdiğini gösterir.') };
+  const e = DICTS[lang].states.errors;
+  if (/429|rate limit|too many/.test(m)) return e.rate;
+  if (/testnet/.test(m) && /switch|network/.test(m)) return e.wrongNetwork;
+  if (/failed to fetch|network|fetch failed|econn|enotfound|timeout|timed out|504|502|503|unreachable|abort/.test(m)) return e.unreachable;
+  if (/not installed|freighter/.test(m)) return e.freighter;
+  if (/unknown host|421/.test(m)) return e.host;
+  if (/400|invalid|must be|not a valid|unknown (asset|token)|not found/.test(m)) return e.input;
+  return e.other;
 }
 
 export function ErrorState({ error, onRetry, retryLabel, extra }: { error: string; onRetry?: () => void; retryLabel?: string; extra?: ReactNode }) {
-  const { lang } = useI18n();
+  const { lang, s: dict } = useI18n();
+  const s = dict.states;
   const e = explain(error, lang);
   return (
     <div className="error-state" role="alert">
@@ -56,13 +57,13 @@ export function ErrorState({ error, onRetry, retryLabel, extra }: { error: strin
       <div className="row">
         {onRetry && (
           <button type="button" onClick={onRetry}>
-            {retryLabel ?? (lang === 'tr' ? 'Tekrar dene' : 'Try again')}
+            {retryLabel ?? s.retry}
           </button>
         )}
         {extra}
       </div>
       <details>
-        <summary>{lang === 'tr' ? 'Ayrıntılar' : 'Details'}</summary>
+        <summary>{s.details}</summary>
         <p className="mono small">{error}</p>
       </details>
     </div>

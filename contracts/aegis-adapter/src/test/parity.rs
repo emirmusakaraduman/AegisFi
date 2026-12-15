@@ -593,6 +593,42 @@ fn generate() -> String {
         }
     }
 
+    // `within_step` (the ref updater's step rule) and `bound_price` (the clamp
+    // applied to anything that gets stored or answered).
+    let mut steps_json = Vec::new();
+    let edges: [i128; 9] = [
+        0,
+        1,
+        99,
+        100,
+        10_000,
+        1_000_000_007,
+        i128::MAX / 2,
+        i128::MAX / 10_000,
+        i128::MAX,
+    ];
+    for old in edges {
+        for new in edges {
+            for step in [0u32, 1, 100, 10_000, u32::MAX] {
+                steps_json.push(format!(
+                    "{{\"old\":\"{old}\",\"new\":\"{new}\",\"stepBps\":{step},\"allowed\":{}}}",
+                    crate::within_step(old, new, step)
+                ));
+            }
+        }
+    }
+    let mut bound_json = Vec::new();
+    for c in named_configs() {
+        for p in named_prices(&c) {
+            bound_json.push(format!(
+                "{{\"config\":{},\"price\":{},\"result\":{}}}",
+                cfg_json(&c),
+                pd_json(&Some(pd(p, NOW))),
+                pd_json(&crate::bound_price(&c, pd(p, NOW)))
+            ));
+        }
+    }
+
     // Stateful sequences through the contract (D15, D16): source writes,
     // reads and pokes over time, with the stored price after each step.
     let mut sequences = Vec::new();
@@ -839,7 +875,7 @@ fn generate() -> String {
         .collect();
 
     format!(
-        "{{\n\"generatedBy\":\"contracts/aegis-adapter/src/test.rs parity::adapter_vectors_match_the_fixture\",\n\"checkPrice\":[\n{}\n],\n\"lastprice\":[\n{}\n],\n\"window\":[\n{}\n],\n\"stored\":[\n{}\n],\n\"storable\":[\n{}\n],\n\"refCovers\":[\n{}\n],\n\"refCoversRecords\":[\n{}\n],\n\"sequences\":[\n{}\n],\n\"nav\":[\n{}\n],\n\"standby\":[\n{}\n],\n\"validate\":[\n{}\n]\n}}\n",
+        "{{\n\"generatedBy\":\"contracts/aegis-adapter/src/test.rs parity::adapter_vectors_match_the_fixture\",\n\"checkPrice\":[\n{}\n],\n\"lastprice\":[\n{}\n],\n\"window\":[\n{}\n],\n\"stored\":[\n{}\n],\n\"storable\":[\n{}\n],\n\"refCovers\":[\n{}\n],\n\"refCoversRecords\":[\n{}\n],\n\"withinStep\":[\n{}\n],\n\"boundPrice\":[\n{}\n],\n\"sequences\":[\n{}\n],\n\"nav\":[\n{}\n],\n\"standby\":[\n{}\n],\n\"validate\":[\n{}\n]\n}}\n",
         check_json.join(",\n"),
         last.join(",\n"),
         window.join(",\n"),
@@ -847,6 +883,8 @@ fn generate() -> String {
         storable_json.join(",\n"),
         covers.join(",\n"),
         covers_records.join(",\n"),
+        steps_json.join(",\n"),
+        bound_json.join(",\n"),
         sequences.join(",\n"),
         nav.join(",\n"),
         standby.join(",\n"),

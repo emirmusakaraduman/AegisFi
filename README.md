@@ -78,6 +78,8 @@ In a pool that prices through AegisFi, no matter how far the source price is pus
 B_max  =  supply_cap  ×  price_cap  ×  c_factor
 ```
 
+Exactly, in USDC: `B_max = supply_cap × price_cap × c_factor × l_factor_debt / price_debt`. USDC is in `Fixed` mode, so `price_debt` is 1 and `l_factor_debt` is the USDC reserve's own factor (1 on our testnet pool); `docs/MAINNET.md` has the derivation.
+
 This holds under stated conditions, and the repository is explicit about them:
 
 - the debt asset (USDC) is in `Fixed` mode and keeps its $1 peg;

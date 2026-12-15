@@ -15,7 +15,7 @@
     "lint": "biome lint .",
     "e2e:a11y": "pnpm --filter @aegisfi/web e2e:a11y",
     "docs:sync": "node scripts/docs/sync-addresses.ts && node scripts/docs/sync-interfaces-index.ts",
-    "docs:check": "node scripts/docs/sync-addresses.ts --check && node scripts/docs/sync-interfaces-index.ts --check",
+    "docs:check": "node scripts/docs/sync-addresses.ts --check && node scripts/docs/sync-interfaces-index.ts --check && node scripts/docs/check-counts.ts",
     "test": "pnpm -r --if-present run test",
     "test:contracts": "node scripts/build/build-wasm.ts && cargo test --workspace",
     "build:contracts": "node scripts/build/build-wasm.ts",

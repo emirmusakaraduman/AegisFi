@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bandOf, capPrice, checkPrice, checkPriceNav, lastprice, pokeStored, refCoversRecords, refCoversSource, standbyPrice, storable, usableStored, validateConfig, type AssetConfig, type PriceData } from '../src/adapter.ts';
+import { bandOf, boundPrice, capPrice, checkPrice, checkPriceNav, lastprice, pokeStored, refCoversRecords, refCoversSource, standbyPrice, storable, usableStored, validateConfig, withinStep, type AssetConfig, type PriceData } from '../src/adapter.ts';
 
 /**
  * Vectors written by the contract's own test
@@ -19,6 +19,8 @@ interface Fixture {
   storable: { config: ConfigJson; source: PdJson; now: string; result: PdJson }[];
   refCovers: { config: ConfigJson; newRef: string; source: string; allowed: boolean }[];
   refCoversRecords: { config: ConfigJson; newRef: string; records: { price: string; timestamp: string }[]; now: string; allowed: boolean }[];
+  withinStep: { old: string; new: string; stepBps: number; allowed: boolean }[];
+  boundPrice: { config: ConfigJson; price: PdJson; result: PdJson }[];
   sequences: { config: ConfigJson; steps: { now: string; wrote: PdJson; latest: PdJson; history: NonNullable<PdJson>[]; op: 'read' | 'poke'; result: PdJson; stored: PdJson }[] }[];
   nav: { config: ConfigJson; source: PdJson; history: NonNullable<PdJson>[]; stored: PdJson; nav: PdJson; now: string; result: PdJson; held: boolean }[];
   standby: { config: ConfigJson; stored: PdJson; nav: PdJson; now: string; result: PdJson }[];
@@ -195,6 +197,14 @@ describe('TypeScript adapter == Soroban contract', () => {
     expect(fixture.standby.length).toBeGreaterThan(1_500);
     expect(some).toBeGreaterThan(100);
     expect(fixture.standby.length - some).toBeGreaterThan(100);
+  });
+
+  it('within_step and bound_price: every vector, overflow edges included', () => {
+    for (const v of fixture.withinStep) expect(withinStep(BigInt(v.old), BigInt(v.new), v.stepBps), JSON.stringify(v)).toBe(v.allowed);
+    expect(fixture.withinStep.some((v) => v.allowed)).toBe(true);
+    expect(fixture.withinStep.some((v) => !v.allowed)).toBe(true);
+    for (const v of fixture.boundPrice) expect(show(boundPrice(cfg(v.config), pd(v.price)!)), JSON.stringify(v)).toEqual(v.result);
+    expect(fixture.boundPrice.length).toBeGreaterThan(20);
   });
 
   it('validate: what set_asset_config accepts', () => {

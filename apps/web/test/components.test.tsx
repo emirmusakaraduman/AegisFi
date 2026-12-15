@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 /** The logic-heavy components, rendered for real: the chart scale, error states, and the deploy screen's storage and signing guards. */
 import { Networks, StrKey } from '@stellar/stellar-sdk';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+// The whole workspace's tests run at once in CI and locally; the default 1 s wait is too tight then.
+configure({ asyncUtilTimeout: 5000 });
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BarChart } from '../components/BarChart.tsx';
 import { calmScreen } from '../components/Starfield.tsx';

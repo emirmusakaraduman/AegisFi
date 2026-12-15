@@ -296,7 +296,7 @@ export function refCoversRecords(config: AssetConfig, newRef: bigint, records: r
 }
 
 /** Rust `within_step`: `|new − old| × BPS ≤ old × step_bps`. */
-function withinStep(oldRef: bigint, newRef: bigint, stepBps: number): boolean {
+export function withinStep(oldRef: bigint, newRef: bigint, stepBps: number): boolean {
   const diff = newRef > oldRef ? newRef - oldRef : oldRef - newRef;
   const lhs = checkedMul(diff, BPS);
   const rhs = checkedMul(oldRef, BigInt(stepBps));

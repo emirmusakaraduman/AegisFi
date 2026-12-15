@@ -18,6 +18,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  coverage:
+    name: coverage (Rust, informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Install cargo-llvm-cov
+        run: |
+          rustup component add llvm-tools-preview
+          cargo install cargo-llvm-cov --locked
+      - name: Line coverage of the contracts (not a gate; the number is in the job log)
+        run: cargo llvm-cov --workspace --locked --summary-only
+
   contracts:
     name: contracts (fmt, clippy, test, wasm)
     runs-on: ubuntu-latest
@@ -123,8 +142,16 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: "Lint (biome: errors fail, warnings are listed)"
         run: pnpm lint
-      - name: Docs are in step with their sources (README addresses, INTERFACES index)
+      - name: Docs are in step with their sources (README addresses, INTERFACES index, scenario count)
         run: pnpm docs:check
+      - name: Formatting basics (LF line endings, no tabs in sources, no trailing whitespace in docs)
+        # biome's formatter is off (long lines are the house style), so the basics are checked directly.
+        run: |
+          bad=0
+          if git ls-files -z -- '*.ts' '*.tsx' '*.rs' '*.md' '*.json' '*.yml' '*.css' | xargs -0 grep -lI $'\r' ; then echo "CRLF found above"; bad=1; fi
+          if git ls-files -z -- '*.ts' '*.tsx' '*.rs' | xargs -0 grep -lP '^\t' ; then echo "leading tab found above"; bad=1; fi
+          if git ls-files -z -- 'docs/*.md' 'README.md' | xargs -0 grep -lP '[ \t]+$' ; then echo "trailing whitespace found above"; bad=1; fi
+          exit $bad
 
   typescript:
     name: typescript (build, typecheck, test, a11y)
@@ -167,6 +194,14 @@ jobs:
           pnpm --filter @aegisfi/web e2e:a11y
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+          AEGIS_E2E_SHOTS: ${{ runner.temp }}/shots
+      - name: Upload page screenshots (375, 768, 1440 px; for review, not a gate)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
 
   security:
     name: security (dependency advisories, secret scan)

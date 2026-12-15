@@ -16,6 +16,7 @@ import { useI18n, useL, useT } from '../lib/i18n.tsx';
 import { EMPTY_PROGRESS, PROGRESS_SCHEMA, type Progress, type StepId } from '../lib/setup-progress.ts';
 import { loadVersioned, saveVersioned } from '../lib/storage.ts';
 import { expectedSetupTx } from '../lib/tx-expect.ts';
+import { CopyValue } from './CopyValue.tsx';
 import { signVerified } from './sign-verified.ts';
 
 const STEPS: { id: StepId; title: string; by: 'wallet' | 'service' | 'friendbot' }[] = [
@@ -48,6 +49,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
   const stepTitle = (s: (typeof STEPS)[number]) => (tr ? (STEP_TITLES_TR[s.id] ?? s.title) : s.title);
   const [info, setInfo] = useState<SetupInfo | null>(null);
   const [plan, setPlan] = useState<PlanResponse | null>(null);
+  const [signing, setSigning] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [recoverNote, setRecoverNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -136,7 +138,13 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
     const prepared = await post<Prepared>('/api/setup/prepare', { step: id, address: w.address, plan: pl, pool: p.pool });
     // The page re-reads the XDR itself before the wallet sees it: the server is not trusted to build it.
     const want = info ? expectedSetupTx(id, { networkPassphrase: TESTNET_PASSPHRASE, address: w.address, stack: info.stack, plan: pl, pool: p.pool }) : null;
-    const signed = await signVerified(w, prepared, want, txCheck);
+    if (want) setSigning(`${want.fn}() on ${short(want.contract)} · ${short(want.source)}`);
+    let signed: string;
+    try {
+      signed = await signVerified(w, prepared, want, txCheck);
+    } finally {
+      setSigning(null);
+    }
     const res = await post<{ hash: string; value: unknown }>('/api/setup/submit', { xdr: signed });
     const next: Progress = { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: res.hash, detail: prepared.summary } } };
     if (id === 'deploy') {
@@ -298,6 +306,11 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
       {!readOnly && wallet && plan && (
         <div className="panel">
           <h3>{L('Setup', 'Kurulum')}</h3>
+          {signing && (
+            <p className="muted small" role="status">
+              {L('Checked, now in your wallet to sign:', 'Kontrol edildi, imzalamak için cüzdanında:')} <span className="mono">{signing}</span>
+            </p>
+          )}
           <ol className="steps">
             {STEPS.map((s) => {
               const st = progress.steps[s.id];
@@ -436,12 +449,12 @@ function ProofReceipt({ explorer, pool, adapter, wallet, steps, checks, onScan }
       <ul className="receipt-list">
         <li>
           <span>{L('Pool', 'Havuz')}</span>
-          <a className="mono" href={`${explorer}/contract/${pool}`} target="_blank" rel="noreferrer">{short(pool)}</a>
+          <CopyValue value={pool} href={`${explorer}/contract/${pool}`} label={short(pool)} />
         </li>
         {adapter && (
           <li>
             <span>{L('Oracle: AegisFi adapter', 'Oracle: AegisFi adaptörü')}</span>
-            <a className="mono" href={`${explorer}/contract/${adapter}`} target="_blank" rel="noreferrer">{short(adapter)}</a>
+            <CopyValue value={adapter} href={`${explorer}/contract/${adapter}`} label={short(adapter)} />
           </li>
         )}
         {steps.filter((s) => s.hash).map((s) => (

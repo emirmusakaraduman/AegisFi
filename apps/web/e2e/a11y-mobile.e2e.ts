@@ -15,7 +15,9 @@
  */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { chromium, type Page } from 'playwright-core';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
 const URL_ = process.env['AEGIS_E2E_URL'] ?? 'http://127.0.0.1:3000';
 const require = createRequire(import.meta.url);
@@ -40,6 +42,10 @@ const VIEWPORTS = [
   // Turkish strings are longer: check the workbench again at phone width.
   { name: 'phone-tr', width: 375, height: 812, lang: 'tr' },
 ];
+// AEGIS_E2E_SHOTS=<dir> also saves a full-page screenshot per page at 375, 768 and 1440 px
+// (CI uploads them as an artifact: a reviewer can look at what a change did, with no baseline to maintain).
+const SHOT_DIR = process.env['AEGIS_E2E_SHOTS'];
+const SHOT_WIDTHS = [375, 768, 1440];
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 interface Violation {
@@ -56,6 +62,28 @@ async function audit(page: Page): Promise<Violation[]> {
     const r = await (window as any).axe.run(document, { runOnly: { type: 'tag', values: tags } });
     return r.violations.map((v: Violation) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => ({ target: n.target, html: n.html.slice(0, 160) })) }));
   }, AXE_TAGS);
+}
+
+async function shots(browser: Browser): Promise<void> {
+  if (!SHOT_DIR) return;
+  await mkdir(SHOT_DIR, { recursive: true });
+  for (const width of SHOT_WIDTHS) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    for (const p of PAGES) {
+      const page = await context.newPage();
+      try {
+        await page.goto(`${URL_}${p.path}`, { waitUntil: 'networkidle' });
+        await page.waitForSelector(p.ready, { timeout: 20_000 });
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: join(SHOT_DIR, `${p.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${width}.png`), fullPage: true });
+      } catch (e) {
+        process.stdout.write(`shot skipped: ${p.name} @ ${width}: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}\n`);
+      } finally {
+        await page.close();
+      }
+    }
+    await context.close();
+  }
 }
 
 async function main(): Promise<number> {
@@ -90,6 +118,7 @@ async function main(): Promise<number> {
       }
       await context.close();
     }
+    await shots(browser);
   } finally {
     await browser.close();
   }

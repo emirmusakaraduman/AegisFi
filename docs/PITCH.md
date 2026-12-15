@@ -18,6 +18,16 @@ Losses were about $10–11 million. Blend's code had no bug: the pool's oracle
 configuration did. The result is that pools shy away from RWA collateral, so
 Stellar's tokenized-asset supply sits largely unused in lending.
 
+## The result on the YieldBlox attack
+
+| | Without AegisFi | With AegisFi |
+| --- | --- | --- |
+| USDC an attacker can borrow | 1,000,196.70 | 11,140.97 |
+| Assumes | | the USDC peg holds, the keeper keeps the reference price fresh, the admin multisig does not loosen the limits |
+
+Simulated with the adapter's exact logic on the attack's own numbers, under the
+assumptions above (`pnpm simulate`; the test is listed on the `/proof` page).
+
 ## What AegisFi does
 
 1. **Analyze** the token and its issuer: freeze and clawback powers, SAC
@@ -43,15 +53,6 @@ assumes the debt asset (USDC) holds its peg, the keeper keeps the reference pric
 fresh, and the admin multisig does not loosen the limits (any loosening waits
 7 days in public).
 
-## The result on the YieldBlox attack
-
-| | Without AegisFi | With AegisFi |
-| --- | --- | --- |
-| USDC an attacker can borrow | 1,000,196.70 | 11,140.97 |
-
-Simulated with the adapter's exact logic on the attack's own numbers, under the
-assumptions above (`pnpm simulate`; the test is listed on the `/proof` page).
-
 ## Why not just use a NAV feed?
 
 A second price feed does not remove the problem; it adds a second thing to
@@ -62,6 +63,8 @@ or malicious NAV feed cannot make the adapter worse than without it. The
 feed never sets the price, the reference or the cap.
 
 ## What exists today
+
+Try it without a wallet: the workbench replays the YieldBlox attack (`/workbench?demo=1`), and `/proof` lists the test behind every claim.
 
 - Contracts, analyzer, risk engine, simulator, web workbench (Freighter),
   keeper and monitor, all on Stellar **testnet**.
