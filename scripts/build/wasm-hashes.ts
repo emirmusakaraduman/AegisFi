@@ -35,19 +35,8 @@ export interface Manifest {
   schema: 'aegisfi.wasm-hashes';
   schemaVersion: '1.0.0';
   build: { rust: string; stellarCli: string; target: 'wasm32v1-none'; command: string; cargoLockSha256: string };
-  /** The bytes of the contracts deployed on testnet: built on Windows (MSVC) with the pinned toolchain. */
   wasm: Record<string, string>;
-  /**
-   * The same sources and toolchain built on Linux. The two differ in the order of the functions (the
-   * type indices in the function section), so an OS is checked against its own record; only `wasm`
-   * is tied to artifacts/deployment.json.
-   */
-  wasmLinux?: Record<string, string>;
 }
-
-/** Which record of the manifest a build on this platform is checked against. */
-export type ManifestKey = 'wasm' | 'wasmLinux';
-export const manifestKey = (platform: string = process.platform): ManifestKey => (platform === 'linux' ? 'wasmLinux' : 'wasm');
 
 export const sha256 = (data: Uint8Array | string): string => createHash('sha256').update(data).digest('hex');
 
@@ -71,20 +60,16 @@ export function buildManifest(wasm: Record<string, string>, rust: string, cargoL
 }
 
 /** Problems between a freshly built manifest and the committed one, and the committed one and the deployment record. */
-export function manifestProblems(built: Manifest, committed: Manifest, deployed: Record<string, { wasmSha256?: string }>, key: ManifestKey = 'wasm'): string[] {
+export function manifestProblems(built: Manifest, committed: Manifest, deployed: Record<string, { wasmSha256?: string }>): string[] {
   const out: string[] = [];
   if (built.build.rust !== committed.build.rust) out.push(`Rust channel: built with ${built.build.rust}, manifest says ${committed.build.rust}`);
   if (built.build.cargoLockSha256 !== committed.build.cargoLockSha256) out.push(`Cargo.lock changed since the manifest was written (${committed.build.cargoLockSha256.slice(0, 12)}… → ${built.build.cargoLockSha256.slice(0, 12)}…)`);
-  const expected = committed[key];
-  if (expected === undefined) out.push(`the manifest has no "${key}" record for this platform: build here and run \`pnpm build:manifest\``);
   for (const c of CONTRACTS) {
     const b = built.wasm[c.wasm];
-    const m = expected?.[c.wasm];
-    if (expected !== undefined && b !== m) out.push(`${c.wasm}.wasm: built ${b?.slice(0, 16) ?? 'missing'}…, manifest ${key} ${m?.slice(0, 16) ?? 'missing'}…`);
-    // What is on chain is always the `wasm` record (the Windows build), whichever platform checks.
-    const onChain = committed.wasm[c.wasm];
+    const m = committed.wasm[c.wasm];
+    if (b !== m) out.push(`${c.wasm}.wasm: built ${b?.slice(0, 16) ?? 'missing'}…, manifest ${m?.slice(0, 16) ?? 'missing'}…`);
     const d = deployed[c.deployment]?.wasmSha256;
-    if (onChain !== undefined && d !== undefined && d !== onChain) out.push(`${c.wasm}.wasm: manifest ${onChain.slice(0, 16)}… but artifacts/deployment.json (${c.deployment}) says ${d.slice(0, 16)}…`);
+    if (m !== undefined && d !== undefined && d !== m) out.push(`${c.wasm}.wasm: manifest ${m.slice(0, 16)}… but artifacts/deployment.json (${c.deployment}) says ${d.slice(0, 16)}…`);
   }
   return out;
 }
@@ -106,26 +91,20 @@ function main(): number {
     return 2;
   }
   const built = readBuilt();
-  const key = manifestKey();
   if (mode === '--write') {
-    // Only this platform's record is rewritten; the other platform's stays as it was.
-    const previous = existsSync(MANIFEST) ? (JSON.parse(readFileSync(MANIFEST, 'utf8')) as Manifest) : null;
-    const next: Manifest = { ...built, wasm: previous?.wasm ?? {} };
-    if (previous?.wasmLinux) next.wasmLinux = previous.wasmLinux;
-    next[key] = built.wasm;
-    writeFileSync(MANIFEST, `${JSON.stringify(next, null, 2)}\n`);
-    process.stdout.write(`Wrote ${MANIFEST} (${key})\n`);
+    writeFileSync(MANIFEST, `${JSON.stringify(built, null, 2)}\n`);
+    process.stdout.write(`Wrote ${MANIFEST}\n`);
   }
   for (const [name, hash] of Object.entries(built.wasm)) process.stdout.write(`${hash}  ${name}.wasm\n`);
   if (mode !== '--check') return 0;
   const committed = JSON.parse(readFileSync(MANIFEST, 'utf8')) as Manifest;
   const deployed = (JSON.parse(readFileSync(join(ROOT, 'artifacts', 'deployment.json'), 'utf8')) as { contracts: Record<string, { wasmSha256?: string }> }).contracts;
-  const problems = manifestProblems(built, committed, deployed, key);
+  const problems = manifestProblems(built, committed, deployed);
   if (problems.length > 0) {
     process.stderr.write(`wasm hashes do not match artifacts/wasm-hashes.json:\n${problems.map((p) => `  - ${p}`).join('\n')}\n`);
     return 1;
   }
-  process.stdout.write(`wasm hashes match artifacts/wasm-hashes.json (${key}) and artifacts/deployment.json\n`);
+  process.stdout.write('wasm hashes match artifacts/wasm-hashes.json and artifacts/deployment.json\n');
   return 0;
 }
 

@@ -65,6 +65,9 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/stellar" --version | grep -F "$STELLAR_CLI_VERSION"
       - name: Release wasm
+        env:
+          # Same wasm as the Windows build that is on testnet: docs/REPRODUCIBLE-BUILD.md.
+          RUSTC_WRAPPER: ${{ github.workspace }}/scripts/build/rustc-pin-host.sh
         run: stellar contract build
       - name: Tests (the release must pass what CI passes)
         run: cargo test --workspace --locked

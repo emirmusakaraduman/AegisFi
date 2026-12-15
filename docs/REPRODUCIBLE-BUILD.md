@@ -13,22 +13,22 @@ build the sources, hash the wasm, compare with the chain.
 | Release profile (`opt-level = "z"`, `lto`, `panic = "abort"`, `strip = "symbols"`) | root `Cargo.toml` |
 | The expected hashes | `artifacts/wasm-hashes.json` |
 
-The wasm holds no host path and no symbols, so the same inputs give the same
-bytes on one operating system, in any directory. Checked: a clean build in
-another target directory on Windows gave identical hashes, and a Linux build
-(WSL clone and the CI runner, different paths) gave identical hashes too.
+The wasm holds no host path and no symbols, and the same inputs give the same
+bytes in any directory. Windows and Linux used to differ, though: cargo mixes
+the `host:` line of `rustc -vV` into every crate's metadata hash, which changes
+the symbol hashes and the order in which rustc emits the functions
+(`aegis_adapter.wasm` and `mock_oracle.wasm`: same size, 497 and 268 bytes
+different). The testnet contracts were built on Windows (host
+`x86_64-pc-windows-gnu`), so every other host builds with
+`scripts/build/rustc-pin-host.sh` as `RUSTC_WRAPPER`, which reports that host to
+cargo and passes everything else through; the compile still targets
+`wasm32v1-none`. `node scripts/build/build-wasm.ts` (what `pnpm build:verify`
+runs) does this by itself, and the CI and release workflows set the wrapper.
+Checked: with it, a Linux build gives the three hashes of the manifest, which are
+the ones on testnet.
 
-**It is not the same on Windows and Linux.** `aegis_adapter.wasm` and
-`mock_oracle.wasm` have the same size on both and differ in 497 and 268 bytes,
-all in the order of the functions (type indices in the function section and the
-calls to them); `pool_guard.wasm` is identical on both. The cause is not found
-(it is not a host path: none is in the wasm). So `artifacts/wasm-hashes.json`
-holds two records: `wasm`, the Windows build, which is what is deployed on
-testnet and what `artifacts/deployment.json` carries, and `wasmLinux`, the Linux
-build. Each platform is checked against its own record. A Linux build does **not**
-reproduce the bytes on chain, and that is not yet shown to be harmless: until the
-contracts are redeployed from a Linux build (or the difference is removed), the
-claim "anyone can rebuild and get the deployed hash" holds on Windows only.
+Not covered: a Windows machine with the `msvc` host (the wrapper is a POSIX
+script; `build-wasm.ts` warns). Use the `gnu` host, WSL, or Linux.
 
 ## Check it yourself
 
@@ -56,15 +56,12 @@ The contract ids are in `artifacts/deployment.json` and the README table.
 The `contracts` job builds the wasm on Linux and runs
 `node scripts/build/wasm-hashes.ts --check`. A pull request that changes a
 contract's source (or `Cargo.lock`) without refreshing the manifest fails there.
-On Linux it compares with the `wasmLinux` record, so a change that is not
-pinned (toolchain, dependency, source) still fails there. It does not compare
-with the deployed bytes: see above.
+A Linux hash that differs from the manifest also fails there, which is the point:
+it shows an input that is not pinned.
 
 ## When a contract changes
 
-1. `pnpm build:manifest` on Windows (builds, then rewrites the `wasm` record of
-   `artifacts/wasm-hashes.json`), and the same on Linux (WSL works) for `wasmLinux`:
-   it only rewrites the record of the platform it runs on.
+1. `pnpm build:manifest` (builds, then rewrites `artifacts/wasm-hashes.json`).
 2. Redeploy (steps in `CLAUDE.md`), then update `artifacts/deployment.json`.
 3. `pnpm build:verify` must pass: manifest, build and deployment record agree.
 
@@ -80,9 +77,7 @@ with the deployed bytes: see above.
 
 ## Releases
 
-Pushing a tag `v*` runs `.github/workflows/release.yml`. The tag must be on `main`, the full CI
-workflow must pass on it, and the publish step waits for the owner's approval (the `release`
-environment). Then it builds on Linux with the pinned
+Pushing a tag `v*` runs `.github/workflows/release.yml`. It builds on Linux with the pinned
 toolchain, runs the tests and `pnpm build:verify`'s check, runs the proof claims and publishes a
 GitHub release with `aegis_adapter.wasm`, `pool_guard.wasm`, `mock_oracle.wasm`, `SHA256SUMS`,
 `wasm-hashes.json` and `proof.json` (its `commit` and `runUrl` are the tag's). The release

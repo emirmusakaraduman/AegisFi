@@ -49,6 +49,9 @@ jobs:
       - name: Release wasm
         # Before clippy and the tests: they load the mock oracle and the adapter
         # from their wasm (contractimport!).
+        env:
+          # Same wasm as the Windows build that is on testnet: docs/REPRODUCIBLE-BUILD.md.
+          RUSTC_WRAPPER: ${{ github.workspace }}/scripts/build/rustc-pin-host.sh
         run: stellar contract build
       - name: rustfmt
         run: cargo fmt --all --check
