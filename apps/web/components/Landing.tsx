@@ -98,6 +98,46 @@ export function HeroCard({ data }: { data: LandingData }) {
   );
 }
 
+/* ---------------------------------------------------------------- Proof bar */
+
+/**
+ * The evidence, right under the hero: claims passing (from the last `pnpm proof` run),
+ * scenario count and the YieldBlox before/after. Every figure is read from committed data.
+ */
+export function ProofBar({ data }: { data: LandingData }) {
+  const s = useT();
+  const total = PROOF.claims.length;
+  const passed = PROOF.claims.filter((c) => c.status === 'passed').length;
+  const y = data.yieldblox;
+  return (
+    <section className="proof-bar" aria-label={s.proofBar.aria}>
+      <dl>
+        <div>
+          <dt>{s.proofBar.claims}</dt>
+          <dd>
+            <i className={`dot ${passed === total ? 'good' : 'bad'}`} aria-hidden="true" />
+            {passed}/{total}
+          </dd>
+        </div>
+        <div>
+          <dt>{s.proofBar.scenarios}</dt>
+          <dd>{data.scenarioCount}</dd>
+        </div>
+        <div className="proof-bar-wide">
+          <dt>{s.proofBar.yieldblox}</dt>
+          <dd>
+            <del>{usd(y.borrowedWithoutUsd)}</del> <span aria-hidden="true">→</span> <span className="gold-ink">{usd(y.borrowedWithUsd, 0)}</span>
+          </dd>
+        </div>
+      </dl>
+      <p>
+        {fmt(s.proofBar.last, { date: proofDate(PROOF), env: PROOF.environment === 'ci' ? s.trust.ci : s.trust.local })} ·{' '}
+        <A href="/proof">{s.proofBar.see} →</A>
+      </p>
+    </section>
+  );
+}
+
 /* ---------------------------------------------------------------- Technology strip */
 
 const TECH = [
@@ -111,7 +151,6 @@ const TECH = [
 
 export function TechStrip() {
   const s = useT();
-  const passed = PROOF.claims.filter((c) => c.status === 'passed').length;
   return (
     <section className="tech-strip" aria-label={s.techAria}>
       <ul>
@@ -122,11 +161,6 @@ export function TechStrip() {
             </a>
           </li>
         ))}
-        <li>
-          <A className="tech-proof" href="/proof">
-            <i className={`dot ${passed === PROOF.claims.length ? 'good' : 'bad'}`} /> {fmt(s.techProof, { n: passed, total: PROOF.claims.length })}
-          </A>
-        </li>
       </ul>
     </section>
   );

@@ -34,7 +34,14 @@ const en = {
     today: "Today's USTRY proposal: max borrow",
   },
   techAria: 'Built with',
-  techProof: '{n}/{total} claims passing',
+  proofBar: {
+    aria: 'What the tests show',
+    claims: 'claims passing, each tied to a test',
+    scenarios: 'stress scenarios, with and without the adapter',
+    yieldblox: 'YieldBlox replay: borrowable without → with AegisFi',
+    last: 'Last run {date} · {env}',
+    see: 'See the proof',
+  },
   story: {
     label: 'The attack, step by step',
     without: 'Without AegisFi',
@@ -193,7 +200,14 @@ const tr: Dict = {
     today: 'Bugünün USTRY önerisi: en fazla borç',
   },
   techAria: 'Kullanılan teknolojiler',
-  techProof: '{n}/{total} iddia geçiyor',
+  proofBar: {
+    aria: 'Testlerin gösterdiği',
+    claims: 'iddia geçiyor, her biri bir teste bağlı',
+    scenarios: 'stres senaryosu, adaptörlü ve adaptörsüz',
+    yieldblox: 'YieldBlox tekrarı: borçlanılabilir, AegisFi öncesi → sonrası',
+    last: 'Son çalıştırma {date} · {env}',
+    see: 'Kanıtı gör',
+  },
   story: {
     label: 'Saldırı, adım adım',
     without: 'AegisFi olmadan',
