@@ -133,7 +133,7 @@ describe('heartbeat', () => {
 });
 
 describe('notification sinks', () => {
-  const token = '123456789:AAFabcdefghijklmnopqrstuvwxyz012345';
+  const token = `${'1'.repeat(9)}:${'A'.repeat(35)}`; // built at run time so no token-shaped literal sits in the repo
   const key = 'a'.repeat(32);
 
   it('builds a Telegram message and cuts a long one', () => {

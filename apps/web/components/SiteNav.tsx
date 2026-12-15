@@ -4,7 +4,7 @@ import { LangSwitch } from './Landing.tsx';
 import { useT } from '../lib/i18n.tsx';
 import { splitLang } from '../lib/lang-path.ts';
 import { A } from './A.tsx';
-import { BrandVideo } from './BrandVideo.tsx';
+import { BrandReplay, BrandVideo } from './BrandVideo.tsx';
 
 /** The top bar on every page: brand, section links (on the home page) and the Open workbench button. */
 export function SiteNav() {
@@ -17,9 +17,12 @@ export function SiteNav() {
   const h = (hash: string) => `${home ? '' : '/'}${hash}`;
   return (
     <nav className="site-nav" aria-label={s.nav.site}>
-      <A className="brand" href={home ? '#top' : '/'}>
-        <BrandVideo />
-      </A>
+      <div className="brand-lock">
+        <A className="brand" href={home ? '#top' : '/'}>
+          <BrandVideo />
+        </A>
+        <BrandReplay label={s.nav.replayLogo} />
+      </div>
       <div className="site-links">
         {!onWorkbench && (
           <>

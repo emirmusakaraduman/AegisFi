@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
+const REPLAY_EVENT = 'aegis-logo-replay';
+
 // The source video is 16:9 with the mark in the middle; this box is cropped out of the 1280x720 frame.
 const CROP = { x: 230, y: 230, w: 780, h: 300 };
 const OUT = { w: 390, h: 150 };
@@ -64,11 +66,19 @@ export function BrandVideo({ className = '' }: { className?: string }) {
     v.addEventListener('seeked', onSeeked);
     v.addEventListener('play', onPlay);
     v.addEventListener('ended', draw);
+    const onReplay = () => {
+      stopped = false;
+      cancelAnimationFrame(raf);
+      v.currentTime = 0;
+      void v.play().catch(() => undefined);
+    };
+    window.addEventListener(REPLAY_EVENT, onReplay);
     if (v.readyState >= 1) onMeta();
     if (!v.paused && !reduced) loop();
     return () => {
       stopped = true;
       cancelAnimationFrame(raf);
+      window.removeEventListener(REPLAY_EVENT, onReplay);
       v.removeEventListener('loadedmetadata', onMeta);
       v.removeEventListener('seeked', onSeeked);
       v.removeEventListener('play', onPlay);
@@ -81,5 +91,17 @@ export function BrandVideo({ className = '' }: { className?: string }) {
       <canvas ref={canvasRef} width={OUT.w} height={OUT.h} />
       <video ref={videoRef} className="brand-video" src="/logo-wordmark.mp4" autoPlay muted playsInline preload="auto" />
     </span>
+  );
+}
+
+/** A small "play again" button that sits beside the logo; it restarts every logo animation on the page. */
+export function BrandReplay({ label }: { label: string }) {
+  return (
+    <button type="button" className="brand-replay" aria-label={label} title={label} onClick={() => window.dispatchEvent(new Event(REPLAY_EVENT))}>
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M13.5 8a5.5 5.5 0 1 1-1.9-4.15" />
+        <path d="M13.6 2.2v3.1h-3.1" />
+      </svg>
+    </button>
   );
 }

@@ -123,8 +123,9 @@ describe('DeployScreen', () => {
   it('resumes a valid saved progress', async () => {
     localStorage.setItem(storageKey, JSON.stringify({ v: 1, data: { pool: null, steps: { fund: { status: 'done', detail: 'already funded' } } } }));
     await mount();
-    expect(screen.getByRole('button', { name: 'Continue setup' })).toBeTruthy();
-    expect(screen.getByText('already funded')).toBeTruthy();
+    // The saved progress is read after the first paint, so wait for it rather than racing it.
+    expect(await screen.findByRole('button', { name: 'Continue setup' })).toBeTruthy();
+    expect(await screen.findByText('already funded')).toBeTruthy();
   });
 
   it('never asks the wallet to sign a transaction that is not the step the page expects', async () => {

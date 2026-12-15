@@ -211,3 +211,8 @@ span.chip { display: inline-flex; align-items: center; gap: 6px; align-self: fle
 .brand-clip video { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 @media (max-width: 760px) { .brand-clip { height: 36px; } }
 .brand-clip.brand-clip-sm { height: 38px; }
+.brand-lock { display: inline-flex; align-items: center; gap: 6px; }
+.brand-replay { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 50%; background: transparent; color: var(--text-dim, #cfc6ad); cursor: pointer; transition: color 0.15s, border-color 0.15s, transform 0.3s; }
+.brand-replay:hover, .brand-replay:focus-visible { color: var(--gold); border-color: var(--gold); transform: rotate(-90deg); }
+.brand-replay:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 760px) { .brand-replay { width: 22px; height: 22px; } }

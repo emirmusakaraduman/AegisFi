@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { BrandVideo } from './BrandVideo.tsx';
+import { BrandReplay, BrandVideo } from './BrandVideo.tsx';
 import { PROOF, proofDate } from '../lib/proof.ts';
 import { fmt, useI18n, useT, type Lang } from '../lib/i18n.tsx';
 import { REPO_URL, usd } from '../lib/site.ts';
@@ -487,8 +487,11 @@ export function SiteFooter() {
       <p className="foot-mark" aria-hidden="true" data-text="AegisFi" />
       <div className="foot-cols">
         <div>
-          <span className="brand small-brand">
-            <BrandVideo className="brand-clip-sm" />
+          <span className="brand-lock">
+            <span className="brand small-brand">
+              <BrandVideo className="brand-clip-sm" />
+            </span>
+            <BrandReplay label={n.nav.replayLogo} />
           </span>
           <p className="foot-line">{s.line}</p>
         </div>
