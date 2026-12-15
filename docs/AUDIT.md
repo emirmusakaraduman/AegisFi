@@ -28,13 +28,34 @@ read the official rules page before applying. **Path for AegisFi:** apply to an
 SCF round (AegisFi fits as security infrastructure for Blend), then request the
 audit through the Audit Bank once the contracts are frozen.
 
+## Candidate firms and timeline
+
+The Audit Bank matches the firm after funding; the list below is for the owner's
+expectations, not a choice we can make. SDF's launch announcement named six
+pre-approved firms (OtterSec, Veridise, Runtime Verification, CoinFabrik,
+Quarkslab, Coinspect), and audited-project listings also show Certora, Hacken
+and Decurity, so the current list is longer. Read the official rules page for
+the current one before applying.
+
+| Step | Who | When (estimate) |
+| --- | --- | --- |
+| Pilot report and parameter review | AegisFi, curator, issuer | weeks 1-4 of the pilot (`docs/PILOT.md`) |
+| SCF Build application (`docs/SCF.md`) | owner | next round after the pilot has a partner |
+| Freeze the contracts (no D20) and tag | owner | on funding |
+| Audit Bank intake form and firm match | SDF | about 2 weeks after the request |
+| Audit, fixes, re-review, public report | firm, AegisFi | weeks to a few months; unknown until a firm quotes it |
+| Mainnet gates (`docs/MAINNET.md` section 3) | owner | only after the report is public |
+
+The timing is an estimate from the Audit Bank's published process, not a
+commitment from anyone.
+
 ## Scope
 
 | Contract | `src/lib.rs` lines | Tests | Release wasm sha256 (built with the pinned toolchain; the testnet deployment) |
 | --- | --- | --- | --- |
-| `contracts/aegis-adapter` | 2,227 | 131 unit (6 run the real Blend pool wasm) + about 12,700 pure parity vectors (`packages/simulator/test/fixtures/adapter-vectors.json`) | `55fefd09…d94c9` |
-| `contracts/pool-guard` | 793 | 34 | `28e003fd…acfbc` |
-| `contracts/mock-oracle` | 230 | testnet only, **out of scope** | — |
+| `contracts/aegis-adapter` | 1,860 + `src/price.rs` 584 | 136 unit (6 run the real Blend pool wasm) + about 12,700 pure parity vectors (`packages/simulator/test/fixtures/adapter-vectors.json`) | `84048aeb…340d0` |
+| `contracts/pool-guard` | 792 | 34 | `775a9c40…436cf` |
+| `contracts/mock-oracle` | 267 | testnet only, **out of scope** | — |
 
 Off-chain code (analyzer, risk engine, simulator, monitor, keeper, web) is out
 of scope for a contract audit; the simulator is a TS copy of the adapter's

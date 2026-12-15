@@ -5,31 +5,31 @@
   "passphrase": "Test SDF Network ; September 2015",
   "design": "D19 (adapter, pool-guard and guarded pool redeployed 2026-12-15 with the contracts-hardening round)",
   "wasmHashesReadFromChain": "2026-12-15",
-  "note": "Public identifiers only. Contract wasm hashes were read from testnet with `stellar contract fetch` and SHA-256; the secrets live in .env and are never committed. Earlier pools (D15, D16, D17 and the 2026-12-12 D19 pool) remain on chain, as does the 2026-12-14 pool.",
+  "note": "Public identifiers only. Contract wasm hashes were read from testnet with `stellar contract fetch` and SHA-256; the secrets live in .env and are never committed. Earlier pools (D15, D16, D17 and the 2026-12-12 D19 pool) remain on chain, as does the 2026-12-14 pool. The 2026-12-15 first-round pool also remains.",
   "contracts": {
     "guardedPool": {
-      "id": "CBIQUDJ5M2CNCWYQKFJJSJ72DM5J4LSMQDIFS752SFYZIG4C6T3OLBHE",
+      "id": "CBBKQF7BAW2PY62QL7TBLZWHHSVFHDHZ5TXCGGF3IJCWM65WYH67G4VB",
       "wasmSha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
       "source": "Blend v2 pool, unmodified (blend-utils wasm_v2); oracle = aegis-adapter, admin = pool-guard"
     },
     "aegisAdapter": {
-      "id": "CCNKVJYI5QC3OFNE5HP6JIZRY3XGTBWWPG6LE7SEATGUAIFYWDSMP65P",
-      "wasmSha256": "55fefd094abfcc670e14f9802ca36d3b13642660757f7f4a92c9055d669d94c9",
-      "source": "contracts/aegis-adapter (D19: NAV check and standby, fallback_secs 21,600; 2026-12-14 audit rounds: NAV oracle removal refused while a NAV check is on, NAV oracle differs from the source, admin transfer drops the old queues, source answers cut to the window, a free ref cut must be backed by the source window, a source swap must price every guarded asset; 2026-12-15: a NAV oracle swap must price every NAV-checked asset, admin and guardian stay two keys)"
+      "id": "CAHSYYFJWV2T6NC4W3MVO4ANG7ACMUYFTFXRZPPLDJ2FYCMHOAYS5QI2",
+      "wasmSha256": "84048aeb1a52f7a33bf971bfba81a23e9487314f59c102cc6a76e767685340d0",
+      "source": "contracts/aegis-adapter (D19: NAV check and standby, fallback_secs 21,600; 2026-12-14 audit rounds: NAV oracle removal refused while a NAV check is on, NAV oracle differs from the source, admin transfer drops the old queues, source answers cut to the window, a free ref cut must be backed by the source window, a source swap must price every guarded asset; 2026-12-15: a NAV oracle swap must price every NAV-checked asset, admin and guardian stay two keys); 2026-12-15 round 2: price logic in price.rs, NavCheckSkipped event, same-kind queues must be cancelled first (AlreadyQueued), ref updater is never the guardian, asset removal through the 7-day queue, 90-day TTL"
     },
     "poolGuard": {
-      "id": "CATF5BFGP3YRECDYU6OABGBUF4XQCYDGGJ7D3U3CKAJUEWD3LOIPDIEJ",
-      "wasmSha256": "28e003fdf66c31d5abce258e6be5427a4adb0fd92182f161f8f5cde22d9acfbc",
+      "id": "CAXH75MEJSFROU5LMP5NXUIZLCVNGOH7RKTTWQWIYOKNZTLJAGYDEQAT",
+      "wasmSha256": "775a9c40ab9e28b2fc233201fa2757cff446ef860b068dee842c3aab117436cf",
       "source": "contracts/pool-guard (D18: per-reserve limits; accept_admin drops the old admin's queues, also of unlisted assets; cancel_pool_admin_proposal; admin differs from the adapter's guardian)"
     },
     "mockSourceOracle": {
-      "id": "CBYROHVWABLMB3TZYWQWVAL6GVILTWWFT6AEVFTQDQCOQEU23DE26RKI",
-      "wasmSha256": "c8c3f164c7c4d230e4ccab2e57beebbb474cf849ad2ad49e99f41a5cf8b923a1",
+      "id": "CBA6NI3IHTDTNHVONC4K5K45SCGUZX5JL3F7FW6YMJ5HAHJXYV4GN55P",
+      "wasmSha256": "2bb4ad136b50a9466c83043ddb6c131613bd8a88b1ce643eb755699c4c852d8a",
       "source": "contracts/mock-oracle (base Other(USD), 14 decimals, 300 s)"
     },
     "mockNavOracle": {
-      "id": "CANYTY54P2CGZJL5WZ7Z6HOEQ6GJG27RODF22I6JEPPFYMVQVP57MRMW",
-      "wasmSha256": "c8c3f164c7c4d230e4ccab2e57beebbb474cf849ad2ad49e99f41a5cf8b923a1",
+      "id": "CCVFV2TIUPNUI46HSMRNND6MHZ5T7ETT7TIENRQFAG7DEDR2SQ5HM7W2",
+      "wasmSha256": "2bb4ad136b50a9466c83043ddb6c131613bd8a88b1ce643eb755699c4c852d8a",
       "source": "contracts/mock-oracle (8 decimals, 43,200 s)"
     }
   },
