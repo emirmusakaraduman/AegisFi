@@ -1321,6 +1321,12 @@ fn the_admin_can_cancel_and_a_new_queue_restarts_the_delay() {
         cap_bps: 150,
         ..guarded()
     };
+    // A second queue does not silently restart the delay.
+    assert_eq!(
+        s.adapter.try_queue_asset_config(&s.ustry, &other),
+        Err(Ok(AdapterError::AlreadyQueued.into()))
+    );
+    s.adapter.cancel_asset_config(&s.admin, &s.ustry);
     s.adapter.queue_asset_config(&s.ustry, &other);
     assert_eq!(
         s.adapter.queued_asset_config(&s.ustry).unwrap().eta,
@@ -1885,17 +1891,17 @@ fn anyone_can_extend_the_ttl_of_every_entry() {
     use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
     let s = setup();
     s.adapter.queue_asset_config(&s.ustry, &tighter());
-    s.adapter.set_ref_price(&s.ustry, &REF);
+    s.adapter.set_ref_price(&s.ustry, &(REF + REF / 200));
     s.source_price(&s.ustry, REF, NOW);
     s.adapter.poke(&s.ustry);
     let id = s.adapter.address.clone();
     // Let the entries age, then extend.
     let seq = s.env.ledger().sequence();
-    s.env.ledger().set_sequence_number(seq + 10 * 17_280);
+    s.env.ledger().set_sequence_number(seq + 40 * 17_280);
     s.env.set_auths(&[]);
     s.adapter.extend_ttl();
     s.env.as_contract(&id, || {
-        let full = 30 * 17_280;
+        let full = 90 * 17_280;
         assert_eq!(s.env.storage().instance().get_ttl(), full);
         for key in [
             crate::DataKey::Config(s.ustry.clone()),
@@ -2405,6 +2411,12 @@ fn a_source_swap_clears_stored_prices_and_needs_the_same_base() {
     );
     let usd = register_mock(&s.env, &s.admin, DECIMALS);
     MockOracleClient::new(&s.env, &usd).set_price(&to_mock(&s.ustry), &REF, &NOW);
+    // The refused change is still queued: it must be cancelled first.
+    assert_eq!(
+        s.adapter.try_queue_source_oracle(&usd),
+        Err(Ok(AdapterError::AlreadyQueued.into()))
+    );
+    s.adapter.cancel_source_oracle(&s.admin);
     s.adapter.queue_source_oracle(&usd);
     after_delay(&s.env);
     s.adapter.apply_source_oracle();
@@ -2439,10 +2451,10 @@ fn extend_ttl_range_extends_a_slice_of_the_assets() {
     let s = setup();
     let id = s.adapter.address.clone();
     let seq = s.env.ledger().sequence();
-    s.env.ledger().set_sequence_number(seq + 10 * 17_280);
+    s.env.ledger().set_sequence_number(seq + 40 * 17_280);
     s.adapter.extend_ttl_range(&1, &5);
     s.env.as_contract(&id, || {
-        let full = 30 * 17_280;
+        let full = 90 * 17_280;
         let usdc = s
             .env
             .storage()
@@ -3064,7 +3076,8 @@ fn d17_pure_checks() {
         got,
         Some(Checked {
             out: pd(LINE, NOW),
-            held: None
+            held: None,
+            blind: false
         })
     );
     assert_eq!(rescale(105 * NAV_ONE / 100, 8, 14), Some(REF));
@@ -3488,4 +3501,109 @@ fn the_admin_and_the_guardian_stay_two_keys_through_every_change() {
     s.adapter.set_admin(&next_admin);
     s.adapter.accept_admin();
     assert_eq!(s.adapter.admin(), next_admin);
+}
+
+#[test]
+fn a_queue_of_the_same_kind_needs_the_old_one_cancelled_or_expired() {
+    let s = setup();
+    let g1 = Address::generate(&s.env);
+    let g2 = Address::generate(&s.env);
+    s.adapter.queue_guardian(&g1);
+    assert_eq!(
+        s.adapter.try_queue_guardian(&g2),
+        Err(Ok(AdapterError::AlreadyQueued.into()))
+    );
+    // Past its grace period the old entry is dead and can be replaced.
+    s.env
+        .ledger()
+        .set_timestamp(NOW + CONFIG_DELAY_SECS + QUEUE_GRACE_SECS + 1);
+    s.adapter.queue_guardian(&g2);
+    let n1 = Some(register_mock(&s.env, &s.admin, 8));
+    s.adapter.queue_nav_oracle(&n1);
+    assert_eq!(
+        s.adapter.try_queue_nav_oracle(&None),
+        Err(Ok(AdapterError::AlreadyQueued.into()))
+    );
+    let r1 = Address::generate(&s.env);
+    s.adapter.queue_ref_updater(&r1);
+    assert_eq!(
+        s.adapter.try_queue_ref_updater(&r1),
+        Err(Ok(AdapterError::AlreadyQueued.into()))
+    );
+}
+
+#[test]
+fn the_ref_updater_is_never_the_guardian() {
+    let s = setup();
+    assert_eq!(
+        s.adapter.try_queue_ref_updater(&s.guardian),
+        Err(Ok(AdapterError::RefUpdaterIsGuardian.into()))
+    );
+    let bot = Address::generate(&s.env);
+    s.adapter.queue_ref_updater(&bot);
+    after_delay(&s.env);
+    s.adapter.apply_ref_updater();
+    // The updater cannot be queued as the next guardian either.
+    assert_eq!(
+        s.adapter.try_queue_guardian(&bot),
+        Err(Ok(AdapterError::RefUpdaterIsGuardian.into()))
+    );
+}
+
+#[test]
+fn an_unchanged_ref_price_does_not_restart_the_step_interval() {
+    let s = setup();
+    let step = REF / 100;
+    s.adapter.set_ref_price(&s.ustry, &(REF + step));
+    let t = s.env.ledger().timestamp();
+    s.env.ledger().set_timestamp(t + 600);
+    // The same value again: a no-op that must not push the next step back.
+    s.adapter.set_ref_price(&s.ustry, &(REF + step));
+    s.env.ledger().set_timestamp(t + REF_INTERVAL);
+    s.adapter.set_ref_price(&s.ustry, &(REF + step + step / 2));
+}
+
+#[test]
+fn an_asset_is_removed_through_the_seven_day_queue() {
+    let s = setup();
+    s.adapter.queue_remove_asset(&s.ustry);
+    assert_eq!(
+        s.adapter.try_queue_remove_asset(&s.ustry),
+        Err(Ok(AdapterError::AlreadyQueued.into()))
+    );
+    assert_eq!(
+        s.adapter.try_apply_remove_asset(&s.ustry),
+        Err(Ok(AdapterError::TimelockNotExpired.into()))
+    );
+    // The guardian can cancel; the admin queues again.
+    s.adapter.cancel_remove_asset(&s.guardian, &s.ustry);
+    assert_eq!(s.adapter.queued_removal(&s.ustry), None);
+    s.adapter.queue_remove_asset(&s.ustry);
+    after_delay(&s.env);
+    s.adapter.apply_remove_asset(&s.ustry);
+    assert_eq!(s.adapter.asset_config(&s.ustry), None);
+    assert!(!s.adapter.assets().contains(&s.ustry));
+    assert_eq!(s.adapter.lastprice(&s.ustry), None, "D3 again");
+    // The other asset is untouched, and a stranger cannot queue.
+    assert!(s.adapter.assets().contains(&s.usdc));
+    assert_eq!(
+        s.adapter.try_queue_remove_asset(&s.ustry),
+        Err(Ok(AdapterError::AssetNotConfigured.into()))
+    );
+}
+
+#[test]
+fn the_nav_check_says_so_when_the_history_cannot_confirm_a_fall() {
+    let n = nav_setup();
+    n.nav_price(105 * NAV_ONE / 100, NOW - 1_000);
+    n.feed(NOW, &[REF, LOW]);
+    assert_eq!(n.last(), Some(pd(LOW, NOW)), "records do not reach back");
+    let skipped = crate::NavCheckSkipped {
+        asset: n.s.ustry.clone(),
+        price: LOW,
+        timestamp: NOW,
+    }
+    .to_xdr(&n.s.env, &n.s.adapter.address);
+    let events = n.s.env.events().all();
+    assert!(events.events().contains(&skipped), "{events:?}");
 }

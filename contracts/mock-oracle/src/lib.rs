@@ -43,6 +43,8 @@ pub enum MockOracleError {
     InvalidDecimals = 2,
     /// Resolution of 0 seconds.
     InvalidResolution = 3,
+    /// `accept_admin` with no transfer proposed.
+    NoPendingAdmin = 4,
 }
 
 /// Records kept per asset; older ones are dropped.
@@ -56,6 +58,8 @@ const TTL_EXTEND_TO: u32 = 30 * DAY_IN_LEDGERS;
 #[derive(Clone)]
 enum DataKey {
     Admin,
+    /// Proposed by `set_admin`, becomes admin on `accept_admin`.
+    PendingAdmin,
     Base,
     Decimals,
     Resolution,
@@ -71,6 +75,13 @@ pub struct PriceSet {
     pub asset: Asset,
     pub price: i128,
     pub timestamp: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AdminProposed {
+    pub admin: Address,
+    pub pending_admin: Address,
 }
 
 #[contractevent]
@@ -196,16 +207,42 @@ impl MockOracle {
         .publish(&env);
     }
 
+    /// Step 1 of a two-step transfer (as the adapter's): a mistyped address
+    /// can no longer lock the oracle.
     pub fn set_admin(env: Env, new_admin: Address) {
+        let admin = Self::admin(env.clone());
+        admin.require_auth();
+        env.storage()
+            .instance()
+            .set(&DataKey::PendingAdmin, &new_admin);
+        extend_instance(&env);
+        AdminProposed {
+            admin,
+            pending_admin: new_admin,
+        }
+        .publish(&env);
+    }
+
+    /// Step 2: the proposed admin accepts.
+    pub fn accept_admin(env: Env) {
+        let s = env.storage().instance();
+        let Some(new_admin) = s.get::<_, Address>(&DataKey::PendingAdmin) else {
+            panic_with_error!(&env, MockOracleError::NoPendingAdmin);
+        };
+        new_admin.require_auth();
         let old_admin = Self::admin(env.clone());
-        old_admin.require_auth();
-        env.storage().instance().set(&DataKey::Admin, &new_admin);
+        s.set(&DataKey::Admin, &new_admin);
+        s.remove(&DataKey::PendingAdmin);
         extend_instance(&env);
         AdminSet {
             old_admin,
             new_admin,
         }
         .publish(&env);
+    }
+
+    pub fn pending_admin(env: Env) -> Option<Address> {
+        env.storage().instance().get(&DataKey::PendingAdmin)
     }
 
     pub fn admin(env: Env) -> Address {

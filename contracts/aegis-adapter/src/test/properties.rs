@@ -14,6 +14,20 @@ use core::cell::Cell;
 struct Rng(u64);
 
 impl Rng {
+    /// A fixed stream per test, or, when `AEGIS_PROP_SEED` is set (CI sets a
+    /// random one and prints it), the same stream mixed with that seed, so
+    /// every run explores new inputs and a failure reproduces from the seed.
+    fn seeded(base: u64) -> Rng {
+        let extra = std::env::var("AEGIS_PROP_SEED")
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .unwrap_or(0);
+        if extra != 0 {
+            std::eprintln!("AEGIS_PROP_SEED={extra} base={base:#x}");
+        }
+        // xorshift needs a non-zero state.
+        Rng((base ^ extra.wrapping_mul(0x9E37_79B9_7F4A_7C15)).max(1))
+    }
     fn next(&mut self) -> u64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
@@ -63,7 +77,7 @@ fn random_price(r: &mut Rng, reference: i128) -> i128 {
 #[test]
 fn windowed_check_price_invariants_hold_for_random_history_and_stored_prices() {
     let env = Env::default();
-    let mut r = Rng(0xA11C_E5ED);
+    let mut r = Rng::seeded(0xA11C_E5ED);
     let (mut above, mut from_window, mut from_store, mut at_cap_only) = (0u32, 0u32, 0u32, 0u32);
     for _ in 0..20_000u32 {
         let config = random_guarded(&mut r);
@@ -176,7 +190,7 @@ fn windowed_check_price_invariants_hold_for_random_history_and_stored_prices() {
 fn the_nav_check_only_raises_an_answer_and_stays_below_ref_less_disagree() {
     let env = Env::default();
     let asset = Asset::Other(symbol_short!("X"));
-    let mut r = Rng(0xD17_0001);
+    let mut r = Rng::seeded(0xD17_0001);
     let (mut held, mut kept) = (0u32, 0u32);
     for _ in 0..20_000u32 {
         let mut config = random_guarded(&mut r);
@@ -256,7 +270,7 @@ fn the_nav_check_only_raises_an_answer_and_stays_below_ref_less_disagree() {
 
 #[test]
 fn rescale_is_monotone_exact_upwards_and_floors_downwards() {
-    let mut r = Rng(0x5CA1E);
+    let mut r = Rng::seeded(0x5CA1E);
     for _ in 0..5_000u32 {
         let from = r.below(19) as u32;
         let to = r.below(19) as u32;
@@ -284,7 +298,7 @@ fn rescale_is_monotone_exact_upwards_and_floors_downwards() {
 
 #[test]
 fn within_step_is_exact_at_the_boundary_and_monotone_in_the_step() {
-    let mut r = Rng(0x57E9);
+    let mut r = Rng::seeded(0x57E9);
     for _ in 0..5_000u32 {
         let old = r.below(1u64 << 60) as i128 + 1;
         let step = r.below(MAX_REF_STEP_BPS as u64 + 1) as u32;
@@ -309,7 +323,7 @@ fn within_step_is_exact_at_the_boundary_and_monotone_in_the_step() {
 fn fall_confirmation_is_monotone_in_the_records() {
     let env = Env::default();
     let asset = Asset::Other(symbol_short!("X"));
-    let mut r = Rng(0xFA11);
+    let mut r = Rng::seeded(0xFA11);
     let mut flips = 0u32;
     for _ in 0..5_000u32 {
         env.cost_estimate().budget().reset_unlimited();
@@ -349,7 +363,7 @@ fn fall_confirmation_is_monotone_in_the_records() {
 
 #[test]
 fn bound_price_never_exceeds_the_cap_even_at_i128_extremes() {
-    let mut r = Rng(0xB0A4D);
+    let mut r = Rng::seeded(0xB0A4D);
     for _ in 0..10_000u32 {
         let mut config = random_guarded(&mut r);
         // Push the reference to the edge of what validation accepts.
@@ -398,7 +412,7 @@ fn bound_price_never_exceeds_the_cap_even_at_i128_extremes() {
 #[test]
 fn the_contract_keeps_its_invariants_over_random_operation_sequences() {
     for seed in 1..=8u64 {
-        let mut r = Rng(0xC0FF_EE00 + seed * 7_919);
+        let mut r = Rng::seeded(0xC0FF_EE00 + seed * 7_919);
         let s = setup();
         let asset = Asset::Stellar(Address::generate(&s.env));
         let cfg = AssetConfig {

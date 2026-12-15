@@ -750,11 +750,11 @@ fn anyone_can_extend_the_ttl_of_the_guard_and_its_limits() {
     let id = s.guard.address.clone();
     // Let the entries age, then extend with nobody's signature.
     let seq = s.env.ledger().sequence();
-    s.env.ledger().set_sequence_number(seq + 10 * 17_280);
+    s.env.ledger().set_sequence_number(seq + 40 * 17_280);
     s.env.set_auths(&[]);
     s.guard.extend_ttl();
     s.env.as_contract(&id, || {
-        let full = 30 * 17_280;
+        let full = 90 * 17_280;
         assert_eq!(s.env.storage().instance().get_ttl(), full);
         assert_eq!(
             s.env

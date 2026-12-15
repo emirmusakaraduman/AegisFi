@@ -1,8 +1,8 @@
 extern crate std;
 
 use crate::{
-    AdminSet, Asset, MockOracle, MockOracleClient, MockOracleError, PriceData, PriceSet,
-    MAX_HISTORY,
+    AdminProposed, AdminSet, Asset, MockOracle, MockOracleClient, MockOracleError, PriceData,
+    PriceSet, MAX_HISTORY,
 };
 use soroban_sdk::{
     symbol_short,
@@ -171,10 +171,27 @@ fn history_is_capped() {
 }
 
 #[test]
-fn set_admin_moves_admin_rights() {
+fn set_admin_is_two_steps_and_only_the_proposed_address_accepts() {
     let s = setup();
     let new_admin = Address::generate(&s.env);
+    assert_eq!(
+        s.oracle.try_accept_admin(),
+        Err(Ok(MockOracleError::NoPendingAdmin.into()))
+    );
     s.oracle.set_admin(&new_admin);
+    assert_eq!(
+        s.env.events().all(),
+        [AdminProposed {
+            admin: s.admin.clone(),
+            pending_admin: new_admin.clone()
+        }
+        .to_xdr(&s.env, &s.oracle.address)]
+    );
+    // Proposed, not moved: a mistyped address cannot lock the oracle.
+    assert_eq!(s.oracle.admin(), s.admin);
+    assert_eq!(s.oracle.pending_admin(), Some(new_admin.clone()));
+    s.oracle.accept_admin();
+    assert_eq!(s.env.auths()[0].0, new_admin);
     assert_eq!(
         s.env.events().all(),
         [AdminSet {
@@ -184,6 +201,7 @@ fn set_admin_moves_admin_rights() {
         .to_xdr(&s.env, &s.oracle.address)]
     );
     assert_eq!(s.oracle.admin(), new_admin);
+    assert_eq!(s.oracle.pending_admin(), None);
     s.oracle.set_price(&s.rwa, &1, &1);
     assert_eq!(s.env.auths()[0].0, new_admin);
 }

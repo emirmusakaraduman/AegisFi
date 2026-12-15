@@ -166,8 +166,8 @@ pub const LIMIT_DELAY_SECS: u64 = 7 * 86_400;
 pub const SCALAR_7: u32 = 10_000_000;
 
 const DAY_IN_LEDGERS: u32 = 17_280;
-const TTL_THRESHOLD: u32 = 29 * DAY_IN_LEDGERS;
-const TTL_EXTEND_TO: u32 = 30 * DAY_IN_LEDGERS;
+const TTL_THRESHOLD: u32 = 60 * DAY_IN_LEDGERS;
+const TTL_EXTEND_TO: u32 = 90 * DAY_IN_LEDGERS;
 
 #[contracttype]
 #[derive(Clone)]
@@ -596,9 +596,8 @@ impl PoolGuard {
         if new_admin == Self::guardian(env.clone()) {
             panic_with_error!(&env, GuardError::SameAdminAndGuardian);
         }
-        let at: u64 = s
-            .get(&DataKey::PendingAdminAt)
-            .unwrap_or(env.ledger().timestamp());
+        // A missing timestamp counts as expired (fail closed).
+        let at: u64 = s.get(&DataKey::PendingAdminAt).unwrap_or(0);
         if env.ledger().timestamp() > at.saturating_add(GRACE_SECS) {
             panic_with_error!(&env, GuardError::QueuedChangeExpired);
         }
