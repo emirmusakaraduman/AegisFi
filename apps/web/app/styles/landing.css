@@ -11,7 +11,7 @@
 .story-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 @media (max-width: 960px) { .story-list { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .story-list { grid-template-columns: 1fr; } }
-.story-step { display: flex; flex-direction: column; gap: 8px; padding: 18px; background: linear-gradient(180deg, rgba(14, 15, 21, 0.78), rgba(8, 9, 13, 0.7)); border: 1px solid rgba(255, 255, 255, 0.12); }
+.story-step { display: flex; flex-direction: column; gap: 8px; padding: 18px; background: var(--glass); border: 1px solid var(--hairline); }
 .story-step p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-2); overflow-wrap: anywhere; }
 .story-step p span { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .story-bad { box-shadow: inset 3px 0 0 var(--series-raw); padding-left: 10px; }
@@ -25,7 +25,7 @@
 .tech-strip .dot.good { background: #3ecf8e; }
 .tech-strip .dot.bad { background: #ff6b6b; }
 .hero-cards { display: flex; flex-direction: column; gap: 12px; max-width: 520px; width: 100%; justify-self: end; }
-.product-card { position: relative; padding: 26px 24px 20px; background: linear-gradient(180deg, rgba(14, 15, 21, 0.82), rgba(8, 9, 13, 0.74)); border: 1px solid rgba(253, 218, 36, 0.35); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); text-shadow: none; }
+.product-card { position: relative; padding: 26px 24px 20px; background: var(--glass-raised); border: 1px solid rgba(253, 218, 36, 0.35); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); text-shadow: none; }
 .product-badge { position: absolute; top: -12px; right: 16px; padding: 4px 12px; border-radius: 999px; background: var(--gold); color: var(--on-accent); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
 .product-title { margin: 0 0 14px; font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.04em; color: #fff; }
 .product-rows { margin: 0; }
@@ -55,7 +55,7 @@
 .proof-bar > p { margin: 22px 0 0; color: var(--text-2); font-size: 13.5px; }
 .proof-bar > p a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 760px) { .proof-bar dl { grid-template-columns: 1fr 1fr; } .proof-bar-wide { grid-column: 1 / -1; } }
-.tech-strip { background: rgba(0, 0, 0, 0.82); border-top: 1px solid rgba(255, 255, 255, 0.12); border-bottom: 1px solid rgba(255, 255, 255, 0.12); padding: 18px clamp(20px, 2.2vw, 32px); text-shadow: none; }
+.tech-strip { background: rgba(0, 0, 0, 0.82); border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); padding: 18px clamp(20px, 2.2vw, 32px); text-shadow: none; }
 .tech-strip ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 0; }
 .tech-strip li { display: inline-flex; align-items: center; }
 .tech-strip li + li::before { content: '·'; margin: 0 14px; color: var(--gold); }
@@ -63,7 +63,7 @@
 .tech-strip a:hover, .tech-strip a:focus-visible { color: var(--gold); }
 
 .big-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-.big-number { display: flex; flex-direction: column; gap: 6px; padding: 26px clamp(20px, 2.4vw, 36px); background: linear-gradient(180deg, rgba(14, 15, 21, 0.78), rgba(8, 9, 13, 0.7)); border: 1px solid rgba(255, 255, 255, 0.12); text-shadow: none; }
+.big-number { display: flex; flex-direction: column; gap: 6px; padding: 26px clamp(20px, 2.4vw, 36px); background: var(--glass); border: 1px solid var(--hairline); text-shadow: none; }
 .big-number strong { font-size: clamp(30px, 4.6vw, 60px); font-weight: 500; letter-spacing: -0.04em; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .big-number span { font-size: 15px; color: var(--text-2); }
 .big-number.bad { box-shadow: inset 3px 0 0 var(--series-raw); }
@@ -88,7 +88,7 @@
 
 /* How it works: numbered accordion */
 .how-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 920px; }
-.how-item { background: linear-gradient(180deg, rgba(14, 15, 21, 0.78), rgba(8, 9, 13, 0.7)); border: 1px solid rgba(255, 255, 255, 0.12); text-shadow: none; }
+.how-item { background: var(--glass); border: 1px solid var(--hairline); text-shadow: none; }
 .how-item.open { border-color: rgba(253, 218, 36, 0.5); }
 .how-h { margin: 0; font-size: inherit; text-transform: none; letter-spacing: normal; color: inherit; }
 .how-h button { display: flex; align-items: center; gap: 16px; width: 100%; padding: 16px 18px; border: 0; border-radius: 0; background: none; text-align: left; }

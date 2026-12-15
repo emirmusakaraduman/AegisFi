@@ -25,6 +25,11 @@
   --series-raw: #ff7a66;
   --series-d1: #8fb3ff;
   --track: rgba(255, 255, 255, 0.07);
+  /* Card surface: one glass look for every card, panel and step. */
+  --glass: linear-gradient(180deg, rgba(14, 15, 21, 0.78), rgba(8, 9, 13, 0.7));
+  --glass-raised: linear-gradient(180deg, rgba(14, 15, 21, 0.8), rgba(8, 9, 13, 0.74)); /* panels and the hero product card sit a little denser */
+  --glass-blur: blur(14px);
+  --hairline: rgba(255, 255, 255, 0.12);
   --radius: 4px;
   --font-display: var(--nf-sans, 'Inter'), system-ui, sans-serif;
   --font-accent: var(--nf-display, 'Lora'), Georgia, 'Times New Roman', serif;

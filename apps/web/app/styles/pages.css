@@ -19,7 +19,7 @@
 
 /* YieldBlox lesson: the same glass cards and section head as the services */
 .lesson-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 10px; }
-.lesson-copy, .lesson-art { margin: 0; background: linear-gradient(180deg, rgba(14, 15, 21, 0.78), rgba(8, 9, 13, 0.7)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.12); text-shadow: none; }
+.lesson-copy, .lesson-art { margin: 0; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--hairline); text-shadow: none; }
 .lesson-copy { display: flex; flex-direction: column; align-items: flex-start; padding: 28px clamp(20px, 2.4vw, 36px); }
 .lesson-copy .svc-mod { margin-bottom: 18px; }
 .lesson-title { text-transform: none; font-family: var(--font-sans); font-weight: 500; font-size: clamp(26px, 2.4vw, 36px); line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 14px; color: #fff; }
@@ -37,7 +37,7 @@
 .lesson-art { display: flex; flex-direction: column; background:
     linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 28px 28px,
     linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(180deg, rgba(14, 15, 21, 0.78), rgba(8, 9, 13, 0.7)); }
+    var(--glass); }
 .lesson-art .chart-bar { padding: 14px 18px; }
 .lesson-art .ceiling-chart { flex: 1; width: 100%; padding: 8px 12px 0; }
 .lesson-art .stat-row { border: 0; border-top: 1px solid rgba(255, 255, 255, 0.14); background: rgba(8, 9, 13, 0.55); }
