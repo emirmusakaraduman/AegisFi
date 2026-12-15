@@ -13,6 +13,7 @@ import {
   liquidationRound,
   oracleWithHistory,
   shiftLadder,
+  sourceUnits,
   totalDebt,
   withoutWindow,
   type OracleKind,
@@ -305,7 +306,7 @@ export function navDriftThenDrop(ctx: SimContext, days: number, dailyGrowthPct: 
   // The adapter price with ref_price at `ref` (relative to the initial ref) and the
   // source at `nav` for the newest `recent` records, `before` for the older ones.
   const adapterAt = (ref: number, nav: number, recent = MAX_RECORDS, before = nav): number | null => {
-    const config = { ...a, refPrice: BigInt(Math.round(Number(a.refPrice) * ref)) };
+    const config = { ...a, refPrice: sourceUnits(a.refPrice, ref) };
     return oracleWithHistory('aegis', pool, records(recent, nav / ref, before / ref), 0, config);
   };
   // One ref update: toward the NAV, at most one step.

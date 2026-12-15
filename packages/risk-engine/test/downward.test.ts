@@ -42,4 +42,18 @@ describe('D12: downward manipulation bound', () => {
     expect(r.limitTokens).toBeCloseTo(3_000 / (3 * lossDeep), 9);
     expect(downwardLimit([{ d: 0.05, costUsd: 0 }], 0.1, 0.8, 1, 3)).toEqual({ limitTokens: null, worst: null });
   });
+
+  it('sampling is dense enough: the default grid matches a 20x finer one within 0.1%', () => {
+    for (const low of [0, 0.05, 0.1, 0.2]) {
+      for (const c of [0.3, 0.5, 0.7, 0.8, 0.9]) {
+        for (const d of [0.06, 0.1, 0.15, 0.2, 0.3, 0.5, 0.8]) {
+          const coarse = maxProtectedLossPerToken(low, d, c);
+          const fine = maxProtectedLossPerToken(low, d, c, 40_000);
+          expect(Math.abs(fine - coarse)).toBeLessThanOrEqual(1e-3 * Math.max(fine, 1e-12));
+          // The old 24-point grid could understate the loss; it must never beat the dense grid.
+          expect(maxProtectedLossPerToken(low, d, c, 24)).toBeLessThanOrEqual(fine + 1e-12);
+        }
+      }
+    }
+  });
 });

@@ -26,5 +26,8 @@
   },
   "dependencies": {
     "@aegisfi/analyzer": "workspace:*"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
   }
 }

@@ -30,7 +30,7 @@
  */
 import { relative, dirname } from 'node:path';
 import { capPrice, validateConfig, type AssetConfig } from './adapter.ts';
-import type { LoadedInputs } from './config.ts';
+import { riskConfigSha256, type LoadedInputs } from './config.ts';
 import { withNavCheck, type NavConfirm } from './d17.ts';
 import { outagePrice, withStandby } from './d19.ts';
 import { EXTENDED_SCENARIO_IDS } from './scenario-list.ts';
@@ -47,6 +47,7 @@ import {
   type PoolParams,
   type Position,
   type StoredGood,
+  usdToOracleUnits,
   withoutWindow,
 } from './model.ts';
 import { round2, round4, scenario, variant, type ScenarioResult, type SimContext, type VariantResult, type YieldBloxInput } from './scenarios.ts';
@@ -112,7 +113,7 @@ export const DEFAULT_EXTENDED_SPEC: ExtendedSpec = {
 
 /** The adapter config of a pool asset, in the pool's oracle decimals. */
 export function assetConfig(a: PoolAssetSpec, decimals: number): AssetConfig {
-  const ref = BigInt(Math.round(a.refPriceUsd * 10_000)) * 10n ** BigInt(decimals - 4);
+  const ref = usdToOracleUnits(a.refPriceUsd, decimals);
   return {
     mode: a.mode,
     refPrice: ref,
@@ -509,7 +510,7 @@ export function outageExpiry(ctx: SimContext, nc: NavConfirm, spec: ExtendedSpec
  */
 export function yieldBloxVariants(ctx: SimContext, y: YieldBloxInput, spec: ExtendedSpec['yieldbloxVariants']): ScenarioResult {
   const d = ctx.pool.oracleDecimals;
-  const ref = BigInt(Math.round(y.refPriceUsd * 100)) * 10n ** BigInt(d - 2);
+  const ref = usdToOracleUnits(y.refPriceUsd, d, 2);
   const typical: AssetConfig = { mode: 'Guarded', refPrice: ref, capBps: y.capBps, hardBandBps: y.typicalHardBandBps, lowBandBps: 10_000, windowSecs: 0n, maxAgeSecs: BigInt(y.maxAgeSecs), maxRefStepBps: 0, minRefIntervalSecs: 3_600n };
   const wide: AssetConfig = { ...typical, hardBandBps: y.wideHardBandBps };
   for (const c of [typical, wide]) if (!validateConfig(c)) throw new RangeError('YieldBlox variants: an adapter config set_asset_config would reject');
@@ -691,7 +692,7 @@ export function sensitivity(ctx: SimContext, spec: ExtendedSpec['sensitivity']):
   const liquidity = pool.poolSizeUsd * pool.maxUtil;
   const variants: VariantResult[] = [];
   const point = (id: string, label: string, p: { capBps: number; cFactor: number; supply: number; refScale: number }) => {
-    const ref = BigInt(Math.round(pool.refPriceUsd * p.refScale * 10_000)) * 10n ** BigInt(d - 4);
+    const ref = usdToOracleUnits(pool.refPriceUsd * p.refScale, d);
     const config: AssetConfig = { ...pool.adapter, refPrice: ref, capBps: p.capBps, hardBandBps: Math.max(pool.adapter.hardBandBps, p.capBps) };
     if (!validateConfig(config)) throw new RangeError(`sensitivity: ${label} is a config set_asset_config would reject`);
     const oracle = oracleWithHistory('aegis', { ...pool, adapter: config, refPriceUsd: pool.refPriceUsd * p.refScale }, [spec.pushMultiple], 0, config, null);
@@ -737,7 +738,7 @@ export interface ExtendedReport {
   /** null unless the caller passes a time: the report has no clock of its own. */
   generatedAt: string | null;
   /** Paths relative to the config file's directory, not the working directory. */
-  inputs: { card: string; riskReport: string };
+  inputs: { card: string; riskReport: string; snapshot: { simConfigSha256: string; riskConfigSha256: string } };
   scenarios: ScenarioResult[];
 }
 
@@ -766,7 +767,7 @@ export function runExtended(inputs: LoadedInputs, spec: ExtendedSpec = DEFAULT_E
     schema: EXTENDED_REPORT_SCHEMA,
     schemaVersion: EXTENDED_REPORT_VERSION,
     generatedAt: now ? now.toISOString() : null,
-    inputs: { card: rel(inputs.cardPath), riskReport: rel(inputs.reportPath) },
+    inputs: { card: rel(inputs.cardPath), riskReport: rel(inputs.reportPath), snapshot: { simConfigSha256: inputs.configSha256, riskConfigSha256: riskConfigSha256(inputs.riskConfig) } },
     scenarios,
   };
 }

@@ -18,6 +18,7 @@ import {
   shiftLadder,
   sourceUnits,
   totalDebt,
+  usdToOracleUnits,
   type OracleKind,
   type PoolParams,
   type Position,
@@ -427,7 +428,7 @@ export interface YieldBloxInput {
  */
 export function yieldBlox(ctx: SimContext, y: YieldBloxInput): ScenarioResult {
   const decimals = ctx.pool.oracleDecimals;
-  const ref = BigInt(Math.round(y.refPriceUsd * 100)) * 10n ** BigInt(decimals - 2);
+  const ref = usdToOracleUnits(y.refPriceUsd, decimals, 2);
   const base: AssetConfig = { mode: 'Guarded', refPrice: ref, capBps: y.capBps, hardBandBps: y.typicalHardBandBps, lowBandBps: 10_000, windowSecs: 0n, maxAgeSecs: BigInt(y.maxAgeSecs), maxRefStepBps: 0, minRefIntervalSecs: 3_600n };
   const wide: AssetConfig = { ...base, hardBandBps: y.wideHardBandBps };
   for (const c of [base, wide]) {

@@ -38,6 +38,7 @@ export interface OracleQuote {
   /** SEP-40 base asset, e.g. `Stellar:C...` or `Other:USD`. */
   base: string;
   decimals: number;
+  /** Seconds between source records; null when the oracle has no `resolution()` (admin-fed feeds). */
   resolution: number | null;
   /** Raw i128 price as a decimal string, scaled by 10^decimals. */
   rawPrice: string;
@@ -256,9 +257,9 @@ export class RpcSorobanReader implements SorobanReader, ContractViewer {
 
   async readTokenMetadata(contractId: string): Promise<TokenMetadata> {
     const [decimals, name, symbol] = await Promise.all([
-      this.viewOrNull(contractId, 'decimals'),
-      this.viewOrNull(contractId, 'name'),
-      this.viewOrNull(contractId, 'symbol'),
+      this.viewLenient(contractId, 'decimals'),
+      this.viewLenient(contractId, 'name'),
+      this.viewLenient(contractId, 'symbol'),
     ]);
     return {
       decimals: typeof decimals === 'number' ? decimals : null,
@@ -374,9 +375,23 @@ export class RpcSorobanReader implements SorobanReader, ContractViewer {
     return retval ? scValToNative(retval) : null;
   }
 
+  /**
+   * Null when the contract answers with an error (the function is absent); any other failure
+   * (network, RPC) is thrown, so a transport error is never mistaken for "the contract has no such function".
+   */
   private async viewOrNull(contractId: string, fn: string, ...args: xdr.ScVal[]): Promise<unknown> {
     try {
       return await this.view(contractId, fn, ...args);
+    } catch (e) {
+      if (e instanceof SimulationError) return null;
+      throw e;
+    }
+  }
+
+  /** Token metadata is best effort: unknown decimals already block the card downstream. */
+  private async viewLenient(contractId: string, fn: string): Promise<unknown> {
+    try {
+      return await this.view(contractId, fn);
     } catch {
       return null;
     }

@@ -6,6 +6,7 @@ import {
   fillAuction,
   healthFactor,
   liquidationQuote,
+  usdToOracleUnits,
   liquidationRound,
   oraclePriceUsd,
   oracleWithHistory,
@@ -191,5 +192,29 @@ describe('Blend auction', () => {
     expect(thin.block).toBe(300);
     expect(thin.repaidUsd).toBeCloseTo(1000, 9);
     expect(fillAuction(q, [], 0).block).toBeNull();
+  });
+});
+
+describe('usdToOracleUnits', () => {
+  it('works for oracles of fewer than 4 decimals instead of throwing a BigInt RangeError', () => {
+    expect(usdToOracleUnits(1.0798, 14)).toBe(107_980_000_000_000n);
+    expect(usdToOracleUnits(1.08, 2)).toBe(108n);
+    expect(usdToOracleUnits(1.0798, 3)).toBe(1_080n);
+    expect(usdToOracleUnits(2, 0)).toBe(2n);
+    expect(usdToOracleUnits(1.05, 14, 2)).toBe(105_000_000_000_000n);
+  });
+
+  it('refuses a price that would become ref_price 0 or is not a price', () => {
+    expect(() => usdToOracleUnits(0.00004, 14)).toThrow(/ref_price 0/);
+    expect(() => usdToOracleUnits(1, 2, 4)).not.toThrow();
+    expect(() => usdToOracleUnits(0.004, 2)).toThrow(RangeError);
+    for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(() => usdToOracleUnits(bad, 14)).toThrow(RangeError);
+    expect(() => usdToOracleUnits(1, -1)).toThrow(RangeError);
+  });
+
+  it('sourceUnits keeps full bigint precision above 2^53 (18-decimal oracle)', () => {
+    const ref = 1_080_000_000_000_000_001n; // 1.08 USD at 18 decimals, last digit matters
+    expect(sourceUnits(ref, 1)).toBe(ref);
+    expect(sourceUnits(ref, 2)).toBe(ref * 2n);
   });
 });

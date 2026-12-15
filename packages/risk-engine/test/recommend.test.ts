@@ -5,7 +5,6 @@ import { ConfigError, loadRiskConfig, parseRiskConfig, type RiskConfig } from '.
 import { recommend } from '../src/recommend.ts';
 import type { RiskAssumptions } from '../src/report.ts';
 import { fatTailZ, lnGamma, normalCdf, studentTCdf, studentTQuantile } from '../src/tails.ts';
-import { floorToStep } from '../src/units.ts';
 import { adapterConfigErrors, reserveConfigErrors } from '../src/validate.ts';
 import { makeCard, type CardOptions } from './fixtures.ts';
 
@@ -219,7 +218,8 @@ describe('recommendations (synthetic token)', () => {
     const r = run();
     const a = r.analysis!;
     expect(a.prices.capPriceUsd).toBeCloseTo(1.035, 12);
-    expect(a.haircuts.cFactorManipulationLimit).toBe(floorToStep((1 - hVol - 0.01) / 1.035, 0.01));
+    // By hand: (1 − 0.02326 − 0.01) / 1.035 = 0.96674 / 1.035 = 0.93403 → 0.93 (see properties.test.ts).
+    expect(a.haircuts.cFactorManipulationLimit).toBe(0.93);
     expect(r.recommendations!.rwaReserve.c_factor.value).toBe(0.93);
     expect(codes(r)).toContain('C_FACTOR_LIMITED_BY_MANIPULATION');
     expect((1 + 0.035) * 0.93).toBeLessThanOrEqual(1 - a.manipulation.stressDrop - CONFIG.manipulation.safetyMargin);

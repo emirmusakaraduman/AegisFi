@@ -402,3 +402,13 @@ describe('analyzeToken: other inputs', () => {
     await expect(setup(market).run()).rejects.toThrow(/Horizon 404/);
   });
 });
+
+describe('ORACLE_RESOLUTION_UNKNOWN', () => {
+  it('is a warning on the card when the oracle has no resolution, and absent when it has one', async () => {
+    const q = { ...oracleQuote(1.08, 120), resolution: null };
+    const card = await setup(ustryMarket(), { quote: q }).run(USTRY_INPUT, withSetup({ usesAegisAdapter: true }));
+    expect(card.warnings.find((w) => w.code === 'ORACLE_RESOLUTION_UNKNOWN')).toMatchObject({ severity: 'warning' });
+    const ok = await setup(ustryMarket(), { quote: oracleQuote(1.08, 120) }).run(USTRY_INPUT, withSetup({ usesAegisAdapter: true }));
+    expect(ok.warnings.map((w) => w.code)).not.toContain('ORACLE_RESOLUTION_UNKNOWN');
+  });
+});

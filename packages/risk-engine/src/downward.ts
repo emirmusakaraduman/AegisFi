@@ -16,8 +16,12 @@
  * for the largest valid percent.
  */
 
-/** Health factors at the fair price sampled per protected range (from 1 / (1 − low_band) up). */
-const HF_SAMPLES = 24;
+/**
+ * Health factors at the fair price sampled per protected range (from 1 / (1 − low_band) up).
+ * The loss is piecewise (integer liquidation percents), so a coarse grid skips the peak: 24 points
+ * understated it by up to ~2%, 2000 stay within ~0.03% of a 40,000-point grid (see downward.test.ts).
+ */
+export const HF_SAMPLES = 2000;
 
 /**
  * Loss of a borrower with `hf0` at the fair price (1 per collateral token) when the
@@ -50,13 +54,13 @@ export function victimLossPerToken(hf0: number, d: number, cFactor: number): num
  * Largest loss per collateral token (fair price 1) over borrowers with HF ≥ 1 / (1 − lowBand)
  * when the oracle shows 1 − d. Zero when d ≤ lowBand.
  */
-export function maxProtectedLossPerToken(lowBand: number, d: number, cFactor: number): number {
+export function maxProtectedLossPerToken(lowBand: number, d: number, cFactor: number, samples: number = HF_SAMPLES): number {
   if (!(d > lowBand) || !(lowBand < 1)) return 0;
   const lo = 1 / (1 - lowBand);
   const hi = 1 / (1 - d);
   let worst = 0;
-  for (let i = 0; i < HF_SAMPLES; i++) {
-    const hf0 = lo + ((hi - lo) * i) / HF_SAMPLES;
+  for (let i = 0; i < samples; i++) {
+    const hf0 = lo + ((hi - lo) * i) / samples;
     worst = Math.max(worst, victimLossPerToken(hf0, d, cFactor));
   }
   return worst;

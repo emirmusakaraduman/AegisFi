@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.6.0",
-  "generatedAt": "2026-12-07T09:32:30.313Z",
+  "generatedAt": "2026-12-15T09:38:35.917Z",
   "token": {
     "asset": "USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
     "contractId": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
@@ -572,7 +572,7 @@
               "lowerBound": false
             },
             "costUsd": 0,
-            "gainUsd": 13319.802739726028,
+            "gainUsd": 13352.727272727278,
             "ruleHolds": false
           },
           {
@@ -588,7 +588,7 @@
               "lowerBound": false
             },
             "costUsd": 0,
-            "gainUsd": 22994.317241379307,
+            "gainUsd": 23367.27272727273,
             "ruleHolds": false
           }
         ],

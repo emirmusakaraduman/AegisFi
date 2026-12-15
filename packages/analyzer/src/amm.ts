@@ -88,7 +88,13 @@ export interface AmmDepth {
 }
 
 /**
- * Constant-product depth, fees ignored (which slightly understates the real cost).
+ * Constant-product depth. By default the fee is ignored: the card's depth bands answer
+ * "how much does the price move", a price-impact measure, and slightly understate what an
+ * actual trade costs (the ask side counter paid, the bid side tokens sold). The risk engine
+ * prices real pushes from the raw reserves with the fee included (risk-engine market.ts
+ * `pushUpCost` / `pushDownCost`); `includeFee: true` gives the same numbers here, charged
+ * on the input side like the pool does (counter for `up`, tokens for `down`), so the two
+ * can be compared (tested in risk-engine market.test.ts).
  * With x·y = k and spot p = y/x, moving the spot to p' needs x' = sqrt(k/p').
  *
  * - `down`: tokens sold to push the price down by `bandPct`, and counter received.
@@ -96,17 +102,18 @@ export interface AmmDepth {
  * - `up`: counter paid to push the price up by `bandPct`, and tokens bought.
  *   x' = x / sqrt(1 + b), counter in = y · (sqrt(1 + b) − 1).
  */
-export function ammDepth(pool: AmmPoolView, bandPct: number, side: 'down' | 'up'): AmmDepth {
+export function ammDepth(pool: AmmPoolView, bandPct: number, side: 'down' | 'up', opts: { includeFee?: boolean } = {}): AmmDepth {
   if (!Number.isFinite(bandPct) || bandPct < 0) throw new RangeError(`ammDepth: bandPct must be a finite non-negative number, got ${bandPct}`);
   const x = pool.tokenReserve;
   const y = pool.counterReserve;
   const b = bandPct / 100;
+  const keep = opts.includeFee ? 1 - pool.feeBp / 10_000 : 1;
   if (x <= 0 || y <= 0) return { bandPct, tokenAmount: 0, counterAmount: 0 };
   if (side === 'down') {
     if (b >= 1) return { bandPct, tokenAmount: Number.POSITIVE_INFINITY, counterAmount: y };
     const s = Math.sqrt(1 - b);
-    return { bandPct, tokenAmount: x * (1 / s - 1), counterAmount: y * (1 - s) };
+    return { bandPct, tokenAmount: (x * (1 / s - 1)) / keep, counterAmount: y * (1 - s) };
   }
   const s = Math.sqrt(1 + b);
-  return { bandPct, tokenAmount: x * (1 - 1 / s), counterAmount: y * (s - 1) };
+  return { bandPct, tokenAmount: x * (1 - 1 / s), counterAmount: (y * (s - 1)) / keep };
 }

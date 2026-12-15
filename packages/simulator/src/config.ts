@@ -3,10 +3,11 @@
  * knobs) plus the analyzer risk card (market depth) and the risk engine's
  * report (the pool and adapter parameters being stress-tested).
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildVenues, costToPushDown, costToPushUp, liquidationLadder, loadRiskConfig, parseRiskCard, type UsdLevel } from '@aegisfi/risk-engine';
+import { buildVenues, costToPushDown, costToPushUp, liquidationLadder, loadRiskConfig, parseRiskCard, type RiskConfig, type UsdLevel } from '@aegisfi/risk-engine';
 import { MIN_REF_INTERVAL_SECS, validateConfig, type AssetConfig } from './adapter.ts';
 import { syntheticPortfolio, type PoolParams } from './model.ts';
 import type { SimContext, YieldBloxInput } from './scenarios.ts';
@@ -307,10 +308,19 @@ export function parseReportInputs(raw: unknown): ReportInputs {
 export interface LoadedInputs {
   config: SimConfig;
   configPath: string;
+  /** The risk-engine config the market ladder (numerics) and the backtest floors were built with. */
+  riskConfig: RiskConfig;
+  /** SHA-256 of the simulator config file's bytes. */
+  configSha256: string;
   cardPath: string;
   reportPath: string;
   report: ReportInputs;
   context: SimContext;
+}
+
+/** SHA-256 (hex) of a risk config's canonical JSON: key order as parsed, which `parseRiskConfig` fixes. */
+export function riskConfigSha256(riskConfig: RiskConfig): string {
+  return createHash('sha256').update(JSON.stringify(riskConfig)).digest('hex');
 }
 
 function readJson(path: string, what: string): unknown {
@@ -322,10 +332,10 @@ function readJson(path: string, what: string): unknown {
 }
 
 /** The market ladder and push costs from the card, the pool from the report. */
-export function buildContext(config: SimConfig, card: unknown, reportRaw: unknown): { report: ReportInputs; context: SimContext } {
+export function buildContext(config: SimConfig, card: unknown, reportRaw: unknown, riskConfig: RiskConfig = loadRiskConfig()): { report: ReportInputs; context: SimContext } {
   const report = parseReportInputs(reportRaw);
   const venues = buildVenues(parseRiskCard(card));
-  const ladder: UsdLevel[] = liquidationLadder(venues, loadRiskConfig().numerics);
+  const ladder: UsdLevel[] = liquidationLadder(venues, riskConfig.numerics);
   const pool = report.pool;
   const portfolio = syntheticPortfolio({ ...config.portfolio, refPriceUsd: pool.refPriceUsd, cFactor: pool.cFactor });
   const collateral = portfolio.reduce((s, p) => s + p.collateralTokens, 0);
@@ -354,11 +364,17 @@ export function buildContext(config: SimConfig, card: unknown, reportRaw: unknow
 }
 
 /** Load the config file and the card and report it points to (paths relative to the config file). */
-export function loadInputs(configPath: string = DEFAULT_SIM_CONFIG_PATH): LoadedInputs {
+export function loadInputs(configPath: string = DEFAULT_SIM_CONFIG_PATH, riskConfig: RiskConfig = loadRiskConfig()): LoadedInputs {
+  let configBytes: Buffer;
+  try {
+    configBytes = readFileSync(configPath);
+  } catch (e) {
+    throw new SimConfigError(`Cannot read simulator config ${configPath}: ${e instanceof Error ? e.message : String(e)}`);
+  }
   const config = parseSimConfig(readJson(configPath, 'simulator config'));
   const base = dirname(resolve(configPath));
   const cardPath = resolve(base, config.inputs.card);
   const reportPath = resolve(base, config.inputs.riskReport);
-  const { report, context } = buildContext(config, readJson(cardPath, 'risk card'), readJson(reportPath, 'risk report'));
-  return { config, configPath, cardPath, reportPath, report, context };
+  const { report, context } = buildContext(config, readJson(cardPath, 'risk card'), readJson(reportPath, 'risk report'), riskConfig);
+  return { config, configPath, riskConfig, configSha256: createHash('sha256').update(configBytes).digest('hex'), cardPath, reportPath, report, context };
 }

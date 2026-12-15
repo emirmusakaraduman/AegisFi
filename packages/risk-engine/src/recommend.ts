@@ -231,7 +231,52 @@ export function recommend(card: RiskCard, assumptions: RiskAssumptions, opts: Re
     return stop('NOT_ELIGIBLE', 'Token decimals are unknown.', ['TOKEN_DECIMALS_UNKNOWN']);
   }
 
+  // A ref_price that rounds to 0 oracle units is no price at all; one with fewer than 5 digits
+  // is coarser than a basis point, so every band computed from it would be off.
+  const refDecimals = card.priceSource.quote?.decimals ?? cfg.adapter.defaultOracleDecimals;
+  const refUnits = BigInt(toFixedPoint(refPrice, refDecimals));
+  if (refUnits === 0n) {
+    findings.push({
+      code: 'REF_PRICE_UNREPRESENTABLE',
+      severity: 'blocking',
+      source: 'engine',
+      message: `The reference price ${refPrice} USD is 0 in the oracle's ${refDecimals} decimals; the adapter would reject ref_price = 0.`,
+    });
+    return stop('NOT_ELIGIBLE', 'The reference price cannot be expressed in the oracle decimals. No parameters.', ['REF_PRICE_UNREPRESENTABLE']);
+  }
+  if (refUnits < 10_000n) {
+    findings.push({
+      code: 'REF_PRICE_COARSE',
+      severity: 'warning',
+      source: 'engine',
+      message: `ref_price is only ${refUnits} oracle units (${refDecimals} decimals): coarser than one basis point, so the bands and caps are rounded noticeably.`,
+    });
+  }
+
   return analyzeAndRecommend(card, assumptions, cfg, setup, assetClass, refPrice, refSource, findings, report);
+}
+
+interface Core {
+  card: RiskCard;
+  a: RiskAssumptions;
+  cfg: RiskConfig;
+  setup: PlannedSetup;
+  assetClass: AssetClass;
+  ref: number;
+  refSource: Analysis['prices']['refSource'];
+  findings: EngineFinding[];
+  report: RiskReport;
+  decimals: number;
+  symbol: string;
+  mid: number | null;
+  oracle: number | null;
+  z: number;
+  T: number;
+  P: number;
+  interval: number;
+  oracleDecimals: number;
+  resolution: number;
+  navOracleDeviation: number | null;
 }
 
 function analyzeAndRecommend(
@@ -255,6 +300,14 @@ function analyzeAndRecommend(
   const interval = cfg.adapter.refUpdateIntervalDays;
   const oracleDecimals = card.priceSource.quote?.decimals ?? cfg.adapter.defaultOracleDecimals;
   const resolution = card.priceSource.quote?.resolution ?? cfg.adapter.defaultResolutionSecs;
+  if (card.priceSource.quote !== null && card.priceSource.quote.resolution === null) {
+    findings.push({
+      code: 'SOURCE_RESOLUTION_DEFAULTED',
+      severity: 'warning',
+      source: 'engine',
+      message: `The price source reports no resolution; max_age and the confirmation window assume ${cfg.adapter.defaultResolutionSecs} s. Check the source's real update interval before using them.`,
+    });
+  }
 
   if (oracle !== null && mid !== null && mid > 0 && Math.abs(oracle / mid - 1) > cfg.prices.maxOracleMarketDeviation) {
     findings.push({
@@ -301,6 +354,29 @@ function analyzeAndRecommend(
     });
   }
 
+  const core: Core = { card, a, cfg, setup, assetClass, ref, refSource, findings, report, decimals, symbol, mid, oracle, z, T, P, interval, oracleDecimals, resolution, navOracleDeviation };
+  const s1 = { ...core, ...assessVolatility(core) };
+  const s2 = { ...s1, ...sizeAdapter(s1) };
+  const s3 = { ...s2, ...sizeSupplyCap(s2) };
+  const s4 = { ...s3, ...analyzeManipulation(s3) };
+  const { analysis, blocking } = s4;
+  report.analysis = analysis;
+
+  if (blocking.length > 0) {
+    report.verdict = {
+      status: 'NOT_ELIGIBLE',
+      summary: 'This token cannot be collateral under these assumptions. No parameters are recommended.',
+      reasons: findings.filter((f) => f.severity === 'blocking').map((f) => `${f.code}: ${f.message}`),
+    };
+    return report;
+  }
+
+  return buildRecommendations(s4);
+}
+
+/** Volatility, the c_factor haircuts from it, and the issuer-power haircut (h_vol, h_iss). */
+function assessVolatility(s: Core) {
+  const { T, a, assetClass, card, cfg, findings, z } = s;
   // --- Volatility and haircuts ---------------------------------------------------
   // Two σ: `sigma` protects lenders (h_vol, stress drop) and takes the card's upper
   // confidence bound; `bandSigma` sizes the adapter's cap, low band and ref step from
@@ -377,6 +453,14 @@ function analyzeAndRecommend(
   const hIssClawback = canClawback ? cfg.haircuts.issuerClawback : 0;
   const hIss = hIssFreeze + hIssClawback;
 
+  return { vol, observed, observedUpper, kurtosis, sigma, sigmaSource, bandSigma, tail, zTail, hVol, canFreeze, canClawback, hIssFreeze, hIssClawback, hIss };
+}
+
+type Volatility = ReturnType<typeof assessVolatility>;
+
+/** Adapter band parameters (cap, hard band, low band, max age, window, ref step) and the manipulation limit on c_factor. */
+function sizeAdapter(s: Core & Volatility) {
+  const { assetClass, bandSigma, card, cfg, findings, interval, mid, oracle, ref, resolution, sigma, z, zTail } = s;
   // --- Adapter band: cap and hard band (independent of the supply cap) -----------------
   if (card.markets.summary.spreadPct === null) {
     findings.push({
@@ -432,6 +516,14 @@ function analyzeAndRecommend(
   const stressDrop = zTail * sigma * Math.sqrt(interval);
   const cManip = floorToStep((1 - stressDrop - cfg.manipulation.safetyMargin) / (1 + cap), cfg.cFactor.step);
 
+  return { halfSpread, aboveRef, drift, intervalMove, driftMove, capNoise, capNeededBps, capBps, cap, capPrice, bandBps, bandPrice, maxAge, windowSecs, lowBandBps, lowBandPrice, refIntervalSecs, stepsPerInterval, refStepBps, refDailyDrift, stressDrop, cManip };
+}
+
+type AdapterSizing = ReturnType<typeof sizeAdapter>;
+
+/** Market ladder, the supply-cap search (the smallest of the candidate limits, iterated to a fixed point), the bounds and the USDC reserve utilization. */
+function sizeSupplyCap(s: Core & Volatility & AdapterSizing) {
+  const { P, a, cManip, capPrice, card, cfg, hIss, hVol, ref, stressDrop } = s;
   // --- Market and supply cap ---------------------------------------------------------------
   const venues = buildVenues(card);
   const ladder = liquidationLadder(venues, cfg.numerics);
@@ -514,6 +606,14 @@ function analyzeAndRecommend(
   const worstCaseLoss = Math.min(maxBorrow, maxUtil * P);
   const jumpRisk = jump && backstop !== null ? { backstopUsd: backstop, coverage: maxBorrow > 0 ? Math.min(1, backstop / maxBorrow) : 1 } : null;
 
+  return { venues, share, sLiq, toCap, cheapestNetToCap, k, jump, backstop, downPoints, buyBasis, trades7d, dailyTokens, sVol, S, binding, cLimitedByManipulation, sale, maxBorrow, borrowShare, mu, maxUtil, util, worstCaseLoss, jumpRisk, hLiq, cHaircut, c, sPool, sManip, sJump };
+}
+
+type SupplyCapSizing = ReturnType<typeof sizeSupplyCap>;
+
+/** The manipulation analysis (upward, downward D12, without the adapter), the findings it produces and the `Analysis` object. */
+function analyzeManipulation(s: Core & Volatility & AdapterSizing & SupplyCapSizing) {
+  const { P, S, T, aboveRef, assetClass, backstop, bandPrice, bandSigma, binding, borrowShare, buyBasis, c, cHaircut, cLimitedByManipulation, cManip, cap, capPrice, card, cfg, cheapestNetToCap, downPoints, drift, findings, hIss, hIssClawback, hIssFreeze, hLiq, hVol, halfSpread, interval, intervalMove, jumpRisk, k, kurtosis, lowBandPrice, maxBorrow, mid, mu, navOracleDeviation, observed, observedUpper, oracle, oracleDecimals, ref, refSource, resolution, sJump, sLiq, sManip, sPool, sVol, sale, share, sigma, sigmaSource, stressDrop, symbol, tail, toCap, trades7d, venues, windowSecs, worstCaseLoss, z, zTail } = s;
   // --- Manipulation analysis ------------------------------------------------------------------
   const gainToCap = S * Math.max(0, capPrice * c - buyBasis);
   const breakEvenDrop = 1 - (1 + cap) * c;
@@ -748,17 +848,14 @@ function analyzeAndRecommend(
     },
     venues: venues.map((v) => ({ id: v.id, kind: v.kind, bestBidUsd: v.bestBidUsd, bestAskUsd: v.bestAskUsd })),
   };
-  report.analysis = analysis;
+  return { gainToCap, breakEvenDrop, toLowBand, tripCheapest, blocking, analysis };
+}
 
-  if (blocking.length > 0) {
-    report.verdict = {
-      status: 'NOT_ELIGIBLE',
-      summary: 'This token cannot be collateral under these assumptions. No parameters are recommended.',
-      reasons: findings.filter((f) => f.severity === 'blocking').map((f) => `${f.code}: ${f.message}`),
-    };
-    return report;
-  }
+type ManipulationAnalysis = ReturnType<typeof analyzeManipulation>;
 
+/** The on-chain configs and the rationale text of every recommendation, and the RECOMMENDED verdict. */
+function buildRecommendations(s: Core & Volatility & AdapterSizing & SupplyCapSizing & ManipulationAnalysis): RiskReport {
+  const { findings, P, S, T, aboveRef, analysis, assetClass, bandBps, bandPrice, bandSigma, binding, borrowShare, breakEvenDrop, c, cHaircut, cLimitedByManipulation, cManip, canClawback, canFreeze, cap, capBps, capNeededBps, capNoise, capPrice, card, cfg, cheapestNetToCap, dailyTokens, decimals, driftMove, gainToCap, hIss, hIssClawback, hIssFreeze, hLiq, hVol, halfSpread, interval, intervalMove, jump, jumpRisk, k, kurtosis, lowBandBps, lowBandPrice, maxAge, maxBorrow, maxUtil, mid, mu, observed, oracle, oracleDecimals, ref, refDailyDrift, refIntervalSecs, refSource, refStepBps, report, resolution, sJump, sLiq, sManip, sPool, sVol, setup, share, sigma, sigmaSource, stepsPerInterval, stressDrop, symbol, tail, toCap, toLowBand, tripCheapest, util, vol, windowSecs, worstCaseLoss, z, zTail } = s;
   // --- Recommendations -----------------------------------------------------------------------
   const minCollateralUsd = Math.max(cfg.minCollateral.floorUsd, cfg.minCollateral.liquidationFixedCostUsd / cfg.minCollateral.liquidatorProfitRate);
   const rw = cfg.rwaReserve;

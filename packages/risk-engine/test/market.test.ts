@@ -1,3 +1,4 @@
+import { ammDepth, type AmmPoolView } from '@aegisfi/analyzer';
 import { describe, expect, it } from 'vitest';
 import {
   ammBidLevels,
@@ -150,5 +151,38 @@ describe('push costs', () => {
     expect(costs.cheapest).toMatchObject({ venue: 'sdex:native', grossUsd: 0, free: true });
     expect(costs.allVenues.grossUsd).toBeCloseTo(5_000 * 1.01 + 5_000 * 1.05, 6);
     expect(costToPushUp(buildVenues(card), 3.5, 1).cheapest!.venue).toBe(`sdex:native`);
+  });
+});
+
+describe('analyzer ammDepth and the engine push costs agree on the fee', () => {
+  const amm = { tokenReserve: 1_000, counterReserve: 1_085, counterUsd: 1, feeBp: 30 };
+  const venue: Venue = { id: 'amm:p', kind: 'amm', quote: 'USDC', quoteUsd: 1, bids: [], asks: [], bestBidUsd: null, bestAskUsd: null, truncated: false, amm: { ...amm, spotUsd: 1.085 } };
+  const view: AmmPoolView = { id: 'p', protocol: 'classic', counter: 'USDC', tokenReserve: amm.tokenReserve, counterReserve: amm.counterReserve, spotPrice: 1.085, feeBp: amm.feeBp, totalShares: null, trustlines: null };
+
+  it('up: ammDepth(includeFee) counter paid equals pushUpCost gross; the default is the fee-free price impact', () => {
+    const d = ammDepth(view, 10, 'up', { includeFee: true });
+    const c = pushUpCost(venue, 1.085 * 1.1, 1.085);
+    expect(c.grossUsd).toBeCloseTo(d.counterAmount, 9);
+    expect(c.tokens).toBeCloseTo(d.tokenAmount, 9);
+    expect(ammDepth(view, 10, 'up').counterAmount * (1 / 0.997)).toBeCloseTo(d.counterAmount, 9);
+  });
+
+  it('down: ammDepth(includeFee) tokens sold equal pushDownCost tokens; the counter received is unchanged by the fee', () => {
+    const d = ammDepth(view, 10, 'down', { includeFee: true });
+    const c = pushDownCost(venue, 1.085 * 0.9, 1.085);
+    expect(c.tokens).toBeCloseTo(d.tokenAmount, 9);
+    expect(c.grossUsd).toBeCloseTo(d.counterAmount, 9);
+    expect(ammDepth(view, 10, 'down').counterAmount).toBe(d.counterAmount);
+  });
+});
+
+describe('toBlendRatio rounds down (safety parameters never round up)', () => {
+  it('floors, with float noise tolerance', () => {
+    expect(toBlendRatio(0.83)).toBe(8_300_000);
+    expect(toBlendRatio(0.1 + 0.2)).toBe(3_000_000); // 0.30000000000000004
+    expect(toBlendRatio(0.82999999)).toBe(8_299_999);
+    expect(toBlendRatio(0.99999999)).toBe(9_999_999);
+    expect(toBlendRatio(1)).toBe(10_000_000);
+    expect(toBlendRatio(0.00000019)).toBe(1);
   });
 });

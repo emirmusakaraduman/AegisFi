@@ -151,7 +151,7 @@ export function paramsFrom(inputs: LoadedInputs, assetClass = 'tokenized_treasur
   const rep = JSON.parse(readFileSync(inputs.reportPath, 'utf8')) as { analysis?: { haircuts?: { hVol?: { zScore?: number; dailyVolatility?: number } } } };
   const hv = rep.analysis?.haircuts?.hVol;
   if (!hv || !(hv.zScore! > 0) || !(hv.dailyVolatility! > 0)) throw new BacktestError('the risk report has no analysis.haircuts.hVol.zScore / dailyVolatility');
-  const floor = loadRiskConfig().volatility.dailyFloor[assetClass as keyof ReturnType<typeof loadRiskConfig>['volatility']['dailyFloor']];
+  const floor = inputs.riskConfig.volatility.dailyFloor[assetClass as keyof ReturnType<typeof loadRiskConfig>['volatility']['dailyFloor']];
   if (!(floor > 0)) throw new BacktestError(`no volatility floor for the asset class ${assetClass}`);
   const a = inputs.context.pool.adapter;
   return { z: hv.zScore!, dailyFloor: floor, reportSigma: hv.dailyVolatility!, cFactor: inputs.context.pool.cFactor, capBps: a.capBps, hardBandBps: a.hardBandBps, lowBandBps: a.lowBandBps, ...DEFAULT_BACKTEST_PARAMS };

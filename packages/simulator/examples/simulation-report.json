@@ -1,11 +1,19 @@
 {
   "schema": "aegisfi.simulation-report",
   "schemaVersion": "1.8.0",
-  "generatedAt": "2026-12-12T14:48:45.410Z",
+  "generatedAt": "2026-12-15T09:38:44.432Z",
   "inputs": {
     "config": "config/sim-config.json",
     "card": "../analyzer/examples/ustry-mainnet.json",
-    "riskReport": "../risk-engine/examples/ustry-mainnet-report.json"
+    "riskReport": "../risk-engine/examples/ustry-mainnet-report.json",
+    "snapshot": {
+      "simConfigSha256": "f8abbf7ee753d8d0324c2a576529f8523fd0d94513f4267784e3f3923784537a",
+      "riskConfigSha256": "76337beafad59c647bd945f0f4798bbc47b7e5204c67f53dd25272f0510d8027",
+      "riskNumerics": {
+        "ammPriceStep": 0.0025,
+        "ammMaxMove": 0.99
+      }
+    }
   },
   "pool": {
     "symbol": "USTRY",
@@ -1659,7 +1667,7 @@
           "id": "nav-drift-ref-steps",
           "label": "Ref stepped ≤ 50 bps every 1 h (D13) · AegisFi adapter",
           "oracle": "aegis",
-          "oraclePriceUsd": 1.05074736131613,
+          "oraclePriceUsd": 1.05074736084,
           "marketPriceUsd": 1.0507473613161282,
           "liquidatablePositions": 0,
           "liquidatedPositions": 0,

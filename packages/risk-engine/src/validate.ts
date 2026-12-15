@@ -22,6 +22,7 @@ export function reserveConfigErrors(c: ReserveConfigOnChain): string[] {
     if (!Number.isInteger(c[k]) || c[k] < 0 || c[k] > 0xffff_ffff) errors.push(`${k} must be a u32`);
   }
   if (!/^\d+$/.test(c.supply_cap)) errors.push('supply_cap must be a non-negative integer');
+  else if (BigInt(c.supply_cap) >= 2n ** 127n) errors.push('supply_cap does not fit i128');
   return errors;
 }
 

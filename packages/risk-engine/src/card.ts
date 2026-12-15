@@ -111,7 +111,7 @@ const CARD: Record<string, Check> = {
     error: stringOrNull,
     priceUsd: numberOrNull,
     ageSecs: numberOrNull,
-    quote: nullable(shape({ decimals: number, resolution: number })),
+    quote: nullable(shape({ decimals: number, resolution: numberOrNull })),
   }),
   liquidation: shape({ level: string, findings: array(finding) }),
   warnings: array(finding),

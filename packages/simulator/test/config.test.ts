@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -157,5 +158,26 @@ describe('cli', () => {
     writeFileSync(badPath, JSON.stringify(base));
     expect(main(['--config', badPath])).toBe(2);
     vi.restoreAllMocks();
+  });
+});
+
+describe('config snapshot in the report', () => {
+  it('records the sim config bytes and the risk config used, and a different risk config changes the hash and the ladder', async () => {
+    const { loadInputs, riskConfigSha256 } = await import('../src/config.ts');
+    const { runAll } = await import('../src/report.ts');
+    const { loadRiskConfig } = await import('@aegisfi/risk-engine');
+    const a = loadInputs();
+    const ra = runAll(a, new Date(0));
+    expect(ra.inputs.snapshot.simConfigSha256).toBe(createHash('sha256').update(readFileSync(DEFAULT_SIM_CONFIG_PATH)).digest('hex'));
+    expect(ra.inputs.snapshot.riskConfigSha256).toBe(riskConfigSha256(loadRiskConfig()));
+    expect(ra.inputs.snapshot.riskNumerics).toEqual({ ammPriceStep: a.riskConfig.numerics.ammPriceStep, ammMaxMove: a.riskConfig.numerics.ammMaxMove });
+
+    const other = clone(loadRiskConfig());
+    other.numerics.ammPriceStep = other.numerics.ammPriceStep * 2;
+    const b = loadInputs(DEFAULT_SIM_CONFIG_PATH, other);
+    const rb = runAll(b, new Date(0));
+    expect(rb.inputs.snapshot.riskConfigSha256).not.toBe(ra.inputs.snapshot.riskConfigSha256);
+    expect(rb.inputs.snapshot.riskNumerics.ammPriceStep).toBe(other.numerics.ammPriceStep);
+    expect(b.context.ladder).not.toEqual(a.context.ladder);
   });
 });

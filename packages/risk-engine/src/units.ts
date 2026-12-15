@@ -44,9 +44,13 @@ export function toFixedPoint(value: number, decimals: number): string {
   return BigInt(`${int}${frac}`).toString();
 }
 
-/** A Blend 7-decimal ratio (c_factor, util, ...) as the u32 the contract stores. */
+/**
+ * A Blend 7-decimal ratio (c_factor, util, max_util, rates) as the u32 the contract stores.
+ * Rounds DOWN (a c_factor or max_util must never round up past what the model allows), with
+ * a 1e-6 unit tolerance so float noise does not take 0.83 to 8299999.
+ */
 export function toBlendRatio(x: number): number {
-  return Math.round(x * 1e7);
+  return Math.floor(x * 1e7 + 1e-6);
 }
 
 export function fmtUsd(n: number): string {

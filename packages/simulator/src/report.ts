@@ -4,7 +4,7 @@
  */
 import { relative } from 'node:path';
 import { capPrice } from './adapter.ts';
-import type { LoadedInputs } from './config.ts';
+import { riskConfigSha256, type LoadedInputs } from './config.ts';
 import { fromOracleUnits, totalDebt } from './model.ts';
 import { SCENARIO_IDS } from './scenario-list.ts';
 import { auctionDynamics, backstopStress, breakerAttack, cascade, downwardPush, holdAboveBand, interestAccrual, navDriftThenDrop, navMove, crashDay } from './attacks.ts';
@@ -21,7 +21,13 @@ export interface SimulationReport {
   schema: typeof SIM_REPORT_SCHEMA;
   schemaVersion: typeof SIM_REPORT_VERSION;
   generatedAt: string;
-  inputs: { config: string; card: string; riskReport: string };
+  inputs: {
+    config: string;
+    card: string;
+    riskReport: string;
+    /** What the numbers depend on, so a report made with another config can be told apart (added without a version bump: additive). */
+    snapshot: { simConfigSha256: string; riskConfigSha256: string; riskNumerics: { ammPriceStep: number; ammMaxMove: number } };
+  };
   pool: {
     symbol: string;
     riskVerdict: string;
@@ -93,7 +99,16 @@ export function runAll(inputs: LoadedInputs, now: Date = new Date()): Simulation
     schema: SIM_REPORT_SCHEMA,
     schemaVersion: SIM_REPORT_VERSION,
     generatedAt: now.toISOString(),
-    inputs: { config: rel(inputs.configPath), card: rel(inputs.cardPath), riskReport: rel(inputs.reportPath) },
+    inputs: {
+      config: rel(inputs.configPath),
+      card: rel(inputs.cardPath),
+      riskReport: rel(inputs.reportPath),
+      snapshot: {
+        simConfigSha256: inputs.configSha256,
+        riskConfigSha256: riskConfigSha256(inputs.riskConfig),
+        riskNumerics: { ammPriceStep: inputs.riskConfig.numerics.ammPriceStep, ammMaxMove: inputs.riskConfig.numerics.ammMaxMove },
+      },
+    },
     pool: {
       symbol: report.symbol,
       riskVerdict: report.verdict,

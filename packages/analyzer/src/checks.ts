@@ -315,6 +315,13 @@ export function evaluateWarnings(f: CheckFacts, t: AnalyzerThresholds): Finding[
   if (ps.quote !== null && ps.priceUsd === null) {
     out.push({ code: 'ORACLE_BASE_NOT_USD', severity: 'info', message: `Oracle base ${ps.quote.base} is not USD/USDC; USD conversion skipped.` });
   }
+  if (ps.quote?.resolution === null) {
+    out.push({
+      code: 'ORACLE_RESOLUTION_UNKNOWN',
+      severity: 'warning',
+      message: 'The oracle has no readable resolution(). Downstream recommendations assume the default source resolution for max_age and the confirmation window; check the real update interval.',
+    });
+  }
   if (f.plannedSetup.referenceNavUsd === null) {
     out.push({
       code: 'NO_REFERENCE_NAV',

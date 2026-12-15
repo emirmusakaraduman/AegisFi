@@ -76,6 +76,20 @@ export function sourceUnits(refPrice: bigint, factor: number): bigint {
   return (refPrice * BigInt(Math.round(factor * 1e9))) / 1_000_000_000n;
 }
 
+/**
+ * A USD price as oracle units, rounded to `gridDigits` decimals (never more than the oracle has).
+ * Throws instead of returning 0 or failing with a RangeError deep inside BigInt: a price that
+ * rounds to 0 at this grid (below 0.0001 USD for the default grid) cannot be a ref_price.
+ */
+export function usdToOracleUnits(usd: number, decimals: number, gridDigits = 4): bigint {
+  if (!Number.isFinite(usd) || !(usd > 0)) throw new RangeError(`price ${usd} USD must be a positive number`);
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 30) throw new RangeError(`oracle decimals ${decimals} must be an integer in [0, 30]`);
+  const digits = Math.min(gridDigits, decimals);
+  const units = BigInt(Math.round(usd * 10 ** digits)) * 10n ** BigInt(decimals - digits);
+  if (units <= 0n) throw new RangeError(`price ${usd} USD is below the ${10 ** -digits} USD resolution of this model and would become ref_price 0`);
+  return units;
+}
+
 export function fromOracleUnits(v: bigint, decimals: number): number {
   return Number(v) / 10 ** decimals;
 }

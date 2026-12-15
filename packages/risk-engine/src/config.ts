@@ -193,9 +193,34 @@ export class ConfigError extends Error {
 
 type Path = string;
 
+/** Objects handed out by `obj` during one parse: the keys read from each, to report any key nobody read. */
+interface Seen {
+  path: Path;
+  target: Record<string, unknown>;
+  read: Set<string>;
+}
+let seen: Seen[] | null = null;
+
 function obj(v: unknown, path: Path): Record<string, unknown> {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new ConfigError(`${path} must be an object`);
-  return v as Record<string, unknown>;
+  const target = v as Record<string, unknown>;
+  if (seen === null) return target;
+  const entry: Seen = { path, target, read: new Set() };
+  seen.push(entry);
+  return new Proxy(target, {
+    get(t, key, receiver) {
+      if (typeof key === 'string') entry.read.add(key);
+      return Reflect.get(t, key, receiver);
+    },
+  });
+}
+
+/** A key nobody read is a typo or a removed setting: silently ignoring it would run on a default the author did not intend. */
+function rejectUnknownKeys(entries: Seen[]): void {
+  for (const e of entries) {
+    const unknown = Object.keys(e.target).filter((k) => !e.read.has(k));
+    if (unknown.length > 0) throw new ConfigError(`${e.path} has unknown key(s): ${unknown.join(', ')}`);
+  }
 }
 
 function num(o: Record<string, unknown>, key: string, path: Path, min: number, max: number, opts: { minExclusive?: boolean; integer?: boolean } = {}): number {
@@ -244,6 +269,18 @@ function bool(o: Record<string, unknown>, key: string, path: Path): boolean {
 
 /** Validate a parsed config. Throws ConfigError with the offending path. */
 export function parseRiskConfig(raw: unknown): RiskConfig {
+  const entries: Seen[] = [];
+  seen = entries;
+  try {
+    const config = parseKnownKeys(raw);
+    rejectUnknownKeys(entries);
+    return config;
+  } finally {
+    seen = null;
+  }
+}
+
+function parseKnownKeys(raw: unknown): RiskConfig {
   const r = obj(raw, 'config');
   if (typeof r['version'] !== 'string') throw new ConfigError('config.version must be a string');
 
@@ -324,7 +361,8 @@ export function parseRiskConfig(raw: unknown): RiskConfig {
       maxMaxAgeSecs: num(ad, 'maxMaxAgeSecs', 'adapter', 1, BLEND_MAX_PRICE_AGE_SECS - 1, { integer: true }),
       defaultResolutionSecs: num(ad, 'defaultResolutionSecs', 'adapter', 1, BLEND_MAX_PRICE_AGE_SECS, { integer: true }),
       defaultOracleDecimals: num(ad, 'defaultOracleDecimals', 'adapter', 0, 18, { integer: true }),
-      debtAssetRefPrice: num(ad, 'debtAssetRefPrice', 'adapter', 0, 1e6, { minExclusive: true }),
+      // D2: the debt asset (USDC) is a fixed-price asset worth one dollar; anything far from 1 is a typo that would misprice every borrow.
+      debtAssetRefPrice: num(ad, 'debtAssetRefPrice', 'adapter', 0.95, 1.05),
       windowSecs: num(ad, 'windowSecs', 'adapter', 0, BLEND_MAX_PRICE_AGE_SECS - 1, { integer: true }),
       lowBandMoveMultiple: num(ad, 'lowBandMoveMultiple', 'adapter', 0, 1000, { minExclusive: true }),
       minLowBandBps: num(ad, 'minLowBandBps', 'adapter', 0, 10_000, { integer: true }),
