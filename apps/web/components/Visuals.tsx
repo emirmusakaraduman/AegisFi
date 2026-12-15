@@ -14,11 +14,11 @@ export function CeilingChart() {
         ))}
       </g>
       <path d={`${market} L380 34 L470 30 L480 296 L520 291 L580 295`} fill="none" stroke="#ff7a66" strokeWidth="2.5" strokeLinejoin="round" />
-      <line x1="20" x2="580" y1="266" y2="266" stroke="#FDDA24" strokeWidth="1.5" strokeDasharray="6 6" />
-      <path d={`${market} L380 266 L476 266 L480 296 L520 291 L580 295`} fill="none" stroke="#FDDA24" strokeWidth="4" strokeLinejoin="round" />
+      <line x1="20" x2="580" y1="266" y2="266" stroke="#fdda24" strokeWidth="1.5" strokeDasharray="6 6" />
+      <path d={`${market} L380 266 L476 266 L480 296 L520 291 L580 295`} fill="none" stroke="#fdda24" strokeWidth="4" strokeLinejoin="round" />
       <circle cx="380" cy="34" r="5" fill="#ff7a66" />
       <text x="392" y="26" fill="#ff9d8c" fontSize="15">source price ×100</text>
-      <text x="24" y="256" fill="#FDDA24" fontSize="15">cap $1.071 · the most Blend can see</text>
+      <text x="24" y="256" fill="#fdda24" fontSize="15">cap $1.071 · the most Blend can see</text>
       <text x="24" y="330" fill="#ffffff" fontSize="15">reference ≈ $1.05</text>
     </svg>
   );
@@ -123,9 +123,9 @@ export function ParamsPanel({ report, status }: { report: RiskReport | null; sta
       {rows.map(([k, v, f], i) => (
         <g key={k} transform={`translate(48 ${108 + i * 46})`}>
           <text x="0" y="0" fill="#ffffff" fontSize="15">{k}</text>
-          <text x="304" y="0" fill="#FDDA24" fontSize="15" textAnchor="end" fontWeight="500">{v}</text>
+          <text x="304" y="0" fill="#fdda24" fontSize="15" textAnchor="end" fontWeight="500">{v}</text>
           <rect x="0" y="12" width="304" height="4" rx="2" fill="rgba(255,255,255,0.12)" />
-          <rect x="0" y="12" width={304 * f} height="4" rx="2" fill="#FDDA24" />
+          <rect x="0" y="12" width={304 * f} height="4" rx="2" fill="#fdda24" />
           <circle cx={304 * f} cy="14" r="7" fill="#fbf7ee" />
         </g>
       ))}
@@ -140,9 +140,9 @@ export function BoundPanel({ notes = [] }: { notes?: readonly string[] }) {
       <line x1="40" x2="360" y1="212" y2="212" stroke="rgba(243,237,224,0.3)" />
       <text x="360" y="30" fill="#ffffff" fontSize="13" textAnchor="end">USDC borrowed</text>
       <rect x="80" y="40" width="96" height="172" fill="#ff7a66" fillOpacity="0.7" />
-      <rect x="224" y="192" width="96" height="20" fill="#f0c75e" />
+      <rect x="224" y="192" width="96" height="20" fill="#fdda24" />
       <text x="128" y="30" fill="#ff9d8c" fontSize="16" textAnchor="middle">1,000,196.70</text>
-      <text x="272" y="180" fill="#f0c75e" fontSize="16" textAnchor="middle">11,140.97</text>
+      <text x="272" y="180" fill="#fdda24" fontSize="16" textAnchor="middle">11,140.97</text>
       <text x="128" y="234" fill="#ffffff" fontSize="14" textAnchor="middle">no adapter</text>
       <text x="272" y="234" fill="#ffffff" fontSize="14" textAnchor="middle">with AegisFi</text>
       {notes.map((n, i) => (

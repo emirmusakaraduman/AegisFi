@@ -395,7 +395,7 @@ export function ParamsScreen(props: {
               <div className="tile-label">{L('Lower alert line (below: passes at once, monitor alerted)', 'Alt uyarı çizgisi (altında: hemen geçer, monitör uyarılır)')}</div>
               <div className="tile-value">{applied.derived.lowBandPriceUsd === null ? L('off', 'kapalı') : price(applied.derived.lowBandPriceUsd)}</div>
             </div>
-            <div className="tile hero">
+            <div className="tile tile-feature">
               <div className="tile-label"><Gl k="B_max" />: {L('the most anyone can borrow against this token', 'bu token karşılığında herkesin alabileceği en yüksek borç')}</div>
               <div className="tile-value">{usd(applied.derived.maxBorrowUsd)}</div>
               <div className="tile-sub">supply_cap × {L('cap price', 'tavan fiyat')} × c_factor · {L(`${pct(applied.derived.maxBorrowShareOfPool)} of the pool`, `havuzun ${pct(applied.derived.maxBorrowShareOfPool)}'i`)}</div>
