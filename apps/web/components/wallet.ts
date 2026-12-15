@@ -19,7 +19,7 @@ export interface Wallet {
   sign(xdr: string): Promise<string>;
 }
 
-const freighter = () => import('@stellar/freighter-api');
+const freighter = () => import('@stellar/varial-sdk');
 
 export async function connectFreighter(): Promise<Wallet> {
   const { getNetworkDetails, isConnected, requestAccess, signTransaction } = await freighter();

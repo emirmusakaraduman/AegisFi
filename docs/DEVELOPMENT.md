@@ -43,9 +43,8 @@ Property tests in `contracts/aegis-adapter/src/test/properties.rs` use fixed
 seeds. `AEGIS_PROP_SEED=<number> cargo test -p aegis-adapter properties` mixes in
 a seed; CI sets a random one and prints it, so a failure reproduces.
 
-CI also uploads page screenshots (375, 768, 1440 px) as an artifact. There is no
-Rust coverage job yet: the contract tests import the release wasm, so
-`cargo llvm-cov` needs the stellar-cli build step first. The Freighter end-to-end test
+CI also uploads page screenshots (375, 768, 1440 px) as an artifact. The contracts job also prints Rust line
+coverage (informational, `continue-on-error`, after the wasm is built). The Freighter end-to-end test
 (`pnpm --filter @aegisfi/web e2e:freighter`) is **not** in CI: it needs the
 Freighter extension, a funded testnet account and the project's `.env` keys,
 none of which belong on a shared runner. Run it by hand before a release.

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bandOf, boundPrice, capPrice, checkPrice, checkPriceNav, lastprice, pokeStored, refCoversRecords, refCoversSource, standbyPrice, storable, usableStored, validateConfig, withinStep, type AssetConfig, type PriceData } from '../src/adapter.ts';
+import { bandOf, boundPrice, capPrice, checkPrice, checkPriceNav, lastprice, pokeStored, refCoversRecords, refCoversSource, refMove, standbyPrice, storable, usableStored, validateConfig, withinStep, type AssetConfig, type PriceData } from '../src/adapter.ts';
 
 /**
  * Vectors written by the contract's own test
@@ -21,6 +21,7 @@ interface Fixture {
   refCoversRecords: { config: ConfigJson; newRef: string; records: { price: string; timestamp: string }[]; now: string; allowed: boolean }[];
   withinStep: { old: string; new: string; stepBps: number; allowed: boolean }[];
   boundPrice: { config: ConfigJson; price: PdJson; result: PdJson }[];
+  refMoves: { config: ConfigJson; newRef: string; latest: PdJson; history: NonNullable<PdJson>[]; now: string; result: string }[];
   sequences: { config: ConfigJson; steps: { now: string; wrote: PdJson; latest: PdJson; history: NonNullable<PdJson>[]; op: 'read' | 'poke'; result: PdJson; stored: PdJson }[] }[];
   nav: { config: ConfigJson; source: PdJson; history: NonNullable<PdJson>[]; stored: PdJson; nav: PdJson; now: string; result: PdJson; held: boolean }[];
   standby: { config: ConfigJson; stored: PdJson; nav: PdJson; now: string; result: PdJson }[];
@@ -205,6 +206,22 @@ describe('TypeScript adapter == Soroban contract', () => {
     expect(fixture.withinStep.some((v) => !v.allowed)).toBe(true);
     for (const v of fixture.boundPrice) expect(show(boundPrice(cfg(v.config), pd(v.price)!)), JSON.stringify(v)).toEqual(v.result);
     expect(fixture.boundPrice.length).toBeGreaterThan(20);
+  });
+
+  it('set_ref_price: every outcome of the contract equals refMove', () => {
+    const seen = new Set<string>();
+    for (const v of fixture.refMoves) {
+      const c = cfg(v.config);
+      const now = BigInt(v.now);
+      const latest = pd(v.latest);
+      // The contract reads the source's latest price and counts it only when it is fresh.
+      const fresh = latest !== null && latest.price > 0n && latest.timestamp <= now && now - latest.timestamp <= c.maxAgeSecs ? latest.price : null;
+      const window = { records: v.history.map((r) => ({ price: BigInt(r.price), timestamp: BigInt(r.timestamp) })), now };
+      expect(refMove(c, BigInt(v.newRef), fresh, window), JSON.stringify(v)).toBe(v.result);
+      seen.add(v.result);
+    }
+    // The vectors reach every outcome, so a change that drops one cannot pass unseen.
+    expect([...seen].sort()).toEqual(['FixedRefLocked', 'InvalidConfig', 'RefBelowSource', 'RefStepTooLarge', 'ok']);
   });
 
   it('validate: what set_asset_config accepts', () => {

@@ -33,7 +33,7 @@ a { color: var(--gold); text-underline-offset: 3px; }
 @media (max-width: 560px) { .modes { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: var(--r-lg); } .mode { padding: 8px 10px; font-size: var(--fs-base); border-radius: 10px; } .step { padding: 12px; gap: 10px; } .step-n { width: 30px; height: 30px; } .step-label { font-size: var(--fs-base); } }
 
 /* ---------- Panels & layout ---------- */
-.panel { position: relative; overflow-wrap: break-word; min-width: 0; background: var(--glass-raised); border: 1px solid var(--hairline); border-radius: 0; padding: 26px 28px; margin-bottom: 10px; backdrop-filter: blur(14px) saturate(120%); -webkit-backdrop-filter: blur(14px) saturate(120%); text-shadow: none; }
+.panel { position: relative; overflow-wrap: break-word; min-width: 0; background: var(--glass-raised); border: 1px solid var(--hairline); border-radius: var(--r-surface); padding: 26px 28px; margin-bottom: 10px; backdrop-filter: blur(14px) saturate(120%); -webkit-backdrop-filter: blur(14px) saturate(120%); text-shadow: none; }
 .panel > h2:first-child { margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--hairline); }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--hairline); }
 .card-head h2 { margin: 0; }

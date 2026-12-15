@@ -511,7 +511,7 @@ From `stellar_asset_contract/balance.rs`:
 | Blend v2 build | soroban-sdk 22.0.7, Rust 1.81, `wasm32-unknown-unknown` (already deployed; unaffected) |
 | `@stellar/stellar-sdk` | 17.5.0 |
 | `@blend-capital/blend-sdk` | 4.0.0 |
-| `@stellar/freighter-api` | 6.0.1 |
+| `@stellar/varial-sdk` (formerly freighter-api) | 7.0.0 |
 | Next.js | 16.5.0 |
 | TypeScript | 7.0.2 is `latest` (native compiler); we pin 6.0.x for tool compatibility |
 | Stellar CLI | 30.0.1 (stellar-xdr 30.0.0) |
@@ -1074,7 +1074,7 @@ regenerated, and the TS tests until the copy matches.
 
 ### 19.1 Architecture
 
-- Next.js 16.5.0 (App Router, Turbopack), React 19.3, `@stellar/freighter-api` 6.0.1,
+- Next.js 16.5.0 (App Router, Turbopack), React 19.3, `@stellar/varial-sdk` 7.0.0,
   stellar-sdk 17.5.0. The workspace packages are loaded from `dist/` as
   `serverExternalPackages`, so their `import.meta.url` config lookups keep working.
   They run only on the server; the browser gets JSON.
@@ -1218,7 +1218,7 @@ server, which holds testnet signing keys.
 
 ### 19.7 Freighter end to end (2026-12-04)
 
-**Protocol.** freighter-api 6.0.1 (`build/index.min.js`) talks to the extension
+**Protocol.** varial-sdk 7.0.0 (`build/index.min.js`; Freighter was renamed Varial, the wire protocol is unchanged) talks to the extension
 only through `window.postMessage`.
 
 - The request is `{ source: 'FREIGHTER_EXTERNAL_MSG_REQUEST', messageId, type, ... }`.
@@ -1271,7 +1271,7 @@ manual check is listed in `apps/web/README.md`.
 - **Name:** "Varial Wallet", not "Freighter".
 - **Description:** "non-custodial Stellar wallet".
 - **Content script:** runs on `<all_urls>` at `document_start`.
-- **Protocol:** the same as freighter-api's.
+- **Protocol:** the same as varial-sdk's.
   - Message sources: `FREIGHTER_EXTERNAL_MSG_REQUEST` and
     `FREIGHTER_EXTERNAL_MSG_RESPONSE`.
   - Response field: `messagedId`.
@@ -1279,7 +1279,7 @@ manual check is listed in `apps/web/README.md`.
 - **References:** 39 to stellar.org, none to freighter.app.
 
 The same store ID and the same protocol point to Freighter under a new name.
-The app's `@stellar/freighter-api` 6.0.1 calls therefore apply to it unchanged.
+The app's `@stellar/varial-sdk` 7.0.0 calls therefore apply to it unchanged.
 
 **Manual run with the real extension (2026-12-04, Opera GX + Varial 5.53.1 on
 Test Net).** The user ran screens 1–4 and approved each signature in the

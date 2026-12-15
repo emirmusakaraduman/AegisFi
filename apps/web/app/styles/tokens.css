@@ -33,6 +33,7 @@
   --radius: 4px;
   /* Radius scale: square cards on the landing, 8px controls in the workbench, pills for badges. */
   --r-0: 0;
+  --r-surface: 4px; /* cards, panels and status bars, on the landing and in the workbench alike */
   --r-sm: 6px;
   --r-md: 8px;
   --r-lg: 14px;

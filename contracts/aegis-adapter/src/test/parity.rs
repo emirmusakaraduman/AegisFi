@@ -629,6 +629,83 @@ fn generate() -> String {
         }
     }
 
+    // `set_ref_price` through the contract (D13, D14, D16): every outcome of the
+    // ref updater's call, with no source, a fresh or stale latest price and a
+    // window of records. A fresh asset each time, so the step interval (which the
+    // TypeScript `refMove` leaves out on purpose) never applies.
+    let mut ref_moves = Vec::new();
+    let mut moves_cfgs = named_configs();
+    moves_cfgs.push(fixed_one());
+    for c in moves_cfgs {
+        let r = c.ref_price;
+        let new_refs: [i128; 11] = [
+            0,
+            -1,
+            r / 2,
+            r * 80 / 100,
+            r * 95 / 100,
+            r * 99 / 100,
+            r,
+            r * 101 / 100,
+            r * 150 / 100,
+            r * 1_000,
+            i128::MAX / 2,
+        ];
+        // (records written oldest to newest as (percent of ref, seconds ago))
+        let sources: [&[(i128, u64)]; 6] = [
+            &[],
+            &[(100, 10)],
+            &[(40, 10)],
+            &[(100, 100_000)],
+            &[(300, 600), (95, 300), (96, 10)],
+            &[(100, 900), (70, 500), (100, 10)],
+        ];
+        for recs in sources {
+            // MAX_ASSETS bounds one adapter: a new one per source scenario.
+            let s = setup();
+            s.env.ledger().set_timestamp(NOW);
+            for new_ref in new_refs {
+                let asset = Asset::Stellar(Address::generate(&s.env));
+                s.adapter.set_asset_config(&asset, &c);
+                for (pct, ago) in recs {
+                    s.source_price(&asset, r * pct / 100, NOW - ago);
+                }
+                let latest = s
+                    .mock
+                    .lastprice(&to_mock(&asset))
+                    .map(|x| pd(x.price, x.timestamp));
+                let history: Vec<PriceData> = s
+                    .mock
+                    .prices(&to_mock(&asset), &MAX_WINDOW_RECORDS)
+                    .map(|rs| rs.iter().map(|x| pd(x.price, x.timestamp)).collect())
+                    .unwrap_or_default();
+                let outcome = match s.adapter.try_set_ref_price(&asset, &new_ref) {
+                    Ok(Ok(())) => "ok",
+                    Err(Ok(e)) => [
+                        ("FixedRefLocked", AdapterError::FixedRefLocked),
+                        ("RefBelowSource", AdapterError::RefBelowSource),
+                        ("RefStepTooLarge", AdapterError::RefStepTooLarge),
+                        ("InvalidConfig", AdapterError::InvalidConfig),
+                    ]
+                    .into_iter()
+                    .find(|(_, code)| e == (*code).into())
+                    .map(|(name, _)| name)
+                    .unwrap_or_else(|| panic!("unexpected set_ref_price error {e:?}")),
+                    other => panic!("unexpected set_ref_price outcome {other:?}"),
+                };
+                ref_moves.push(format!(
+                    "{{\"config\":{},\"newRef\":\"{}\",\"latest\":{},\"history\":{},\"now\":\"{}\",\"result\":\"{}\"}}",
+                    cfg_json(&c),
+                    new_ref,
+                    pd_json(&latest),
+                    hist_json(&history),
+                    NOW,
+                    outcome
+                ));
+            }
+        }
+    }
+
     // Stateful sequences through the contract (D15, D16): source writes,
     // reads and pokes over time, with the stored price after each step.
     let mut sequences = Vec::new();
@@ -875,7 +952,7 @@ fn generate() -> String {
         .collect();
 
     format!(
-        "{{\n\"generatedBy\":\"contracts/aegis-adapter/src/test.rs parity::adapter_vectors_match_the_fixture\",\n\"checkPrice\":[\n{}\n],\n\"lastprice\":[\n{}\n],\n\"window\":[\n{}\n],\n\"stored\":[\n{}\n],\n\"storable\":[\n{}\n],\n\"refCovers\":[\n{}\n],\n\"refCoversRecords\":[\n{}\n],\n\"withinStep\":[\n{}\n],\n\"boundPrice\":[\n{}\n],\n\"sequences\":[\n{}\n],\n\"nav\":[\n{}\n],\n\"standby\":[\n{}\n],\n\"validate\":[\n{}\n]\n}}\n",
+        "{{\n\"generatedBy\":\"contracts/aegis-adapter/src/test.rs parity::adapter_vectors_match_the_fixture\",\n\"checkPrice\":[\n{}\n],\n\"lastprice\":[\n{}\n],\n\"window\":[\n{}\n],\n\"stored\":[\n{}\n],\n\"storable\":[\n{}\n],\n\"refCovers\":[\n{}\n],\n\"refCoversRecords\":[\n{}\n],\n\"withinStep\":[\n{}\n],\n\"boundPrice\":[\n{}\n],\n\"refMoves\":[\n{}\n],\n\"sequences\":[\n{}\n],\n\"nav\":[\n{}\n],\n\"standby\":[\n{}\n],\n\"validate\":[\n{}\n]\n}}\n",
         check_json.join(",\n"),
         last.join(",\n"),
         window.join(",\n"),
@@ -885,6 +962,7 @@ fn generate() -> String {
         covers_records.join(",\n"),
         steps_json.join(",\n"),
         bound_json.join(",\n"),
+        ref_moves.join(",\n"),
         sequences.join(",\n"),
         nav.join(",\n"),
         standby.join(",\n"),

@@ -3,14 +3,14 @@
  * Google Chrome, driving the real UI (screens 1 → 4).
  *
  * Freighter's extension talks to the page only through window.postMessage:
- * @stellar/freighter-api 6.0.1 posts
+ * @stellar/varial-sdk 7.0.0 (the renamed freighter-api) posts
  *   { source: 'FREIGHTER_EXTERNAL_MSG_REQUEST', messageId, type, ... }
  * and waits for
  *   { source: 'FREIGHTER_EXTERNAL_MSG_RESPONSE', messagedId, ...payload }
  * (`messagedId` is the library's own spelling). The fake below answers that
  * protocol the way the extension's content script does, and signs in Node with
  * a fresh testnet key made for this run. The app's code (components/wallet.ts,
- * freighter-api itself) runs unchanged; only the extension is replaced.
+ * varial-sdk itself) runs unchanged; only the extension is replaced.
  *
  * Covered: not installed, wrong network, a rejected signature then a resumed
  * setup, all ten steps on testnet, the pool read back from the chain.
@@ -163,12 +163,12 @@ async function view(source: string, contract: string, fn: string): Promise<unkno
   return scValToNative(sim.result.retval);
 }
 
-/** The fake speaks the protocol of this freighter-api version; a new version must be re-read before trusting the test. */
-const PROTOCOL_VERSION = '6.0.1';
+/** The fake speaks the protocol of this varial-sdk version; a new version must be re-read before trusting the test. */
+const PROTOCOL_VERSION = '7.0.0';
 
 async function main(): Promise<void> {
-  const installed = (createRequire(import.meta.url)('@stellar/freighter-api/package.json') as { version: string }).version;
-  assert.equal(installed, PROTOCOL_VERSION, `@stellar/freighter-api is ${installed}; re-check its postMessage protocol and update the fake`);
+  const installed = (createRequire(import.meta.url)('@stellar/varial-sdk/package.json') as { version: string }).version;
+  assert.equal(installed, PROTOCOL_VERSION, `@stellar/varial-sdk is ${installed}; re-check its postMessage protocol and update the fake`);
   const kp = Keypair.random();
   const state: FakeState = { installed: false, passphrase: Networks.TESTNET, rejectNextSign: false, requests: [], signed: 0, signWith: null, violations: [] };
   const browser = await chromium.launch({ channel: 'chrome', headless: process.env['AEGIS_E2E_HEADED'] !== '1' });
@@ -184,7 +184,7 @@ async function main(): Promise<void> {
     await toScreen4(page);
     log('screens 1-3 ok, on screen 4');
 
-    // 1. Not installed: freighter-api times out after 2 s and the app says so.
+    // 1. Not installed: the SDK times out after 2 s and the app says so.
     await page.getByRole('button', { name: 'Connect Freighter' }).click();
     await page.getByText(/Freighter is not installed/).filter({ visible: true }).first().waitFor({ timeout: 10_000 });
     log('not installed → clear message');

@@ -64,7 +64,7 @@
 
 /* ---------- Workbench: professional app shell (overrides, scoped to .wb) ---------- */
 .wb-page { min-height: calc(100vh - 70px); padding: 24px clamp(16px, 2.2vw, 32px) 80px; background: #090a0f; padding-top: 20px; }
-.wb { max-width: 1480px; margin: 0 auto; --wb-line: rgba(255, 255, 255, 0.09); --wb-line-2: rgba(255, 255, 255, 0.16); --wb-card: #0f1117; --wb-r: 10px; }
+.wb { max-width: 1480px; margin: 0 auto; --wb-line: rgba(255, 255, 255, 0.09); --wb-line-2: rgba(255, 255, 255, 0.16); --wb-card: #0f1117; --wb-r: var(--r-surface); }
 .wb-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
 .wb-head h1 { font-family: var(--font-sans); margin: 0 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
 .wb-head p { font-size: 13.5px; color: var(--text-2); }

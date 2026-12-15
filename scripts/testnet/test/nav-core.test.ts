@@ -31,7 +31,8 @@ describe('NAV cross-check core', () => {
   });
 });
 
-describe('nav-watch log and failure handling', () => {
+// These tests import nav-watch (and with it the Stellar SDK) on demand; under a loaded workspace run that import alone can pass the 5 s default.
+describe('nav-watch log and failure handling', { timeout: 30_000 }, () => {
   it('rotates a log past the size limit to <file>.1, replacing the older one', async () => {
     const { mkdtempSync, writeFileSync, existsSync, readFileSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');

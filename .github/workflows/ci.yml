@@ -68,6 +68,13 @@ jobs:
           seed=$(( (RANDOM << 15) + RANDOM + 1 ))
           echo "AEGIS_PROP_SEED=$seed"
           AEGIS_PROP_SEED=$seed cargo test -p aegis-adapter --locked properties -- --nocapture
+      - name: Line coverage of the contracts (informational, not a gate)
+        # After the release wasm is built: the tests load it (contractimport!).
+        continue-on-error: true
+        run: |
+          rustup component add llvm-tools-preview
+          cargo install cargo-llvm-cov --locked
+          cargo llvm-cov --workspace --locked --summary-only
       - name: pnpm (the version in package.json, via corepack)
         run: corepack enable
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4

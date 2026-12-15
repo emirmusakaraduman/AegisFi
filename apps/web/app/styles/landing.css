@@ -25,7 +25,7 @@
 .tech-strip .dot.good { background: #3ecf8e; }
 .tech-strip .dot.bad { background: #ff6b6b; }
 .hero-cards { display: flex; flex-direction: column; gap: 12px; max-width: 520px; width: 100%; justify-self: end; }
-.product-card { position: relative; padding: 26px 24px 20px; background: var(--glass-raised); border: 1px solid rgba(253, 218, 36, 0.35); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); text-shadow: none; }
+.product-card { position: relative; border-radius: var(--r-surface); padding: 26px 24px 20px; background: var(--glass-raised); border: 1px solid rgba(253, 218, 36, 0.35); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); text-shadow: none; }
 .product-badge { position: absolute; top: -12px; right: 16px; padding: 4px 12px; border-radius: var(--r-pill); background: var(--gold); color: var(--on-accent); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.04em; }
 .product-title { margin: 0 0 14px; font-family: var(--font-mono); font-size: var(--fs-base); letter-spacing: 0.04em; color: #fff; }
 .product-rows { margin: 0; }

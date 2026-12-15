@@ -116,7 +116,7 @@ Details: docs/INTERFACES.md §19.6.
 
 ## Freighter
 
-`@stellar/freighter-api` 6.0.1: `isConnected`, `requestAccess`, `getNetworkDetails`
+`@stellar/varial-sdk` 7.0.0 (formerly freighter-api): `isConnected`, `requestAccess`, `getNetworkDetails`
 (the network must be **Testnet**), and `signTransaction(xdr, { networkPassphrase, address })`.
 
 ### Automated end-to-end test
@@ -132,8 +132,8 @@ The Freighter extension talks to a page only through `window.postMessage`:
 `FREIGHTER_EXTERNAL_MSG_REQUEST` goes out, and `FREIGHTER_EXTERNAL_MSG_RESPONSE`
 with `messagedId` comes back. The test replaces only the extension, with a fake
 that speaks this protocol and signs in Node with a fresh testnet key. The app's
-`components/wallet.ts` and freighter-api run unchanged. The fake is tied to
-freighter-api 6.0.1: the test stops if a different version is installed.
+`components/wallet.ts` and varial-sdk run unchanged. The fake is tied to
+varial-sdk 7.0.0: the test stops if a different version is installed.
 
 What it checks:
 
