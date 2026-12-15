@@ -69,10 +69,9 @@
 @media (prefers-reduced-motion: reduce) { .cta:hover .cta-dot svg { animation: none; } }
 
 .sect, .workbench { padding: 72px clamp(20px, 2.2vw, 32px); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); }
-.sect-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px 48px; flex-wrap: wrap; margin-bottom: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.18); }
 .label { display: inline-flex; align-items: baseline; gap: 18px; font-family: var(--font-sans); font-size: clamp(22px, 2.2vw, 30px); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin: 0; color: #fff; }
 .label-n { color: var(--gold); font-variant-numeric: tabular-nums; }
-.sect-head { align-items: center; }
+.sect-head { display: flex; justify-content: space-between; gap: 16px 48px; flex-wrap: wrap; margin-bottom: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.18); align-items: center; }
 .label-note { margin: 0; font-size: 15px; color: #fff; }
 .wide-note { max-width: 460px; }
 /* Small pill tag, shared by every section. */
@@ -88,7 +87,6 @@ span.chip { display: inline-flex; align-items: center; gap: 6px; align-self: fle
 .card-foot, .svc-out { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.16); font-size: 13.5px; }
 .card-foot span { color: #fff; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; font-weight: 500; }
 .card-foot strong { font-weight: 500; color: #fff; text-align: right; }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 2px; }
 .chart-legend .dot.src { background: #ff7a66; box-shadow: none; }
 .chart-legend .dot.gold { background: var(--gold); box-shadow: none; }
 .big { font-family: var(--font-sans); font-weight: 500; font-size: clamp(32px, 3.4vw, 48px); line-height: 1.05; letter-spacing: -0.035em; margin: 14px 0 18px; }
@@ -200,10 +198,9 @@ span.chip { display: inline-flex; align-items: center; gap: 6px; align-self: fle
 .site-foot { padding: 48px clamp(20px, 2.2vw, 32px) 36px; background: rgba(0, 0, 0, 0.82); text-shadow: none; overflow: hidden; }
 .foot-mark::before { content: attr(data-text); } /* decorative wordmark: pseudo-element text is not content for contrast checks or screen readers */
 .foot-mark { margin: 0 0 40px -0.04em; font-family: var(--font-accent); font-weight: 500; font-size: clamp(88px, 29.6vw, 600px); line-height: 0.9; letter-spacing: -0.055em; color: rgba(251, 247, 238, 0.14); white-space: nowrap; }
-.foot-cols { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 24px 32px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.18); font-size: 14px; }
 .foot-cols nav, .foot-cols > div { display: flex; flex-direction: column; gap: 6px; }
 .foot-cols a { color: var(--text); text-decoration: none; }
 .foot-cols a:hover { color: var(--gold); }
 .foot-k { color: var(--text-2); font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
-@media (max-width: 760px) { .foot-cols { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { }
 .small-brand { font-family: var(--font-sans); font-weight: 800; font-size: 19px; align-self: flex-start; }
