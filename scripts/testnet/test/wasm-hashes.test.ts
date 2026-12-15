@@ -44,3 +44,35 @@ describe('wasm hash manifest', () => {
     expect(problems[0]).toContain('deployment.json');
   });
 });
+
+describe('wasm hash manifest: strictness', () => {
+  it('fails when the deployment record has no wasmSha256 for a contract', () => {
+    const problems = manifestProblems(manifest, manifest, { aegisAdapter: { wasmSha256: H('a') }, poolGuard: {}, mockSourceOracle: { wasmSha256: H('c') } });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('pool_guard.wasm');
+    expect(problems[0]).toContain('no wasmSha256');
+  });
+
+  it('fails when the installed stellar-cli is not the one in the manifest', async () => {
+    expect(manifestProblems(manifest, manifest, deployed, '30.0.1')).toEqual([]);
+    const problems = manifestProblems(manifest, manifest, deployed, '31.0.0');
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('stellar-cli: 31.0.0 is installed');
+    const { parseStellarVersion } = await import('../../build/wasm-hashes.ts');
+    expect(parseStellarVersion('stellar 30.0.1 (abcdef)\nstellar-xdr 30.0.0\n')).toBe('30.0.1');
+    expect(parseStellarVersion('nope')).toBeNull();
+  });
+});
+
+describe('wasm size budget', () => {
+  it('passes within the growth limit and names a wasm that grew past it or is missing', async () => {
+    const { sizeProblems } = await import('../../build/wasm-size.ts');
+    const budget = { maxGrowthPercent: 20, baselineBytes: { aegis_adapter: 1000, pool_guard: 500, mock_oracle: 100 } };
+    expect(sizeProblems({ aegis_adapter: 1200, pool_guard: 400, mock_oracle: 100 }, budget)).toEqual([]);
+    const over = sizeProblems({ aegis_adapter: 1201, pool_guard: 500, mock_oracle: null }, budget);
+    expect(over).toHaveLength(2);
+    expect(over[0]).toContain('aegis_adapter.wasm is 1201 bytes');
+    expect(over[1]).toContain('mock_oracle.wasm is missing');
+    expect(sizeProblems({ aegis_adapter: 1, pool_guard: 1, mock_oracle: 1 }, { maxGrowthPercent: 20, baselineBytes: {} })).toHaveLength(3);
+  });
+});

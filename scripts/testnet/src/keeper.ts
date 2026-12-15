@@ -36,15 +36,20 @@ import { parseArgs } from 'node:util';
 import { Contract, Keypair, StrKey } from '@stellar/stellar-sdk';
 import { pingHeartbeat, writeHeartbeat } from './heartbeat.ts';
 import { signerFromEnv, type Signer } from './signer.ts';
-import { EnvFile } from './env-file.ts';
+import { ensureFunded, ensureKey, loadEnv } from './cli.ts';
+import type { EnvFile } from './env-file.ts';
 import { DEFAULT_KEEPER_THRESHOLDS, formatDecision, guardExtendDue, planPokes, type KeeperAssetInput, type KeeperThresholds } from './keeper-core.ts';
 import { i128, u64 } from './blend.ts';
-import { errorText, fundWithFriendbot } from './retry.ts';
+import { acquireLock } from './lock.ts';
+import { TimeoutError, errorText, withTimeout } from './retry.ts';
 import { Soroban, sep40AssetScVal, testnetSettings } from './soroban.ts';
 import { asConfig, asPrice, stateGuard } from './status.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const MIN_INTERVAL_SECS = 30;
+/** A round (reads, pokes, waiting for confirmations) that takes longer than this is hung. */
+export const ROUND_TIMEOUT_MS = 5 * 60_000;
+export const DEFAULT_LOCK_FILE = join(ROOT, 'scripts', 'testnet', 'deployments', 'keeper.local.lock');
 export const DEFAULT_HEARTBEAT_FILE = join(ROOT, 'scripts', 'testnet', 'deployments', 'keeper-heartbeat.local.json');
 
 const USAGE = `Usage: node scripts/testnet/src/keeper.ts [options]
@@ -71,20 +76,9 @@ async function keeperKey(env: EnvFile, soroban: Soroban, friendbotUrl: string): 
     return external;
   }
   // The process environment wins over .env (CI, a service manager).
-  const secret = process.env['KEEPER_SECRET'] || (env.read()['KEEPER_SECRET'] ?? '');
-  let key: Keypair;
-  if (StrKey.isValidEd25519SecretSeed(secret)) {
-    key = Keypair.fromSecret(secret);
-  } else {
-    if (secret !== '') throw new Error('KEEPER_SECRET is not a valid S... secret key');
-    key = Keypair.random();
-    env.set({ KEEPER_SECRET: key.secret() });
-    log(`keeper key ${key.publicKey()} (new testnet key, secret saved to .env)`);
-  }
-  try {
-    await soroban.server.getAccount(key.publicKey());
-  } catch {
-    await fundWithFriendbot(friendbotUrl, key.publicKey(), { onRetry: (e, n) => log(`  friendbot busy (${errorText(e, 80)}), retry ${n}`) });
+  const { key, created } = ensureKey(env, 'KEEPER_SECRET', { preferProcessEnv: true });
+  if (created) log(`keeper key ${key.publicKey()} (new testnet key, secret saved to .env)`);
+  if (await ensureFunded(soroban, friendbotUrl, key.publicKey(), { onRetry: (e, n) => log(`  friendbot busy (${errorText(e, 80)}), retry ${n}`) })) {
     log(`keeper key ${key.publicKey()} funded by friendbot`);
   }
   return key;
@@ -210,13 +204,22 @@ async function round(soroban: Soroban, adapterId: string, key: Signer | null, t:
 }
 
 /** One round plus its heartbeat (file and ping). A thrown read error is a failed beat too. */
-export async function beat(file: string | null, url: string | null, roundNo: number, run: () => Promise<{ ok: boolean; pokes: number }>): Promise<{ ok: boolean; error: string | null }> {
+export async function beat(
+  file: string | null,
+  url: string | null,
+  roundNo: number,
+  run: () => Promise<{ ok: boolean; pokes: number }>,
+  roundTimeoutMs: number = ROUND_TIMEOUT_MS,
+): Promise<{ ok: boolean; error: string | null; timedOut: boolean }> {
   let res: { ok: boolean; pokes: number } = { ok: false, pokes: 0 };
   let error: string | null = null;
+  let timedOut = false;
   try {
-    res = await run();
+    // Watchdog: a hung call must not freeze the loop and its heartbeat.
+    res = await withTimeout(run(), roundTimeoutMs, `round ${roundNo}`);
   } catch (e) {
     error = errorText(e, 200);
+    timedOut = e instanceof TimeoutError;
   }
   if (file) {
     try {
@@ -226,7 +229,7 @@ export async function beat(file: string | null, url: string | null, roundNo: num
     }
   }
   if (url) await pingHeartbeat(url, res.ok);
-  return { ok: res.ok, error };
+  return { ok: res.ok, error, timedOut };
 }
 
 async function main(): Promise<number> {
@@ -247,7 +250,7 @@ async function main(): Promise<number> {
     log(USAGE);
     return 0;
   }
-  const envFile = new EnvFile(join(ROOT, '.env'));
+  const envFile = loadEnv(ROOT);
   const env = { ...envFile.read(), ...process.env };
   const adapterId = values.adapter ?? env['AEGIS_ADAPTER_ID'];
   if (!adapterId || !StrKey.isValidContract(adapterId)) {
@@ -265,6 +268,23 @@ async function main(): Promise<number> {
     process.stderr.write(`--interval must be ≥ ${MIN_INTERVAL_SECS} and --refresh ≥ 0\n${USAGE}\n`);
     return 2;
   }
+  // One keeper per key: a dry run sends nothing and needs no lock.
+  const release = values['dry-run'] ? () => {} : acquireLock(DEFAULT_LOCK_FILE);
+  process.on('exit', release);
+  try {
+    return await run(values, { env, envFile, adapterId, guardId, interval, refresh });
+  } finally {
+    release();
+  }
+}
+
+type KeeperArgs = { 'dry-run'?: boolean; 'mock-feed'?: boolean; once?: boolean; heartbeat?: string };
+
+async function run(
+  values: KeeperArgs,
+  c: { env: Record<string, string | undefined>; envFile: EnvFile; adapterId: string; guardId: string | null | undefined; interval: number; refresh: number },
+): Promise<number> {
+  const { env, envFile, adapterId, guardId, interval, refresh } = c;
   const settings = testnetSettings(env);
   const soroban = new Soroban(settings);
   const key = values['dry-run'] ? null : await keeperKey(envFile, soroban, settings.friendbotUrl);
@@ -301,6 +321,11 @@ ${USAGE}
   let roundNo = 0;
   while (!stopping) {
     const r = await beat(hbFile, hbUrl, ++roundNo, () => round(soroban, adapterId, key, t, mock, guardId || null));
+    if (r.timedOut) {
+      // The hung round may still be sending: leave and let the supervisor restart, never overlap.
+      log(`  ${r.error}; stopping (restart the keeper)`);
+      return 2;
+    }
     if (r.error === null) failures = 0;
     else {
       failures++;

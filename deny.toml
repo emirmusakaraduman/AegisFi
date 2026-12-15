@@ -1,5 +1,24 @@
-# cargo-deny: advisories, bans and sources are checked in CI (see
-# .github/workflows/ci.yml). Licenses are not checked yet: review them before an audit.
+# cargo-deny: advisories, bans, sources and licenses are checked in CI (see
+# .github/workflows/ci.yml).
+
+[licenses]
+version = 2
+# Every license in Cargo.lock today (cargo metadata, 2026-12-15), as an OR/AND
+# expression satisfied by one of these. Nothing copyleft: r-efi lists
+# LGPL-2.1-or-later only as one option of an OR, so MIT/Apache is what applies.
+# A new license makes CI fail: read it, then add it here on purpose.
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-1-Clause",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+confidence-threshold = 0.9
 
 [bans]
 # Duplicate versions come with soroban-sdk's own tree; reported, not blocking.
@@ -15,18 +34,19 @@ allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 [advisories]
 version = 2
 yanked = "warn"
-# Advisories accepted for now, each with its reason. Revisit on every
-# soroban-sdk or dependency bump.
+# Advisories accepted for now, each with its reason and a review-by date. Revisit
+# on every soroban-sdk or dependency bump, and at the latest on the date: an
+# ignore with no date is an ignore nobody looks at again.
 ignore = [
   # crypto-bigint 0.5.5 and curve25519-dalek 4.1.3 live only in soroban-env-host
   # (the off-chain test host behind soroban-sdk's `testutils`). soroban-sdk 30
   # pins them and they are not compiled into the contract wasm.
-  { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5.5 via soroban-env-host, test host only, not in the wasm" },
-  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 AVX-512 backend via soroban-env-host, test host only, not in the wasm" },
+  { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5.5 via soroban-env-host, test host only, not in the wasm. Review by 2027-03-15: drops when soroban-sdk moves soroban-env-host past it" },
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 AVX-512 backend via soroban-env-host, test host only, not in the wasm. Review by 2027-03-15: same upgrade as RUSTSEC-2026-0387" },
   # serde_json 1.0.154 is fixed in 1.0.157, but the bump changes the adapter's
   # wasm hash (a build dependency of soroban-sdk-macros), which would no longer
   # match the deployed adapter. Take it with the next redeploy.
-  { id = "RUSTSEC-2026-0649", reason = "serde_json < 1.0.157; the fix changes the adapter wasm hash, taken with the next redeploy" },
-  { id = "RUSTSEC-2026-0650", reason = "serde_json < 1.0.157; same as RUSTSEC-2026-0649" },
-  { id = "RUSTSEC-2026-0659", reason = "serde_json < 1.0.156; same as RUSTSEC-2026-0649" },
+  { id = "RUSTSEC-2026-0649", reason = "serde_json < 1.0.157; the fix changes the adapter wasm hash, taken with the next redeploy. Review by 2027-01-31: take it at the next testnet redeploy at the latest" },
+  { id = "RUSTSEC-2026-0650", reason = "serde_json < 1.0.157; same as RUSTSEC-2026-0649. Review by 2027-01-31" },
+  { id = "RUSTSEC-2026-0659", reason = "serde_json < 1.0.156; same as RUSTSEC-2026-0649. Review by 2027-01-31" },
 ]

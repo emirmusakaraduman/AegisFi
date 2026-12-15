@@ -15,11 +15,15 @@
  *
  * Needs the release wasm (`stellar contract build`): the contract tests import it.
  * --check: exit 1 unless every claim passed (CI).
+ * --verify: (without --out it writes nothing) also exit 1 unless the committed apps/web/data/proof.json equals this run in
+ *   everything but the run fields (generatedAt, environment, commit, repoUrl, runUrl):
+ *   the same claims, the same statuses, the same test lines. Combine with --out to keep
+ *   the committed file untouched. Fix a failure by running `pnpm proof` and committing.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -45,12 +49,30 @@ interface Claim {
 }
 type Status = 'passed' | 'failed' | 'missing';
 
-/** 1-based line of the test's definition in its file, or null. */
+/** Regex source for a test title as it can be written in a string literal with quote `q`. */
+function literalFor(title: string, q: string): string {
+  const escaped = title.replace(/\\/g, '\\\\').replaceAll(q, `\\${q}`);
+  return escaped.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * 1-based line of the test's definition in its file, or null. cargo: `fn name(`.
+ * vitest: `it(`/`test(` (also `.only`, `.skip`, `.concurrent`, ...) with the title in a
+ * '...', "..." or `...` literal, which may start on the next line. A title built at
+ * run time (`it.each` with %s, a template with ${...}) cannot be found: null, and the
+ * caller fails loudly rather than link to the wrong line.
+ */
 export function testLine(source: string, t: Pick<TestRef, 'runner' | 'name'>): number | null {
-  const lines = source.split(/\r?\n/);
-  const needle = t.runner === 'cargo' ? `fn ${t.name.split('::').pop()!}(` : `it('${t.name.split(' > ').pop()!.replace(/'/g, "\\'")}'`;
-  const i = lines.findIndex((l) => l.includes(needle));
-  return i < 0 ? null : i + 1;
+  let re: RegExp;
+  if (t.runner === 'cargo') {
+    re = new RegExp(`(?<![\\w])fn\\s+${t.name.split('::').pop()!.replace(/[^\w]/g, '')}\\s*[(<]`);
+  } else {
+    const title = t.name.split(' > ').pop()!;
+    const alternatives = ["'", '"', '`'].map((q) => `${q}${literalFor(title, q)}${q}`).join('|');
+    re = new RegExp(`(?<![\\w.$])(?:it|test)(?:\\.(?:only|skip|concurrent|sequential|todo|fails))*\\s*\\(\\s*(?:${alternatives})`);
+  }
+  const m = re.exec(source);
+  return m ? source.slice(0, m.index).split('\n').length : null;
 }
 
 /**
@@ -89,13 +111,65 @@ function explainEmpty(what: string, code: number, output: string): void {
   process.stderr.write(`\n${what} produced no test results (exit code ${code}). Last output:\n${tail}\n\n`);
 }
 
-/** vitest JSON reporter: "describe > it" → status. */
-export function parseVitest(json: unknown): Map<string, Status> {
+/** Key of a vitest result: the file (relative to the package, forward slashes) plus "describe > it". */
+export function vitestKey(fileInPackage: string, name: string): string {
+  return fileInPackage ? `${fileInPackage.replace(/\\/g, '/')}::${name}` : name;
+}
+
+/** vitest JSON reporter: "file::describe > it" → status. `baseDir` is the package directory the reporter's absolute file names are made relative to. */
+export function parseVitest(json: unknown, baseDir: string = ''): Map<string, Status> {
   const out = new Map<string, Status>();
-  const files = (json as { testResults?: { assertionResults?: { ancestorTitles: string[]; title: string; status: string }[] }[] }).testResults ?? [];
+  const files =
+    (json as { testResults?: { name?: string; assertionResults?: { ancestorTitles: string[]; title: string; status: string }[] }[] }).testResults ?? [];
   for (const f of files) {
-    for (const a of f.assertionResults ?? []) out.set([...a.ancestorTitles, a.title].join(' > '), a.status === 'passed' ? 'passed' : 'failed');
+    const file = baseDir && f.name ? relative(baseDir, f.name) : (f.name ?? '');
+    for (const a of f.assertionResults ?? []) out.set(vitestKey(file, [...a.ancestorTitles, a.title].join(' > ')), a.status === 'passed' ? 'passed' : 'failed');
   }
+  return out;
+}
+
+/** Where a test's result is looked up in its runner's map. */
+export function resultKey(t: Pick<TestRef, 'runner' | 'package' | 'file' | 'name'>): string {
+  return t.runner === 'cargo' ? t.name : vitestKey(t.file.slice(t.package.length + 1), t.name);
+}
+
+/** Run fields: they differ between any two runs and are not part of the "is the committed proof current" comparison. */
+const RUN_FIELDS = ['generatedAt', 'environment', 'commit', 'repoUrl', 'runUrl'] as const;
+
+/** The proof report without its run fields. */
+export function withoutRunFields<T extends object>(report: T): Omit<T, (typeof RUN_FIELDS)[number]> {
+  const copy = { ...report } as Record<string, unknown>;
+  for (const k of RUN_FIELDS) delete copy[k];
+  return copy as Omit<T, (typeof RUN_FIELDS)[number]>;
+}
+
+/** One line per difference between the committed and the fresh report (run fields ignored); empty if they match. */
+export function diffReports(committed: unknown, fresh: unknown): string[] {
+  const out: string[] = [];
+  const walk = (a: unknown, b: unknown, path: string): void => {
+    if (JSON.stringify(a) === JSON.stringify(b)) return;
+    if (Array.isArray(a) && Array.isArray(b)) {
+      const key = (x: unknown): string => (typeof x === 'object' && x !== null && 'id' in x ? String((x as { id: unknown }).id) : '');
+      if (a.every((x) => key(x)) && b.every((x) => key(x))) {
+        const ids = new Set([...a.map(key), ...b.map(key)]);
+        for (const id of ids) {
+          const x = a.find((v) => key(v) === id);
+          const y = b.find((v) => key(v) === id);
+          if (x === undefined || y === undefined) out.push(`${path}[${id}]: ${x === undefined ? 'not in the committed file' : 'not in this run'}`);
+          else walk(x, y, `${path}[${id}]`);
+        }
+      } else {
+        for (let i = 0; i < Math.max(a.length, b.length); i++) walk(a[i], b[i], `${path}[${i}]`);
+      }
+      return;
+    }
+    if (typeof a === 'object' && a !== null && typeof b === 'object' && b !== null && !Array.isArray(a) && !Array.isArray(b)) {
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) walk((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], path ? `${path}.${k}` : k);
+      return;
+    }
+    out.push(`${path || 'report'}: committed ${JSON.stringify(a)}, this run ${JSON.stringify(b)}`);
+  };
+  walk(withoutRunFields(committed as object), withoutRunFields(fresh as object), '');
   return out;
 }
 
@@ -131,13 +205,13 @@ function vitestResults(pkg: string, files: string[]): { results: Map<string, Sta
   } catch {
     json = {};
   }
-  const results = parseVitest(json);
+  const results = parseVitest(json, join(ROOT, pkg));
   if (results.size === 0) explainEmpty(`vitest in ${pkg}`, code, out);
   return { results, command: `cd ${pkg} && npx vitest run ${rel.join(' ')}` };
 }
 
 function main(): number {
-  const { values } = parseArgs({ options: { out: { type: 'string' }, check: { type: 'boolean' } } });
+  const { values } = parseArgs({ options: { out: { type: 'string' }, check: { type: 'boolean' }, verify: { type: 'boolean' } }, strict: true });
   const out = values.out ?? join(ROOT, 'apps', 'web', 'data', 'proof.json');
   const claims = (JSON.parse(readFileSync(join(ROOT, 'scripts', 'proof', 'claims.json'), 'utf8')) as { claims: Claim[] }).claims;
   const problems = validateClaims(claims);
@@ -160,6 +234,7 @@ function main(): number {
 
   const e = process.env;
   const repoUrl = e['GITHUB_SERVER_URL'] && e['GITHUB_REPOSITORY'] ? `${e['GITHUB_SERVER_URL']}/${e['GITHUB_REPOSITORY']}` : (e['AEGIS_REPO_URL'] ?? null);
+  const lineProblems: string[] = [];
   const report = {
     schema: PROOF_SCHEMA,
     schemaVersion: PROOF_VERSION,
@@ -171,21 +246,49 @@ function main(): number {
     claims: claims.map((c) => {
       const tests = c.tests.map((t) => {
         const r = byKey.get(`${t.runner}:${t.package}`)!;
-        const status: Status = r.results.get(t.name) ?? 'missing';
+        const status: Status = r.results.get(resultKey(t)) ?? 'missing';
         const line = testLine(readFileSync(join(ROOT, t.file), 'utf8'), t);
+        if (line === null) lineProblems.push(`${c.id}: cannot find the definition of "${t.name}" in ${t.file} (a computed title, it.each or a rename?); the site link would point nowhere`);
         return { runner: t.runner, name: t.name, file: t.file, line, status, command: reproduce(t) };
       });
       const status: Status = tests.every((t) => t.status === 'passed') ? 'passed' : tests.some((t) => t.status === 'failed') ? 'failed' : 'missing';
       return { id: c.id, statement: c.statement, source: c.source, suite: c.suite, status, tests };
     }),
   };
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
+  if (lineProblems.length) {
+    process.stderr.write(`test definitions not found:\n${lineProblems.map((p) => `  - ${p}`).join('\n')}\n`);
+    return 1;
+  }
+  // Read the committed file before --out can overwrite it (the default --out is that file).
+  const committedPath = join(ROOT, 'apps', 'web', 'data', 'proof.json');
+  let committed: unknown = null;
+  if (values.verify) {
+    try {
+      committed = JSON.parse(readFileSync(committedPath, 'utf8'));
+    } catch (e) {
+      process.stderr.write(`cannot read ${committedPath}: ${e instanceof Error ? e.message : String(e)}\n`);
+      return 1;
+    }
+  }
+  // --verify alone only compares; it never rewrites the committed file.
+  const writeOut = !values.verify || values.out !== undefined;
+  if (writeOut) {
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
+  }
   for (const c of report.claims) {
     process.stdout.write(`${c.status.toUpperCase().padEnd(8)} ${c.id}\n`);
     for (const t of c.tests) process.stdout.write(`  ${t.status.padEnd(8)} ${t.file}:${t.line ?? '?'}  ${t.name}\n`);
   }
-  process.stdout.write(`Written to ${out}\n`);
+  if (writeOut) process.stdout.write(`Written to ${out}\n`);
+  if (values.verify) {
+    const diffs = diffReports(committed, report);
+    if (diffs.length) {
+      process.stderr.write(`${committedPath} is not current (run \`pnpm proof\` and commit it):\n${diffs.slice(0, 20).map((d) => `  - ${d}`).join('\n')}${diffs.length > 20 ? `\n  ... ${diffs.length - 20} more` : ''}\n`);
+      return 1;
+    }
+    process.stdout.write('The committed proof.json is current.\n');
+  }
   return values.check && report.claims.some((c) => c.status !== 'passed') ? 1 : 0;
 }
 

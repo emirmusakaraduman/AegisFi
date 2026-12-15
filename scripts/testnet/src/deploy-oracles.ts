@@ -24,9 +24,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { Keypair, StrKey } from '@stellar/stellar-sdk';
+import { Keypair } from '@stellar/stellar-sdk';
+import { ensureFunded, ensureKey } from './cli.ts';
 import { EnvFile } from './env-file.ts';
-import { fundWithFriendbot } from './retry.ts';
 import {
   Soroban,
   addressScVal,
@@ -61,24 +61,10 @@ function readWasm(name: string): Uint8Array {
   return readFileSync(path);
 }
 
-async function ensureKey(env: EnvFile, soroban: Soroban, friendbotUrl: string, name: 'ADMIN_SECRET' | 'GUARDIAN_SECRET', label: string): Promise<Keypair> {
-  const secret = env.read()[name] ?? '';
-  let key: Keypair;
-  if (StrKey.isValidEd25519SecretSeed(secret)) {
-    key = Keypair.fromSecret(secret);
-    log(`${label.padEnd(10)} ${key.publicKey()} (from .env)`);
-  } else {
-    if (secret !== '') throw new Error(`${name} in .env is not a valid S... secret key`);
-    key = Keypair.random();
-    env.set({ [name]: key.secret() });
-    log(`${label.padEnd(10)} ${key.publicKey()} (new testnet key, secret saved to .env)`);
-  }
-  try {
-    await soroban.server.getAccount(key.publicKey());
-  } catch {
-    await fundWithFriendbot(friendbotUrl, key.publicKey());
-    log('           funded by friendbot');
-  }
+async function ensureNamedKey(env: EnvFile, soroban: Soroban, friendbotUrl: string, name: 'ADMIN_SECRET' | 'GUARDIAN_SECRET', label: string): Promise<Keypair> {
+  const { key, created } = ensureKey(env, name);
+  log(`${label.padEnd(10)} ${key.publicKey()} (${created ? 'new testnet key, secret saved to .env' : 'from .env'})`);
+  if (await ensureFunded(soroban, friendbotUrl, key.publicKey())) log('           funded by friendbot');
   return key;
 }
 
@@ -166,8 +152,8 @@ async function main(): Promise<void> {
     await dryRun(env.read(), soroban, { mock: wasmHash(mockWasm), adapter: wasmHash(adapterWasm) });
     return;
   }
-  const admin = await ensureKey(env, soroban, settings.friendbotUrl, 'ADMIN_SECRET', 'Admin');
-  const guardian = await ensureKey(env, soroban, settings.friendbotUrl, 'GUARDIAN_SECRET', 'Guardian');
+  const admin = await ensureNamedKey(env, soroban, settings.friendbotUrl, 'ADMIN_SECRET', 'Admin');
+  const guardian = await ensureNamedKey(env, soroban, settings.friendbotUrl, 'GUARDIAN_SECRET', 'Guardian');
   if (guardian.publicKey() === admin.publicKey()) throw new Error('GUARDIAN_SECRET must differ from ADMIN_SECRET');
   const current = env.read();
   // After multisig-admin.ts the adapter's admin is the multisig account (D6).

@@ -23,7 +23,7 @@
  * Exit codes: 0 ok, 1 an alert-level divergence in this round (--once),
  * 2 bad input or read failure.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +31,7 @@ import { parseArgs } from 'node:util';
 import { Account, Contract, Keypair, Networks, StrKey, TransactionBuilder, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { DEFAULT_NAV_THRESHOLDS, compareToNav, divergenceBps, quoteValue, summarize, type NavSample, type Quote } from './nav-core.ts';
 import { withRetry } from './retry.ts';
-import { sep40AssetScVal } from './soroban.ts';
+import { RPC_TIMEOUT_MS, sep40AssetScVal } from './soroban.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = join(HERE, '..', 'deployments', 'nav-watch.local.jsonl');
@@ -47,14 +47,53 @@ export const MAINNET_FEEDS = {
   ],
 };
 
-const USAGE = `Usage: node scripts/testnet/src/nav-watch.ts [--interval 300] [--once] [--summary] [--out file.jsonl]
-Reads mainnet only (RPC_URL_MAINNET); signs nothing.`;
+/** The log is rotated to `<file>.1` (one older generation kept) when it grows past this. */
+export const DEFAULT_MAX_LOG_BYTES = 5 * 1024 * 1024;
+/** This many failed reads in a row: print an alert and exit 2 (a supervisor restarts or pages). */
+export const DEFAULT_MAX_FAILURES = 5;
+
+const USAGE = `Usage: node scripts/testnet/src/nav-watch.ts [--interval 300] [--once] [--summary] [--out file.jsonl] [--max-bytes ${DEFAULT_MAX_LOG_BYTES}] [--max-failures ${DEFAULT_MAX_FAILURES}]
+Reads mainnet only (RPC_URL_MAINNET); signs nothing.
+--max-bytes     rotate the log to <file>.1 past this size (default 5 MiB)
+--max-failures  exit 2 with an alert after this many failed reads in a row (default ${DEFAULT_MAX_FAILURES})`;
+
+/** Move `file` to `<file>.1` (replacing the older one) if it is larger than `maxBytes`. True if rotated. */
+export function rotateIfLarge(file: string, maxBytes: number): boolean {
+  try {
+    if (statSync(file).size <= maxBytes) return false;
+  } catch {
+    return false; // no file yet
+  }
+  renameSync(file, `${file}.1`);
+  return true;
+}
+
+/** Counts failed reads in a row; `tripped` once the limit is reached. */
+export class FailureCounter {
+  private n = 0;
+  readonly limit: number;
+  constructor(limit: number) {
+    this.limit = limit;
+  }
+  ok(): void {
+    this.n = 0;
+  }
+  fail(): number {
+    return ++this.n;
+  }
+  get count(): number {
+    return this.n;
+  }
+  get tripped(): boolean {
+    return this.n >= this.limit;
+  }
+}
 
 class MainnetReader {
   readonly server: rpc.Server;
   private readonly source = new Account(Keypair.random().publicKey(), '0');
   constructor(url: string) {
-    this.server = new rpc.Server(url);
+    this.server = new rpc.Server(url, { timeout: RPC_TIMEOUT_MS });
   }
   async view(id: string, fn: string, ...args: xdr.ScVal[]): Promise<unknown> {
     const tx = new TransactionBuilder(this.source, { fee: '100', networkPassphrase: Networks.PUBLIC })
@@ -116,6 +155,8 @@ async function main(): Promise<number> {
       once: { type: 'boolean', default: false },
       summary: { type: 'boolean', default: false },
       out: { type: 'string' },
+      'max-bytes': { type: 'string', default: String(DEFAULT_MAX_LOG_BYTES) },
+      'max-failures': { type: 'string', default: String(DEFAULT_MAX_FAILURES) },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -141,6 +182,12 @@ async function main(): Promise<number> {
     process.stderr.write(`--interval must be an integer ≥ 60\n${USAGE}\n`);
     return 2;
   }
+  const maxBytes = Number(values['max-bytes']);
+  const maxFailures = Number(values['max-failures']);
+  if (!Number.isInteger(maxBytes) || maxBytes < 1024 || !Number.isInteger(maxFailures) || maxFailures < 1) {
+    process.stderr.write(`--max-bytes must be an integer >= 1024 and --max-failures an integer >= 1\n${USAGE}\n`);
+    return 2;
+  }
   const url = process.env['RPC_URL_MAINNET'];
   if (!url) {
     process.stderr.write('RPC_URL_MAINNET is not set\n');
@@ -154,16 +201,23 @@ async function main(): Promise<number> {
   }
   for (const id of [MAINNET_FEEDS.market, MAINNET_FEEDS.nav]) if (!StrKey.isValidContract(id)) return 2;
   mkdirSync(dirname(out), { recursive: true });
+  const failures = new FailureCounter(maxFailures);
   for (;;) {
     let alert = false;
     try {
       const samples = await sampleRound(reader);
+      failures.ok();
+      rotateIfLarge(out, maxBytes);
       appendFileSync(out, samples.map((s) => JSON.stringify(s)).join('\n') + '\n');
       process.stdout.write(`${new Date(samples[0]!.at * 1000).toISOString()}  mainnet, read only\n${samples.map(line).join('\n')}\n`);
       alert = samples.some((s) => compareToNav(s.market !== null ? { value: s.market, timestamp: s.marketTs! } : null, s.nav !== null ? { value: s.nav, timestamp: s.navTs! } : null, s.at).verdict === 'alert');
     } catch (e) {
-      process.stderr.write(`nav-watch: read failed: ${e instanceof Error ? e.message : String(e)}\n`);
+      process.stderr.write(`nav-watch: read failed (${failures.fail()} in a row): ${e instanceof Error ? e.message : String(e)}\n`);
       if (values.once) return 2;
+      if (failures.tripped) {
+        process.stderr.write(`nav-watch: ALERT: ${failures.count} reads in a row failed; the NAV divergence is no longer being watched. Check RPC_URL_MAINNET and the network. Exiting.\n`);
+        return 2;
+      }
     }
     if (values.once) return alert ? 1 : 0;
     await sleep(interval * 1000);

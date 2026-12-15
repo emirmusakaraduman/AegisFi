@@ -18,11 +18,10 @@
  * The mock oracle keeps the single `ADMIN_SECRET` key: it is a testnet price
  * feed that tests rewrite constantly, not the trust root of a pool.
  */
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Contract, Keypair, StrKey } from '@stellar/stellar-sdk';
-import { EnvFile } from './env-file.ts';
+import { loadEnv } from './cli.ts';
 import { multisigProblems, multisigSetOptionsOps, parseSignerSecrets, validateMultisigPlan, type HorizonAccount } from './multisig.ts';
 import { fundWithFriendbot, withRetry } from './retry.ts';
 import { Soroban, addressScVal, testnetSettings } from './soroban.ts';
@@ -58,7 +57,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const env = new EnvFile(join(ROOT, '.env'));
+  const env = loadEnv(ROOT);
   const vars = env.read();
   const settings = testnetSettings(vars);
   const horizonUrl = vars['HORIZON_URL'];

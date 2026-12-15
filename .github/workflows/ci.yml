@@ -61,6 +61,13 @@ jobs:
         # Includes adapter_vectors_match_the_fixture: it fails if the TS simulator's
         # parity vectors (packages/simulator/test/fixtures) no longer match the contract.
         run: cargo test --workspace --locked
+      - name: Property tests with a fresh random seed
+        # The fixed-seed run above is reproducible; this one explores new inputs
+        # every time. A failure prints the seed: AEGIS_PROP_SEED=<n> cargo test -p aegis-adapter properties
+        run: |
+          seed=$(( (RANDOM << 15) + RANDOM + 1 ))
+          echo "AEGIS_PROP_SEED=$seed"
+          AEGIS_PROP_SEED=$seed cargo test -p aegis-adapter --locked properties -- --nocapture
       - name: pnpm (the version in package.json, via corepack)
         run: corepack enable
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -74,6 +81,10 @@ jobs:
         run: |
           set -o pipefail
           node scripts/build/wasm-hashes.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Wasm size budget (at most 20% over the baseline in scripts/build/wasm-size-budget.json)
+        run: |
+          set -o pipefail
+          node scripts/build/wasm-size.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Install (for the simulator tests the claims use)
         run: pnpm install --frozen-lockfile
       # The site's "What the tests show" badges: run exactly the tests behind each
@@ -82,7 +93,9 @@ jobs:
       - name: Proof (site claims)
         run: |
           set -o pipefail
-          node scripts/proof/run.ts --check --out "$RUNNER_TEMP/proof.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          # --verify: the committed apps/web/data/proof.json must equal this run (claims, statuses,
+          # test lines); a stale site proof fails here. Fix: `pnpm proof`, commit.
+          node scripts/proof/run.ts --check --verify --out "$RUNNER_TEMP/proof.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload proof.json (copy to apps/web/data/proof.json to publish this run)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -141,7 +154,16 @@ jobs:
       - name: Accessibility (axe) and phone width, on the built site (installed Chrome)
         run: |
           pnpm --filter @aegisfi/web start &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          # The test must not run against nothing: no answer in 60 s fails the step.
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3000/; then ready=1; break; fi
+            kill -0 "$server" 2>/dev/null || { echo "::error::the web server exited before it was ready"; exit 1; }
+            sleep 1
+          done
+          [ "$ready" = 1 ] || { echo "::error::the web server was not ready after 60 s"; exit 1; }
           pnpm --filter @aegisfi/web e2e:a11y
         env:
           NEXT_TELEMETRY_DISABLED: '1'
@@ -163,13 +185,18 @@ jobs:
           node-version: 24
       - name: npm advisories (production dependencies, high and above)
         run: pnpm audit --prod --audit-level=high
+      # Dev dependencies run in CI and on developer machines but are not shipped:
+      # reported, never blocking (a dev-only advisory without a fix must not stop a release).
+      - name: npm advisories (all dependencies incl. dev, high and above; informational)
+        continue-on-error: true
+        run: pnpm audit --audit-level=high
       # The lockfile must be the one pnpm would write: no hand edit, no drift.
       - name: Lockfile is consistent with package.json
         run: pnpm install --frozen-lockfile --lockfile-only
       # RustSec advisories for the contracts' dependencies (deny.toml).
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
         with:
-          command: check advisories bans sources
+          command: check advisories bans sources licenses
       # Commits and files are scanned for keys and tokens. A repository owned by
       # an organization needs a GITLEAKS_LICENSE secret for this action.
       - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2

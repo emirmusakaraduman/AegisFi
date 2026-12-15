@@ -70,3 +70,24 @@ export async function fundWithFriendbot(url: string, account: string, opts: Retr
     }
   }, opts);
 }
+
+/**
+ * Watchdog: rejects after `ms` if `work` has not settled. The work itself is not
+ * cancelled (JavaScript cannot), so a caller that sees this error must stop
+ * rather than start overlapping work.
+ */
+export async function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new TimeoutError(`${what} did not finish within ${Math.round(ms / 1000)} s`)), ms);
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export class TimeoutError extends Error {
+  override name = 'WatchdogTimeout';
+}

@@ -37,7 +37,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { Asset, AuthClawbackEnabledFlag, AuthRequiredFlag, AuthRevocableFlag, Keypair, Operation, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Asset, AuthClawbackEnabledFlag, AuthRequiredFlag, AuthRevocableFlag, Keypair, Operation, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { loadRiskConfig, parseRiskCard, recommend, type RiskReport } from '@aegisfi/risk-engine';
 import {
   BLEND_WASM,
@@ -71,7 +71,7 @@ import { EnvFile } from './env-file.ts';
 import { BACKSTOP_LP, BACKSTOP_TAKE_RATE, MAX_POSITIONS, POOL_NAME, USDC_RESERVE_BASE } from './pool-params.ts';
 import { parseSignerSecrets } from './multisig.ts';
 import { bindState, readState, writeState, type State } from './setup-state.ts';
-import { fundWithFriendbot } from './retry.ts';
+import { ensureFunded, ensureKey, loadEnv } from './cli.ts';
 import { Soroban, sep40AssetScVal, testnetSettings, wasmHash } from './soroban.ts';
 
 const bigintJson = (_k: string, v: unknown): unknown => (typeof v === 'bigint' ? v.toString() : v);
@@ -160,25 +160,10 @@ async function step(state: State, n: number, title: string, run: () => Promise<v
   detail(`ok (${((Date.now() - started) / 1000).toFixed(1)} s)`);
 }
 
-async function friendbot(url: string, account: string, soroban: Soroban): Promise<boolean> {
-  try {
-    await soroban.server.getAccount(account);
-    return false;
-  } catch {
-    await fundWithFriendbot(url, account);
-    return true;
-  }
-}
+const friendbot = (url: string, account: string, soroban: Soroban): Promise<boolean> => ensureFunded(soroban, url, account);
 
 /** A key from `.env`, generated (and saved, never printed) if empty. */
-function keyFromEnv(env: EnvFile, name: string): Keypair {
-  const secret = env.read()[name] ?? '';
-  if (StrKey.isValidEd25519SecretSeed(secret)) return Keypair.fromSecret(secret);
-  if (secret !== '') throw new Error(`${name} in .env is not a valid S... secret key`);
-  const k = Keypair.random();
-  env.set({ [name]: k.secret() });
-  return k;
-}
+const keyFromEnv = (env: EnvFile, name: string): Keypair => ensureKey(env, name).key;
 
 // ---------------------------------------------------------------------------
 // Main
@@ -196,7 +181,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const env = new EnvFile(join(ROOT, '.env'));
+  const env = loadEnv(ROOT);
   const vars = env.read();
   const settings = testnetSettings(vars);
   const horizonUrl = (vars['HORIZON_URL'] ?? '').replace(/\/+$/, '');

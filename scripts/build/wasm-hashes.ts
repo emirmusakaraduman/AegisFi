@@ -15,9 +15,11 @@
  * `docs/REPRODUCIBLE-BUILD.md`.
  */
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { UsageError, parseFlags, runCli } from './flags.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const WASM_DIR = join(ROOT, 'target', 'wasm32v1-none', 'release');
@@ -59,17 +61,35 @@ export function buildManifest(wasm: Record<string, string>, rust: string, cargoL
   };
 }
 
-/** Problems between a freshly built manifest and the committed one, and the committed one and the deployment record. */
-export function manifestProblems(built: Manifest, committed: Manifest, deployed: Record<string, { wasmSha256?: string }>): string[] {
+/** The version in `stellar --version` output ("stellar 30.0.1 (abc...)"), or null. */
+export function parseStellarVersion(output: string): string | null {
+  return /^stellar\s+(\d+\.\d+\.\d+\S*)/m.exec(output)?.[1] ?? null;
+}
+
+/** The installed stellar-cli version, or null if `stellar` cannot be run. */
+function installedStellarCli(): string | null {
+  const r = spawnSync('stellar', ['--version'], { encoding: 'utf8', shell: process.platform === 'win32' });
+  return r.status === 0 ? parseStellarVersion(r.stdout) : null;
+}
+
+/**
+ * Problems between a freshly built manifest and the committed one, and the committed one and the deployment record.
+ * `installedCli` is the `stellar --version` of this machine: it must be the version the manifest says built the wasm
+ * (undefined: not checked).
+ */
+export function manifestProblems(built: Manifest, committed: Manifest, deployed: Record<string, { wasmSha256?: string }>, installedCli?: string): string[] {
   const out: string[] = [];
   if (built.build.rust !== committed.build.rust) out.push(`Rust channel: built with ${built.build.rust}, manifest says ${committed.build.rust}`);
+  if (installedCli !== undefined && installedCli !== committed.build.stellarCli) out.push(`stellar-cli: ${installedCli} is installed, the manifest was built with ${committed.build.stellarCli} (install ${committed.build.stellarCli}, or rebuild the manifest after a deliberate upgrade)`);
   if (built.build.cargoLockSha256 !== committed.build.cargoLockSha256) out.push(`Cargo.lock changed since the manifest was written (${committed.build.cargoLockSha256.slice(0, 12)}… → ${built.build.cargoLockSha256.slice(0, 12)}…)`);
   for (const c of CONTRACTS) {
     const b = built.wasm[c.wasm];
     const m = committed.wasm[c.wasm];
     if (b !== m) out.push(`${c.wasm}.wasm: built ${b?.slice(0, 16) ?? 'missing'}…, manifest ${m?.slice(0, 16) ?? 'missing'}…`);
     const d = deployed[c.deployment]?.wasmSha256;
-    if (m !== undefined && d !== undefined && d !== m) out.push(`${c.wasm}.wasm: manifest ${m.slice(0, 16)}… but artifacts/deployment.json (${c.deployment}) says ${d.slice(0, 16)}…`);
+    // A deployment entry without a hash would let a changed wasm pass unnoticed: fail.
+    if (d === undefined) out.push(`${c.wasm}.wasm: artifacts/deployment.json (${c.deployment}) has no wasmSha256, so the manifest cannot be tied to the testnet contract`);
+    else if (m !== undefined && d !== m) out.push(`${c.wasm}.wasm: manifest ${m.slice(0, 16)}… but artifacts/deployment.json (${c.deployment}) says ${d.slice(0, 16)}…`);
   }
   return out;
 }
@@ -85,21 +105,25 @@ function readBuilt(): Manifest {
 }
 
 function main(): number {
-  const mode = process.argv[2];
-  if (mode !== undefined && mode !== '--write' && mode !== '--check') {
-    process.stderr.write('Usage: node scripts/build/wasm-hashes.ts [--write | --check]\n');
-    return 2;
-  }
+  const flags = parseFlags(process.argv.slice(2), ['write', 'check']);
+  if (flags.has('write') && flags.has('check')) throw new UsageError('use --write or --check, not both');
   const built = readBuilt();
-  if (mode === '--write') {
+  const cli = installedStellarCli();
+  if (flags.has('write')) {
+    // The manifest records the CLI that built the wasm: never write another version than the pinned one.
+    if (cli !== STELLAR_CLI) {
+      process.stderr.write(`stellar-cli ${cli ?? 'not found'} is installed; the manifest is written for ${STELLAR_CLI} (update STELLAR_CLI here and in CI deliberately)\n`);
+      return 1;
+    }
     writeFileSync(MANIFEST, `${JSON.stringify(built, null, 2)}\n`);
     process.stdout.write(`Wrote ${MANIFEST}\n`);
   }
   for (const [name, hash] of Object.entries(built.wasm)) process.stdout.write(`${hash}  ${name}.wasm\n`);
-  if (mode !== '--check') return 0;
+  if (!flags.has('check')) return 0;
   const committed = JSON.parse(readFileSync(MANIFEST, 'utf8')) as Manifest;
   const deployed = (JSON.parse(readFileSync(join(ROOT, 'artifacts', 'deployment.json'), 'utf8')) as { contracts: Record<string, { wasmSha256?: string }> }).contracts;
-  const problems = manifestProblems(built, committed, deployed);
+  if (cli === null) process.stderr.write('warning: `stellar --version` could not be run; the stellar-cli version is not checked\n');
+  const problems = manifestProblems(built, committed, deployed, cli ?? undefined);
   if (problems.length > 0) {
     process.stderr.write(`wasm hashes do not match artifacts/wasm-hashes.json:\n${problems.map((p) => `  - ${p}`).join('\n')}\n`);
     return 1;
@@ -108,4 +132,4 @@ function main(): number {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exit(main());
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exit(runCli(main));

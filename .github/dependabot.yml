@@ -22,5 +22,7 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # Pinned to the version the testnet scripts were verified against.
+      # Minor and patch updates (fixes) arrive as PRs. A major one changes the
+      # transaction and XDR API the testnet scripts were verified against: take it by hand.
       - dependency-name: '@stellar/stellar-sdk'
+        update-types: ['version-update:semver-major']

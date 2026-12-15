@@ -188,12 +188,57 @@ describe('keeper beat', () => {
     const d = mkdtempSync(join(tmpdir(), 'kb-'));
     const f = join(d, 'hb.json');
     const a = await beat(f, null, 1, async () => ({ ok: true, pokes: 2 }));
-    expect(a).toEqual({ ok: true, error: null });
+    expect(a).toEqual({ ok: true, error: null, timedOut: false });
     expect(readHeartbeat(f)).toMatchObject({ round: 1, ok: true, pokes: 2, error: null });
     const b = await beat(f, null, 2, async () => { throw new Error('rpc down'); });
     expect(b.ok).toBe(false);
     expect(b.error).toContain('rpc down');
     expect(readHeartbeat(f)).toMatchObject({ round: 2, ok: false, pokes: 0 });
     expect((await beat(null, null, 3, async () => ({ ok: false, pokes: 0 }))).ok).toBe(false);
+  });
+
+  it('a hung round times out (watchdog) and is a failed, timed-out beat', async () => {
+    const d = mkdtempSync(join(tmpdir(), 'kb-'));
+    const f = join(d, 'hb.json');
+    const r = await beat(f, null, 4, () => new Promise(() => {}), 20);
+    expect(r).toMatchObject({ ok: false, timedOut: true });
+    expect(r.error).toContain('did not finish');
+    expect(readHeartbeat(f)).toMatchObject({ round: 4, ok: false });
+  });
+});
+
+describe('doctor', () => {
+  it('compares versions numerically', async () => {
+    const { compareVersions, versionCheck } = await import('../src/doctor.ts');
+    expect(compareVersions('1.100.1', '1.99.9')).toBe(1);
+    expect(compareVersions('v24.20.0', '24')).toBe(1);
+    expect(compareVersions('30.0.1', '30.0.1 (abc)')).toBe(0);
+    expect(versionCheck('node', '24.1.0', '24', 'min').level).toBe('ok');
+    expect(versionCheck('node', '22.0.0', '24', 'min').level).toBe('fail');
+    expect(versionCheck('rust', '1.100.0', '1.100.1', 'exact').level).toBe('fail');
+    expect(versionCheck('stellar-cli', null, '30.0.1', 'exact').level).toBe('fail');
+  });
+
+  it('classifies .env keys without ever returning a secret', async () => {
+    const { envChecks } = await import('../src/doctor.ts');
+    const good = Keypair.random().secret();
+    const checks = envChecks({ STELLAR_NETWORK: 'testnet', NETWORK_PASSPHRASE: Networks.TESTNET, RPC_URL: 'https://x', FRIENDBOT_URL: 'https://y', ADMIN_SECRET: good, GUARDIAN_SECRET: 'garbage-key', KEEPER_SECRET: '' });
+    const by = (n: string) => checks.find((c) => c.name === n)!;
+    expect(by('ADMIN_SECRET').level).toBe('ok');
+    expect(by('GUARDIAN_SECRET').level).toBe('fail');
+    expect(by('KEEPER_SECRET').level).toBe('warn');
+    expect(JSON.stringify(checks)).not.toContain(good);
+    expect(JSON.stringify(checks)).not.toContain('garbage-key');
+    expect(envChecks({ STELLAR_NETWORK: 'mainnet' }).some((c) => c.name === 'STELLAR_NETWORK' && c.level === 'fail')).toBe(true);
+  });
+
+  it('judges balances and wasm hashes', async () => {
+    const { balanceCheck, wasmChecks } = await import('../src/doctor.ts');
+    expect(balanceCheck('admin', 500, 10).level).toBe('ok');
+    expect(balanceCheck('admin', 3, 10).level).toBe('fail');
+    expect(balanceCheck('admin', null, 10).level).toBe('warn');
+    const m = { wasm: { aegis_adapter: 'a'.repeat(64), pool_guard: 'b'.repeat(64), mock_oracle: 'c'.repeat(64) } } as never;
+    const levels = wasmChecks({ aegis_adapter: 'a'.repeat(64), pool_guard: 'x'.repeat(64), mock_oracle: null }, m).map((c) => c.level);
+    expect(levels).toEqual(['ok', 'fail', 'fail']);
   });
 });

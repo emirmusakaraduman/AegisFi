@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Account, BASE_FEE, Contract, Keypair, StrKey, TransactionBuilder, rpc, type xdr } from '@stellar/stellar-sdk';
 import { i128, u64 } from './blend.ts';
-import { EnvFile } from './env-file.ts';
+import { loadEnv } from './cli.ts';
 import { Soroban, sep40AssetScVal, testnetSettings } from './soroban.ts';
 import { asConfig, asPrice } from './status.ts';
 
@@ -64,7 +64,7 @@ async function ledgerTime(soroban: Soroban): Promise<number> {
 
 async function main(): Promise<number> {
   const { values } = parseArgs({ options: { asset: { type: 'string' } } });
-  const envFile = new EnvFile(join(ROOT, '.env'));
+  const envFile = loadEnv(ROOT);
   const env = { ...envFile.read(), ...process.env };
   const adapterId = env['AEGIS_ADAPTER_ID'] ?? '';
   const mockId = env['MOCK_ORACLE_ID'] ?? '';

@@ -30,3 +30,37 @@ describe('NAV cross-check core', () => {
     expect(c).toMatchObject({ label: 'CETES', compared: 1, navMaxGapSecs: null });
   });
 });
+
+describe('nav-watch log and failure handling', () => {
+  it('rotates a log past the size limit to <file>.1, replacing the older one', async () => {
+    const { mkdtempSync, writeFileSync, existsSync, readFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { rotateIfLarge } = await import('../src/nav-watch.ts');
+    const d = mkdtempSync(join(tmpdir(), 'nw-'));
+    const f = join(d, 'log.jsonl');
+    expect(rotateIfLarge(f, 10)).toBe(false);
+    writeFileSync(f, 'a'.repeat(5));
+    expect(rotateIfLarge(f, 10)).toBe(false);
+    writeFileSync(f, 'b'.repeat(20));
+    expect(rotateIfLarge(f, 10)).toBe(true);
+    expect(existsSync(f)).toBe(false);
+    writeFileSync(f, 'c'.repeat(30));
+    expect(rotateIfLarge(f, 10)).toBe(true);
+    expect(readFileSync(`${f}.1`, 'utf8')).toBe('c'.repeat(30));
+  });
+  it('trips after N failed reads in a row and resets on a good read', async () => {
+    const { FailureCounter } = await import('../src/nav-watch.ts');
+    const c = new FailureCounter(3);
+    c.fail();
+    c.fail();
+    expect(c.tripped).toBe(false);
+    c.ok();
+    c.fail();
+    c.fail();
+    expect(c.tripped).toBe(false);
+    c.fail();
+    expect(c.tripped).toBe(true);
+    expect(c.count).toBe(3);
+  });
+});

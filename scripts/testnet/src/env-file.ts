@@ -5,6 +5,10 @@
 import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
+export function missingEnvMessage(path: string): string {
+  return `${path} not found. Run \`cp .env.example .env\` in the repository root (testnet only; secret keys are generated for you where a script can), then run this command again.`;
+}
+
 const KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /**
@@ -51,8 +55,21 @@ export class EnvFile {
     return true;
   }
 
+  exists(): boolean {
+    return existsSync(this.path);
+  }
+
+  private text(): string {
+    try {
+      return readFileSync(this.path, 'utf8');
+    } catch (e) {
+      if ((e as { code?: string }).code === 'ENOENT') throw new Error(missingEnvMessage(this.path));
+      throw e;
+    }
+  }
+
   read(): Record<string, string> {
-    return parseEnv(readFileSync(this.path, 'utf8')) as Record<string, string>;
+    return parseEnv(this.text()) as Record<string, string>;
   }
 
   /** Write `updates` immediately, so a later failure cannot lose a new key or address. */
@@ -60,7 +77,7 @@ export class EnvFile {
     // Write a sibling file and rename it over .env: a crash mid-write cannot
     // leave a truncated .env (and lose the testnet secrets in it).
     const tmp = `${this.path}.${process.pid}.tmp`;
-    writeFileSync(tmp, updateEnvContent(readFileSync(this.path, 'utf8'), updates), { mode: 0o600 });
+    writeFileSync(tmp, updateEnvContent(this.text(), updates), { mode: 0o600 });
     renameSync(tmp, this.path);
   }
 }

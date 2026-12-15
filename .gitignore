@@ -29,6 +29,9 @@ test_snapshots/
 scripts/testnet/deployments/*.local.json
 scripts/testnet/deployments/*.local.jsonl
 scripts/testnet/deployments/*.local.json.tmp
+scripts/testnet/deployments/*.local.jsonl.1
+scripts/testnet/deployments/*.local.lock
+scripts/testnet/deployments/*.tmp
 
 # OS / editor
 .DS_Store

@@ -13,5 +13,9 @@
 /scripts/testnet/          @emirmusakaraduman
 /artifacts/                @emirmusakaraduman
 /.github/                  @emirmusakaraduman
+/.github/workflows/        @emirmusakaraduman
+/Cargo.lock                @emirmusakaraduman
+/pnpm-lock.yaml            @emirmusakaraduman
+/pnpm-workspace.yaml       @emirmusakaraduman
 /deny.toml                 @emirmusakaraduman
 /SECURITY.md               @emirmusakaraduman

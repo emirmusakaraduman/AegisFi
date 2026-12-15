@@ -1,0 +1,9 @@
+{
+  "$comment": "Size budget of the release wasm (bytes), checked by scripts/build/wasm-size.ts in CI. A wasm may grow at most maxGrowthPercent over its baseline. Raise a baseline on purpose, in the same commit as the change that needs the room (and say why in the commit message): a silent 20% growth is a new dependency or a debug build.",
+  "maxGrowthPercent": 20,
+  "baselineBytes": {
+    "aegis_adapter": 52322,
+    "pool_guard": 20757,
+    "mock_oracle": 7202
+  }
+}

@@ -4,7 +4,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { withRetry } from './retry.ts';
+import { errorText, isTransient, withRetry } from './retry.ts';
 import { signWith, type Signer } from './signer.ts';
 import {
   Account,
@@ -28,6 +28,8 @@ import {
 export const TX_TIMEOUT_SECS = 120;
 /** How often `send` repeats a transaction the node answered TRY_AGAIN_LATER. */
 const SEND_RETRIES = 4;
+/** Per-request limit of the RPC client: a hung connection becomes a (retried) error. */
+export const RPC_TIMEOUT_MS = 30_000;
 
 export type Sep40Asset = { kind: 'stellar'; address: string } | { kind: 'other'; symbol: string };
 
@@ -85,9 +87,20 @@ export class Soroban {
   /** Simulation needs a source account but never checks that it exists. */
   private readonly simSource = new Account(Keypair.random().publicKey(), '0');
 
-  constructor(settings: TestnetSettings) {
-    this.server = new rpc.Server(settings.rpcUrl, { allowHttp: settings.rpcUrl.startsWith('http://') });
+  private readonly sleepFn: (ms: number) => Promise<unknown>;
+  private readonly pollMs: number;
+
+  /** `deps` are for tests: a fake RPC server, no real waiting. */
+  constructor(settings: TestnetSettings, deps: { server?: rpc.Server; sleepFn?: (ms: number) => Promise<unknown>; pollMs?: number } = {}) {
+    this.server = deps.server ?? new rpc.Server(settings.rpcUrl, { allowHttp: settings.rpcUrl.startsWith('http://'), timeout: RPC_TIMEOUT_MS });
     this.passphrase = settings.passphrase;
+    this.sleepFn = deps.sleepFn ?? sleep;
+    this.pollMs = deps.pollMs ?? 1_000;
+  }
+
+  /** A read (account, simulation, status): a flaky RPC is retried with backoff. */
+  private read<T>(fn: () => Promise<T>): Promise<T> {
+    return withRetry(fn, { sleepFn: this.sleepFn });
   }
 
   /** Sign and submit one Soroban operation; returns the call's return value. */
@@ -102,19 +115,20 @@ export class Soroban {
    * to meet its thresholds.
    */
   async submitAs(source: string, signers: Signer[], op: xdr.Operation, label: string): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
-    const account = await this.server.getAccount(source);
+    const account = await this.read(() => this.server.getAccount(source));
     const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.passphrase })
       .addOperation(op)
       .setTimeout(TX_TIMEOUT_SECS)
       .build();
-    const prepared = await this.server.prepareTransaction(tx);
+    // Simulation only: nothing is sent, so a retry cannot spend.
+    const prepared = await this.read(() => this.server.prepareTransaction(tx));
     await signWith(prepared, signers);
     return this.send(prepared, label);
   }
 
   /** Submit classic operations (no simulation), signed by `signers`. */
   async submitClassic(source: string, signers: Signer[], ops: xdr.Operation[], label: string): Promise<{ hash: string }> {
-    const account = await this.server.getAccount(source);
+    const account = await this.read(() => this.server.getAccount(source));
     const builder = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.passphrase }).setTimeout(TX_TIMEOUT_SECS);
     for (const op of ops) builder.addOperation(op);
     const tx = builder.build();
@@ -123,33 +137,69 @@ export class Soroban {
     return { hash };
   }
 
+  /**
+   * Send one signed transaction and wait for it. It is always THE SAME signed
+   * transaction (same hash) that is sent again, never a rebuilt one with a new
+   * sequence number: the network accepts a hash once, so a resend after a
+   * transaction that did land cannot double-submit. Before every resend after an
+   * error the hash is looked up first; if the network knows it, we only wait.
+   */
   private async send(
     tx: ReturnType<TransactionBuilder['build']>,
     label: string,
   ): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
-    // TRY_AGAIN_LATER (a busy node) and a rate-limited RPC (HTTP 429) are retried
-    // with backoff; the same signed transaction is sent again, so it cannot land twice.
-    let sent = await this.server.sendTransaction(tx);
-    for (let attempt = 1; sent.status === 'TRY_AGAIN_LATER' && attempt <= SEND_RETRIES; attempt++) {
-      await sleep(attempt * 2_000);
-      sent = await this.server.sendTransaction(tx);
+    const hash = Buffer.from(tx.hash()).toString('hex');
+    let known = false;
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= SEND_RETRIES && !known; attempt++) {
+      if (attempt > 0) {
+        await this.sleepFn(attempt * 2_000);
+        // The previous try may have landed even though its answer was lost.
+        known = await this.hashKnown(hash);
+        if (known) break;
+      }
+      try {
+        const sent = await this.server.sendTransaction(tx);
+        if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') known = true;
+        else if (sent.status === 'TRY_AGAIN_LATER') lastError = new Error(`${label}: sendTransaction returned TRY_AGAIN_LATER`);
+        else if (await this.hashKnown(hash)) known = true; // e.g. txBadSeq because the first send landed
+        else throw new Error(`${label}: sendTransaction returned ${sent.status} ${JSON.stringify(sent.errorResult ?? '')}`);
+      } catch (e) {
+        if (!isTransient(e)) throw e;
+        lastError = e;
+      }
     }
-    if (sent.status !== 'PENDING') {
-      throw new Error(`${label}: sendTransaction returned ${sent.status} ${JSON.stringify(sent.errorResult ?? '')}`);
-    }
+    // The last try's answer may have been lost after the transaction landed.
+    if (!known) known = await this.hashKnown(hash);
+    if (!known) throw new Error(`${label}: transaction ${hash} was not accepted after ${SEND_RETRIES + 1} tries: ${errorText(lastError)}`);
     // Poll past the transaction's own 120 s time bound: until then it can still
     // land, and giving up earlier makes a resumed run send it a second time.
     const deadline = Date.now() + (TX_TIMEOUT_SECS + 15) * 1_000;
     while (Date.now() < deadline) {
-      const res = await this.server.getTransaction(sent.hash);
-      if (res.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash: sent.hash, returnValue: res.returnValue };
-      if (res.status === rpc.Api.GetTransactionStatus.FAILED) {
-        const detail = res.resultXdr ? ` result ${res.resultXdr.toXDR('base64')}` : '';
-        throw new Error(`${label}: transaction ${sent.hash} failed${detail}`);
+      let res: rpc.Api.GetTransactionResponse | null = null;
+      try {
+        res = await this.server.getTransaction(hash);
+      } catch (e) {
+        if (!isTransient(e)) throw e; // a flaky poll is not a failed transaction: poll again
       }
-      await sleep(1_000);
+      if (res?.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash, returnValue: res.returnValue };
+      if (res?.status === rpc.Api.GetTransactionStatus.FAILED) {
+        const detail = res.resultXdr ? ` result ${res.resultXdr.toXDR('base64')}` : '';
+        throw new Error(`${label}: transaction ${hash} failed${detail}`);
+      }
+      await this.sleepFn(this.pollMs);
     }
-    throw new Error(`${label}: transaction ${sent.hash} not confirmed after ${TX_TIMEOUT_SECS + 15} s (past its time bound: it can no longer land)`);
+    throw new Error(`${label}: transaction ${hash} not confirmed after ${TX_TIMEOUT_SECS + 15} s (past its time bound: it can no longer land)`);
+  }
+
+  /** True if the network has seen this transaction hash (any status but NOT_FOUND). A failed lookup counts as unknown. */
+  private async hashKnown(hash: string): Promise<boolean> {
+    try {
+      const res = await this.server.getTransaction(hash);
+      return res.status !== rpc.Api.GetTransactionStatus.NOT_FOUND;
+    } catch {
+      return false;
+    }
   }
 
   async isWasmInstalled(hashHex: string): Promise<boolean> {
@@ -216,7 +266,7 @@ export class Soroban {
   /** True if a contract instance (wasm or SAC) lives at `contractId`. */
   async contractExists(contractId: string): Promise<boolean> {
     if (!StrKey.isValidContract(contractId)) return false;
-    const res = await withRetry(() => this.server.getLedgerEntries(new Contract(contractId).getFootprint()));
+    const res = await this.read(() => this.server.getLedgerEntries(new Contract(contractId).getFootprint()));
     return res.entries.length > 0;
   }
 
@@ -229,7 +279,7 @@ export class Soroban {
   /** The deployed contract's wasm hash, or null if no contract lives at `contractId`. */
   async contractWasmHash(contractId: string): Promise<string | null> {
     if (!StrKey.isValidContract(contractId)) return null;
-    const res = await withRetry(() => this.server.getLedgerEntries(new Contract(contractId).getFootprint()));
+    const res = await this.read(() => this.server.getLedgerEntries(new Contract(contractId).getFootprint()));
     const entry = res.entries[0];
     return entry ? instanceWasmHash(JSON.parse(JSON.stringify(entry.val))) : null;
   }
@@ -241,7 +291,7 @@ export class Soroban {
       .setTimeout(30)
       .build();
     // A read: a flaky RPC is retried, a contract error is not.
-    const sim = await withRetry(() => this.server.simulateTransaction(tx));
+    const sim = await this.read(() => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw new Error(`${contractId}.${fn}: ${String(sim.error).slice(0, 300)}`);
     const retval = sim.result?.retval;
     // Option::None arrives as ScVal void.

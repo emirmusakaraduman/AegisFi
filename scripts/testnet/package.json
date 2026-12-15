@@ -16,6 +16,7 @@
     "monitor": "node --env-file-if-exists=../../.env src/monitor.ts",
     "keeper": "node --env-file-if-exists=../../.env src/keeper.ts",
     "nav-watch": "node --env-file-if-exists=../../.env src/nav-watch.ts",
+    "doctor": "node --env-file-if-exists=../../.env src/doctor.ts",
     "footprint": "node --env-file-if-exists=../../.env src/footprint-check.ts"
   },
   "dependencies": {

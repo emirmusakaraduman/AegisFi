@@ -1,8 +1,13 @@
 # Release: a `v*` tag builds the contracts with the pinned toolchain, checks the
 # wasm against artifacts/wasm-hashes.json (and so against the testnet
 # deployment), runs the site's proof claims and publishes everything on a
-# GitHub release: the three wasm, SHA256SUMS, the manifest and proof.json.
-# No secrets: the only write is the release itself, with the job's own token.
+# GitHub release: the three wasm, SHA256SUMS, the manifest, proof.json and a
+# CycloneDX SBOM of the locked dependencies (Cargo.lock, pnpm-lock.yaml).
+# The wasm and the SBOM carry a Sigstore build-provenance attestation
+# (`gh attestation verify <file> --repo <owner>/<repo>`).
+# Jobs: build (read-only token) -> attest (the only job with id-token and
+# attestations write; waits for the `release` environment approval) -> publish
+# (the only job with contents write). No secrets.
 # Anyone can rebuild and compare: docs/REPRODUCIBLE-BUILD.md.
 name: release
 
@@ -12,6 +17,11 @@ on:
 
 permissions:
   contents: read
+
+# One release run per tag; a second push of the same tag waits instead of racing the first.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   # A tag can be pushed from any branch; only a commit that is on main may be released.
@@ -35,15 +45,13 @@ jobs:
     needs: on-main
     uses: ./.github/workflows/ci.yml
 
-  release:
-    name: build, verify and publish
+  build:
+    name: build and verify
     needs: [on-main, ci]
-    # Publishing waits for the approval set on the `release` environment (Settings > Environments).
-    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -75,6 +83,19 @@ jobs:
         run: |
           set -o pipefail
           node scripts/build/wasm-hashes.ts --check | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: SBOM (CycloneDX) of the locked dependencies
+        # Only the manifests and lock files go into the scan directory: node_modules
+        # and target/ would list build tools and test code that are not shipped.
+        run: |
+          mkdir sbom-src
+          cp Cargo.toml Cargo.lock package.json pnpm-lock.yaml sbom-src/
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: sbom-src
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
       - name: pnpm
         run: corepack enable
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -91,11 +112,56 @@ jobs:
           cp target/wasm32v1-none/release/aegis_adapter.wasm target/wasm32v1-none/release/pool_guard.wasm target/wasm32v1-none/release/mock_oracle.wasm dist/
           cp artifacts/wasm-hashes.json dist/
           cp "$RUNNER_TEMP/proof.json" dist/
+          cp sbom.cdx.json dist/
           (cd dist && sha256sum *.wasm > SHA256SUMS && cat SHA256SUMS)
+      - name: Release notes
+        run: |
+          echo "Contracts built with Rust $(rustc --version | cut -d' ' -f2) and stellar-cli 30.0.1; the wasm hashes are in SHA256SUMS and equal artifacts/wasm-hashes.json. sbom.cdx.json lists the locked dependencies (CycloneDX). The wasm and the SBOM have a Sigstore build-provenance attestation: gh attestation verify <file> --repo $GITHUB_REPOSITORY. Rebuild and compare: docs/REPRODUCIBLE-BUILD.md. Testnet only, unaudited." > dist/release-notes.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-dist
+          path: dist/
+          if-no-files-found: error
+
+  attest:
+    name: attest build provenance
+    needs: build
+    # Waits for the approval set on the `release` environment (Settings > Environments),
+    # before anything is signed or published.
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Only this job may mint the Sigstore identity token and write attestations.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-dist
+          path: dist
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.wasm
+            dist/sbom.cdx.json
+
+  publish:
+    name: publish the GitHub release
+    needs: [build, attest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-dist
+          path: dist
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
-          gh release create "$TAG" dist/* --verify-tag --title "$TAG" \
-            --notes "Contracts built with Rust $(rustc --version | cut -d' ' -f2) and stellar-cli 30.0.1; the wasm hashes are in SHA256SUMS and equal artifacts/wasm-hashes.json. Rebuild and compare: docs/REPRODUCIBLE-BUILD.md. Testnet only, unaudited."
+          find dist -type f ! -name release-notes.txt -print0 | xargs -0 gh release create "$TAG" --repo "$REPO" --verify-tag --title "$TAG" --notes-file dist/release-notes.txt

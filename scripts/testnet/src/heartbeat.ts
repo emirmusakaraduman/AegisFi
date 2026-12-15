@@ -8,7 +8,8 @@
  * raises KEEPER_SILENT when it is too old or the last round failed, so a dead
  * keeper is found before the stored price ages (D15, D16).
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { StatusFinding } from './status-checks.ts';
 
@@ -25,9 +26,19 @@ export interface Heartbeat {
 
 export function writeHeartbeat(file: string, hb: Heartbeat): void {
   mkdirSync(dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify(hb)}\n`);
-  renameSync(tmp, file);
+  // A unique temp name: two writers (a second keeper, a monitor test) never share one.
+  const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+  try {
+    writeFileSync(tmp, `${JSON.stringify(hb)}\n`);
+    renameSync(tmp, file);
+  } catch (e) {
+    try {
+      unlinkSync(tmp);
+    } catch {
+      /* nothing to clean */
+    }
+    throw e;
+  }
 }
 
 /** null if the file is missing or not a heartbeat. */

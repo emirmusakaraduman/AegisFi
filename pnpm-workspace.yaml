@@ -2,3 +2,13 @@ packages:
   - "packages/*"
   - "apps/*"
   - "scripts/*"
+
+# Supply chain. A package version must be at least a day old (minutes) before it
+# can be resolved or sit in the lockfile: a hijacked release is usually pulled
+# within hours. One day, not more: the lockfile must stay installable the day it
+# is updated. An urgent security fix: minimumReleaseAgeExclude.
+minimumReleaseAge: 1440
+# Dependency install scripts never run unless listed here (pnpm 12's name for the
+# older onlyBuiltDependencies). No dependency needs one: sharp and next's swc
+# binaries come as prebuilt optional packages.
+allowBuilds: {}
