@@ -1,0 +1,39 @@
+/* Night-sky theme: star dust + nebula behind Lora serif headings (Stellar's type),
+   pill buttons and hairline sections. Always dark: the sky needs it. */
+:root {
+  color-scheme: dark;
+  --ink: #05060a;
+  --bg: #05060a;
+  --surface: rgba(16, 18, 26, 0.62);
+  --surface-solid: #11131b;
+  --raise: rgba(255, 255, 255, 0.04);
+  --text: #ffffff;
+  --text-2: #c9ccd6; /* secondary text: 11:1 on --bg, distinct from --text */
+  --line: rgba(243, 237, 224, 0.13);
+  --line-strong: rgba(243, 237, 224, 0.32);
+  --gold: #fdda24; /* the one brand yellow: links, accents, primary buttons */
+  --gold-2: #c9a815;
+  --accent: var(--gold);
+  --on-accent: #17130a;
+  --good: #7fd49a;
+  --good-bg: rgba(127, 212, 154, 0.12);
+  --warn: #f2bd5c;
+  --warn-bg: rgba(242, 189, 92, 0.12);
+  --bad: #ff8577;
+  --bad-bg: rgba(255, 133, 119, 0.12);
+  --series-aegis: var(--gold);
+  --series-raw: #ff7a66;
+  --series-d1: #8fb3ff;
+  --track: rgba(255, 255, 255, 0.07);
+  --radius: 4px;
+  --font-display: var(--nf-sans, 'Inter'), system-ui, sans-serif;
+  --font-accent: var(--nf-display, 'Lora'), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--nf-sans, 'Inter'), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: var(--nf-mono, 'IBM Plex Mono'), ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--ink); color: var(--text); font: 16px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+::selection { background: var(--gold); color: var(--on-accent); }
