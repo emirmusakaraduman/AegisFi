@@ -27,6 +27,27 @@ However far a price feed is pushed **up**, the debt that can be drawn against an
 > **Unaudited. Testnet only. Not financial advice.**
 > AegisFi went through several rounds of *internal* review ([`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md), [`docs/AUDIT.md`](docs/AUDIT.md)). No independent security firm has reviewed it. Do not deploy it to mainnet or use it with real funds. The system only **recommends**: nothing is deployed or configured without explicit user approval, and every transaction is signed in the user's own wallet.
 
+
+<div align="center">
+
+<img src="docs/screenshots/hero.png" alt="AegisFi landing page: the price can lie, your borrowing cap holds" width="860">
+
+<sub>The landing page: the USTRY price check as the adapter answers it.</sub>
+
+<img src="docs/screenshots/yieldblox-comparison.png" alt="The YieldBlox replay: $1,000,196.70 borrowed without a guard, $11,140.97 with AegisFi" width="860">
+
+<sub>The YieldBlox replay: one manipulated price, two outcomes.</sub>
+
+<img src="docs/screenshots/workbench-stress-summary.png" alt="Workbench stress-test summary: one row per scenario, with and without AegisFi" width="620">
+
+<sub>The workbench stress-test summary (23 scenarios).</sub>
+
+</div>
+
+<!-- Demo video: when the link exists, replace this comment with the line below (an empty link is not shown).
+**Demo video:** [Watch the demo](PUT-THE-LINK-HERE)
+-->
+
 ---
 
 ## Table of contents
@@ -42,14 +63,15 @@ However far a price feed is pushed **up**, the debt that can be drawn against an
 9. [The workbench (web app)](#the-workbench-web-app)
 10. [Operating a guarded pool](#operating-a-guarded-pool)
 11. [Security model](#security-model)
-12. [Deployed addresses (testnet)](#deployed-addresses-testnet)
-13. [Quick start](#quick-start)
-14. [Testing](#testing)
-15. [Repository layout](#repository-layout)
-16. [Documentation map](#documentation-map)
-17. [Status and roadmap](#status-and-roadmap)
-18. [Known limitations](#known-limitations)
-19. [License](#license)
+12. [Built with Stellar](#built-with-stellar)
+13. [Deployed addresses (testnet)](#deployed-addresses-testnet)
+14. [Quick start](#quick-start)
+15. [Testing](#testing)
+16. [Repository layout](#repository-layout)
+17. [Documentation map](#documentation-map)
+18. [Status and roadmap](#status-and-roadmap)
+19. [Known limitations](#known-limitations)
+20. [License](#license)
 
 ---
 
@@ -346,6 +368,22 @@ Runbooks for source outages, a USDC de-peg, a sudden drop and a NAV feed failure
 - Secret keys exist only in the git-ignored `.env`; nothing secret is committed or sent to the browser.
 
 The full list of trust assumptions, attacks, mitigations and invariants, with commands to reproduce each, is in [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md). Preparation for an external audit is in [`docs/AUDIT.md`](docs/AUDIT.md).
+
+## Built with Stellar
+
+| Tool | Where and how AegisFi uses it |
+|---|---|
+| **Soroban** | The two contracts, `contracts/aegis-adapter` (oracle adapter) and `contracts/pool-guard` (the pool's admin), plus the testnet `mock-oracle`, are Rust Soroban contracts (soroban-sdk 30, protocol 30), built with the Stellar CLI. |
+| **Stellar Asset Contract (SAC)** | Blend asks the oracle for `Asset::Stellar(<SAC address>)`, so every adapter config is keyed by a token's SAC. The analyzer reads the SAC admin, which decides who can freeze or claw back contract balances. |
+| **SEP-1** (`stellar.toml`) | The analyzer reads the issuer's `stellar.toml` (found through the issuer account's home domain) for the token's declared class and issuer details, and uses it in the risk card; a missing file is reported, not skipped silently. |
+| **SEP-40** | The adapter implements the SEP-40 oracle interface toward Blend (`decimals`, `lastprice`, ...) and reads its own source through the same interface, so Reflector (mainnet) or a mock (testnet) can sit behind it. |
+| **Horizon** | Off-chain analysis on mainnet and testnet: issuer flags, holders, order books, AMM pools and trades (`packages/analyzer`), and the workbench's service-health check. |
+| **Soroban RPC** | Contract reads by simulation (adapter state, prices, pool status), transaction preparation and submission in `scripts/testnet`, the keeper, monitor and feeder, and the web app's live adapter status. |
+| **Freighter** | The only signer in the workbench: every deploy and guard transaction is built server-side, re-read in the page, and signed in the user's Freighter wallet. A user without it can still inspect the last deployment. |
+| **Reflector** | The mainnet price source the analyzer quotes for a token, and the feed YieldBlox read. The adapter is designed to sit in front of Reflector Pulse; the testnet pool uses a mock because Reflector's testnet feeds do not price the pool's assets ([`docs/INTERFACES.md` §33](docs/INTERFACES.md#33-reflector-on-testnet-checked-2026-12-17)). |
+| **Blend v2** | The lending protocol AegisFi protects: the pool is an unmodified Blend v2 pool whose oracle is the adapter and whose admin is the pool-guard. The risk engine recommends its reserve parameters (`c_factor`, `l_factor`, caps) and scans existing pools. |
+| **Friendbot** | Funds the testnet accounts (deployer, guardian, feeder, a visitor's wallet in the setup flow). |
+| **stellar.expert** | Every address in the workbench, the proof page and this README links to its testnet explorer page. |
 
 ## Deployed addresses (testnet)
 
