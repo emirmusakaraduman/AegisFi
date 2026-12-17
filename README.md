@@ -330,7 +330,13 @@ The interface is English. A language switch (EN/TR) covers the landing page.
 
 ### Testnet feeder (keeps the demo pool's price fresh)
 
-The testnet deployment reads a **mock** oracle that nobody feeds. After `max_age_secs` (900 s) the adapter answers `None` and Blend aborts every action on that asset; the workbench then shows *Testnet mock feed paused*. The `testnet-feeder` workflow (`.github/workflows/testnet-feeder.yml`, every 5 minutes) writes a price close to the adapter's reference price to the mock source and NAV oracles and pokes the adapter. It runs `scripts/testnet/src/feeder.ts`.
+The testnet deployment reads a **mock** oracle that nobody feeds. After `max_age_secs` (900 s) the adapter answers `None` and Blend aborts every action on that asset; the workbench then shows *Testnet mock feed paused*. Three layers keep the price fresh. They share one piece of code (`scripts/testnet/src/feed.ts`) and one key (`FEEDER_SECRET`), and none of them depends on the others:
+
+1. **GitHub schedule.** The `testnet-feeder` workflow (`.github/workflows/testnet-feeder.yml`, every 5 minutes) runs `scripts/testnet/src/feeder.ts`. Best effort: GitHub may start runs late or drop them.
+2. **Optional outside cron.** Any cron service can start the same workflow through the API (see *Backup trigger* below).
+3. **The site feeds on need.** When the workbench reads the adapter status and the mock price is older than half of `max_age_secs` (450 s), the web server writes a fresh price and pokes the adapter, then answers with the new state. The price is always the adapter's own `ref_price`; nothing in a request can change it. It runs at most once per 2 minutes per server process, concurrent visitors share one attempt, and a record younger than 450 s is never rewritten, so the number of transactions stays small however many people visit. If the write fails the page does not break: it shows the *mock feed paused* message. This layer is on only where `FEEDER_SECRET` is set (see *Vercel* below).
+
+Each run writes a price close to the adapter's reference price to the mock source and NAV oracles (and a 1.00 peg quote for USDC) and pokes the adapter.
 
 One-time setup (testnet only; nothing here is a real key):
 
@@ -341,6 +347,14 @@ One-time setup (testnet only; nothing here is a real key):
    ```
 2. Add the secret to GitHub: *Settings → Secrets and variables → Actions → New repository secret*, name **`TESTNET_FEEDER_SECRET`**, value = `FEEDER_SECRET` from `.env` (or `gh secret set TESTNET_FEEDER_SECRET < <file with the key>`).
 3. *Actions → testnet-feeder → Run workflow* once to check it. Locally: `pnpm feeder --dry-run`.
+
+**Vercel (the site's own feeding).** In the Vercel project, *Settings → Environment Variables*, add one variable for Production:
+
+| Name | Value |
+|---|---|
+| `FEEDER_SECRET` | the `S...` key from your `.env` (the same value as the GitHub secret) |
+
+That is the only secret the live site needs. The key is a **testnet** key that is the admin of the two mock oracles and nothing else, so even a leak can only write prices to the mock oracles (which the adapter caps and bounds anyway); it holds no role on the adapter, the pool guard or the pool, and no funds worth taking. At the first feed the server reads the mocks' `admin()` and the adapter's `admin()`/`guardian()` and compares them with the key: if the key is not the mocks' admin, or also holds an adapter role, feeding turns itself off and the reason goes to the server log (`[feed] feeding is off: ...`). `ADMIN_SECRET`, `WHALE_SECRET`, `RWA_ISSUER_SECRET` and every other key must **not** be set on the live site; the server never uses them in production.
 
 After the transfer, `pnpm keeper --mock-feed` (signed by `ADMIN_SECRET`) no longer works; the feeder replaces it. GitHub may delay scheduled runs and disables them after 60 days without repository activity.
 

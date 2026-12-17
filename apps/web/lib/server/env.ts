@@ -20,12 +20,14 @@ export function repoRoot(start: string = process.cwd()): string {
 let cached: Record<string, string> | null = null;
 
 /**
- * The only secrets the web server may hold: the testnet services' keys and the
- * dev signer. The multisig signers, guardian, keeper and test-actor keys in
+ * The only secrets the web server may hold: the testnet services' keys, the
+ * dev signer and FEEDER_SECRET (the on-demand feed: a key that is only the admin of
+ * the testnet mock oracles, safe on a live server). On a live server only FEEDER_SECRET
+ * is set; the services and the dev signer are off in production builds. The multisig signers, guardian, keeper and test-actor keys in
  * the same `.env` are never loaded, so a compromised web process cannot reach
  * the 2-of-3 admin.
  */
-export const WEB_SECRETS: readonly string[] = ['ADMIN_SECRET', 'WHALE_SECRET', 'RWA_ISSUER_SECRET', 'WEB_DEV_SIGNER_SECRET'];
+export const WEB_SECRETS: readonly string[] = ['ADMIN_SECRET', 'WHALE_SECRET', 'RWA_ISSUER_SECRET', 'WEB_DEV_SIGNER_SECRET', 'FEEDER_SECRET'];
 
 /** A key that holds a secret (by the project's naming): `*_SECRET`, `*_SECRETS`, `*_SEED`. */
 export const isSecretKey = (k: string): boolean => /_(SECRETS?|SEED)$/.test(k);

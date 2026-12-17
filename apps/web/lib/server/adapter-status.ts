@@ -10,6 +10,7 @@ import { StrKey } from '@stellar/stellar-sdk';
 import { sep40AssetScVal } from '@aegisfi/testnet-scripts';
 import { guardAddresses } from './guard.ts';
 import { EXPLORER, chain } from './setup.ts';
+import { feedBeforeRead } from './feed-on-demand.ts';
 
 export type PriceState = 'fixed' | 'fresh' | 'aging' | 'stale' | 'none';
 
@@ -88,8 +89,11 @@ async function symbolOf(token: string): Promise<string> {
   }
 }
 
-export async function adapterStatus(now: number = Math.floor(Date.now() / 1000)): Promise<AdapterStatus> {
+export async function adapterStatus(nowOverride?: number): Promise<AdapterStatus> {
   const { adapter } = guardAddresses();
+  // The testnet mock feed has no keeper of its own: write a fresh price first when it is due (throttled, never throws).
+  await feedBeforeRead();
+  const now = nowOverride ?? Math.floor(Date.now() / 1000); // after the feed, which can take seconds
   const c = chain();
   const [decimals, list, sourceOracle] = await Promise.all([c.view(adapter, 'decimals'), c.view(adapter, 'assets'), c.view(adapter, 'source_oracle').catch(() => null)]);
   const tokens = stellarAssets(list);

@@ -4,6 +4,8 @@
  * The scripts themselves (setup-pool.ts, ...) are not part of it.
  */
 export * from './blend.ts';
+export * from './feed.ts';
+export * from './feeder-core.ts';
 export * from './pool-params.ts';
 export * from './setup-state.ts';
 export * from './soroban.ts';
