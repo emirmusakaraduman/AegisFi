@@ -44,9 +44,7 @@ However far a price feed is pushed **up**, the debt that can be drawn against an
 
 </div>
 
-<!-- Demo video: when the link exists, replace this comment with the line below (an empty link is not shown).
-**Demo video:** [Watch the demo](PUT-THE-LINK-HERE)
--->
+**Demo video:** [Watch the demo (about 90 seconds)](https://youtu.be/le5roYriM4w)
 
 ---
 
