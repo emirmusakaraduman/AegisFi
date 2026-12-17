@@ -60,6 +60,7 @@ teknik gerçekler") differs from the source, §1 lists it.
 - [30. Standby on a source outage (D19, 2026-12-07)](#30-standby-on-a-source-outage-d19-2026-12-07)
 - [31. Thin markets, Precept, pool table, audit (2026-12-07)](#31-thin-markets-precept-pool-table-audit-2026-12-07)
 - [32. Hardening round (2026-12-14)](#32-hardening-round-2026-12-14)
+- [33. Reflector on testnet (checked 2026-12-17)](#33-reflector-on-testnet-checked-2026-12-17)
 <!-- index:end -->
 
 ## 0. Sources
@@ -2641,3 +2642,25 @@ Adapter changes from the 2026-12-14 audit round (details: `docs/decisions/D17.md
 - New error `SourceDoesNotPriceAsset = 22`: `apply_source_oracle` refuses a source that has no positive price for a Guarded asset (Blend would freeze the reserve, D3).
 - Keeper: `keeper.ts` extends the pool guard's instance TTL (`extend_ttl`) when under 25 days are left (`--guard`, `AEGIS_POOL_GUARD_ID` or the deployment state).
 - Pool guard: `accept_admin` drops the queued pool admin move and every queued reserve limit. The guard's admin transfer has no delay and no guardian veto, by decision (`docs/decisions/D16.md`); `pnpm status` alerts `GUARD_PENDING_ADMIN` while one is pending.
+
+## 33. Reflector on testnet (checked 2026-12-17)
+
+Question: can the adapter's `source_oracle` be the real Reflector testnet oracle for XLM? **Not without a contract change.** Nothing was wired; no pool or adapter was touched.
+
+Addresses, from the Stellar developer docs ("Oracle providers", Reflector public oracles) and confirmed on chain by simulation (`pnpm --filter @aegisfi/testnet-scripts exec node src/reflector-check.ts XLM`, read-only):
+
+| Feed | Testnet contract | Base | Decimals | Resolution | Assets |
+|---|---|---|---|---|---|
+| Stellar DEX | `CAVLP5DH2GJPZMVO7IJY4CVOD5MWEFTJFVPD2YY2FQXOQHRGHK4D6HLP` | `Stellar(CA2E53VH…GHY7)` | 14 | 300 s | 9 × `Stellar(<SAC>)` (not the native XLM SAC) |
+| External CEX/DEX | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | `Other(USD)` | 14 | 300 s | 16 × `Other(<symbol>)`: BTC, ETH, USDT, XRP, SOL, USDC, ADA, AVAX, DOT, MATIC, LINK, DAI, ATOM, XLM, UNI, EURC |
+| Fiat rates | `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` | `Other(USD)` | 14 | 300 s | 9 |
+
+Interface: Reflector Pulse, SEP-40 (`base`, `assets`, `decimals`, `resolution`, `lastprice`, `price`, `prices`, plus `last_timestamp`); the same functions as in §8 (source `reflector-contract` `b006d29`). All three answered every call. XLM on the External feed: `lastprice(Other("XLM"))` = 11701595183631 (0.117016 USD at 14 decimals), timestamp equal to `last_timestamp`, i.e. the newest 5-minute round.
+
+Why it cannot be the adapter's source for XLM today:
+
+1. The adapter asks its source with the **same key Blend uses**, `Asset::Stellar(<token SAC>)` (`lastprice`, and `apply_source_oracle`'s `SourceDoesNotPriceAsset` check). There is no per-asset source key (only the NAV oracle has one, `nav_asset`).
+2. The testnet native XLM SAC is `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. The External feed answers it with `None` (it prices `Other(XLM)`); the Stellar DEX feed does not list it either (`None`).
+3. So `apply_source_oracle` would be refused with #22, and a pool whose reserve is the XLM SAC would answer `None` and freeze (D3).
+
+What would work, each a separate decision: a per-asset source key in `AssetConfig` (contract change, new wasm, redeploy of adapter, guard and pool per CLAUDE.md), or an `oracle-aggregator`-style wrapper that maps `Stellar(XLM SAC)` to `Other(XLM)` in front of the External feed (as Blend's mainnet aggregators do, §14.2). Mainnet's pool table already reads those aggregators. The current testnet pool keeps its mock source (a Reflector price for the mock RWA `AEGRWA` does not exist anyway).
