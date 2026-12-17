@@ -27,6 +27,12 @@ describe('adapter status', () => {
     expect(assetStatus('USTRY', cfg, null, D, 1_300).state).toBe('none');
   });
 
+  it('keeps the source oracle write time when the adapter answers nothing (paused testnet feed)', () => {
+    const s = assetStatus('USTRY', cfg, null, D, 200_000, price(1.05, 1_000));
+    expect(s).toMatchObject({ state: 'none', priceUsd: null, sourceWrittenAt: 1_000 });
+    expect(assetStatus('USTRY', cfg, null, D, 1_300).sourceWrittenAt).toBeNull();
+  });
+
   it('treats a Fixed asset as always fresh', () => {
     const s = assetStatus('USDC', { mode: ['Fixed'], ref_price: 10_000_000n }, price(1, 0), D, 999_999);
     expect(s).toMatchObject({ mode: 'Fixed', state: 'fixed', ageSecs: null, ceilingUsd: null });

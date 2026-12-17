@@ -1,0 +1,48 @@
+# Keeps the TESTNET mock price oracles fresh so the deployed adapter keeps
+# answering a price (otherwise it answers None after max_age_secs and Blend
+# aborts). Writes a price close to the adapter's reference price to the mock
+# source and NAV oracles, then pokes the adapter. Testnet only: no value here.
+#
+# Secret: TESTNET_FEEDER_SECRET, a testnet key that is the admin of the two mock
+# oracles and holds NO role on the adapter, the pool-guard or the pool
+# (README, "Testnet feeder"). The adapter, pool and oracle addresses come from
+# artifacts/deployment.json.
+name: testnet-feeder
+
+on:
+  schedule:
+    - cron: '*/5 * * * *' # GitHub may delay or skip runs under load; the price tolerates 450 s
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testnet-feeder
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: pnpm (the version in package.json, via corepack)
+        run: corepack enable
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Write a fresh mock price and poke the adapter
+        env:
+          FEEDER_SECRET: ${{ secrets.TESTNET_FEEDER_SECRET }}
+        run: |
+          if [ -z "$FEEDER_SECRET" ]; then
+            echo "::error::TESTNET_FEEDER_SECRET is not set (README, 'Testnet feeder')"
+            exit 1
+          fi
+          node scripts/testnet/src/feeder.ts | tee -a "$GITHUB_STEP_SUMMARY"

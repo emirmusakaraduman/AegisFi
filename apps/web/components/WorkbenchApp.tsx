@@ -49,7 +49,7 @@ interface Health {
 interface AdapterLive {
   explorer: string;
   adapter: string;
-  assets: { label: string; mode: 'Fixed' | 'Guarded'; priceUsd: number | null; ageSecs: number | null; ceilingUsd: number | null; state: 'fixed' | 'fresh' | 'aging' | 'stale' | 'none' }[];
+  assets: { label: string; mode: 'Fixed' | 'Guarded'; priceUsd: number | null; ageSecs: number | null; ceilingUsd: number | null; state: 'fixed' | 'fresh' | 'aging' | 'stale' | 'none'; sourceWrittenAt: number | null }[];
   worst: 'fixed' | 'fresh' | 'aging' | 'stale' | 'none';
 }
 
@@ -58,6 +58,14 @@ function ageText(s: number | null, L: (en: string, tr: string) => string): strin
   if (s < 90) return L('just now', 'az önce');
   if (s < 5_400) return L(`${Math.round(s / 60)} min ago`, `${Math.round(s / 60)} dk önce`);
   return L(`${Math.round(s / 3_600)} h ago`, `${Math.round(s / 3_600)} sa önce`);
+}
+
+/** " Last price written 2 days ago (2026-12-15 10:04 UTC)." for the paused-feed message; empty when unknown. */
+function writtenText(at: number | null, L: (en: string, tr: string) => string, tr = false): string {
+  if (at === null) return '';
+  const when = new Date(at * 1000).toISOString().slice(0, 16).replace('T', ' ');
+  const age = ageText(Math.max(0, Math.floor(Date.now() / 1000) - at), L);
+  return tr ? ` Son fiyat ${age} yazıldı (${when} UTC).` : ` Last price written ${age} (${when} UTC).`;
 }
 
 export function WorkbenchApp() {
@@ -570,7 +578,6 @@ function Workbench() {
 
 function StatusBar({ network, wallet, onConnect, walletProblem, walletNetworkOk, health, offline, onUseSaved, adapter }: { network: string; wallet: Wallet | null; onConnect: () => void; walletProblem: string | null; walletNetworkOk: boolean | null; health: Health | null; offline: boolean; onUseSaved: () => void; adapter: AdapterLive | 'error' | null }) {
   const L = useL();
-  const bad = adapter !== null && adapter !== 'error' && (adapter.worst === 'stale' || adapter.worst === 'none');
   const guarded = adapter && adapter !== 'error' ? adapter.assets.filter((a) => a.mode === 'Guarded') : [];
   const wrong = walletNetworkOk === false || (walletProblem !== null && /switch it to testnet/i.test(walletProblem));
   const down = health?.endpoints.filter((e) => !e.ok) ?? [];
@@ -604,7 +611,7 @@ function StatusBar({ network, wallet, onConnect, walletProblem, walletNetworkOk,
           </>
         )}
       </span>
-      <span role="status" className={bad || adapter === 'error' ? 'warn-text' : ''}>
+      <span role="status" className={adapter === 'error' ? 'warn-text' : ''}>
         <b>{L('Adapter', 'Adapter')}</b>{' '}
         {adapter === null
           ? L('checking…', 'kontrol ediliyor…')
@@ -616,7 +623,7 @@ function StatusBar({ network, wallet, onConnect, walletProblem, walletNetworkOk,
                   <span key={a.label} className="wb-adapter-asset">
                     {i > 0 ? ' · ' : ''}
                     {a.priceUsd === null
-                      ? L(`${a.label}: no price, Blend would abort`, `${a.label}: fiyat yok, Blend işlemi düşürür`)
+                      ? L(`${a.label}: testnet mock feed paused. The deployed pool waits for a fresh price.${writtenText(a.sourceWrittenAt, L)}`, `${a.label}: testnet mock beslemesi durdu. Yayındaki havuz taze bir fiyat bekliyor.${writtenText(a.sourceWrittenAt, L, true)}`)
                       : L(`${a.label} $${a.priceUsd.toFixed(3)}, ${ageText(a.ageSecs, L)}${a.state === 'stale' ? ', STALE' : ''}${a.ceilingUsd ? `, ceiling $${a.ceilingUsd.toFixed(3)}` : ''}`, `${a.label} $${a.priceUsd.toFixed(3)}, ${ageText(a.ageSecs, L)}${a.state === 'stale' ? ', BAYAT' : ''}${a.ceilingUsd ? `, tavan $${a.ceilingUsd.toFixed(3)}` : ''}`)}
                   </span>
                 ))}

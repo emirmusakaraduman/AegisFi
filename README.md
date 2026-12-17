@@ -306,6 +306,22 @@ The interface is English. A language switch (EN/TR) covers the landing page.
 | **Status** | `pnpm status` | One-shot health check of the adapter and pool; exit 1 on an alert. |
 | **NAV watcher** | `pnpm nav-watch` | Read-only comparison of the DEX-derived price with an independent NAV feed on mainnet. |
 
+### Testnet feeder (keeps the demo pool's price fresh)
+
+The testnet deployment reads a **mock** oracle that nobody feeds. After `max_age_secs` (900 s) the adapter answers `None` and Blend aborts every action on that asset; the workbench then shows *Testnet mock feed paused*. The `testnet-feeder` workflow (`.github/workflows/testnet-feeder.yml`, every 5 minutes) writes a price close to the adapter's reference price to the mock source and NAV oracles and pokes the adapter. It runs `scripts/testnet/src/feeder.ts`.
+
+One-time setup (testnet only; nothing here is a real key):
+
+1. Create the feeder key and hand it the two mock oracles' admin role. The key is generated into your git-ignored `.env` as `FEEDER_SECRET` (never printed) and has **no** role on the adapter, the pool-guard or the pool:
+   ```sh
+   pnpm transfer-mock-admin --dry-run     # plan only
+   pnpm transfer-mock-admin               # set_admin by ADMIN_SECRET, accept_admin by the feeder
+   ```
+2. Add the secret to GitHub: *Settings → Secrets and variables → Actions → New repository secret*, name **`TESTNET_FEEDER_SECRET`**, value = `FEEDER_SECRET` from `.env` (or `gh secret set TESTNET_FEEDER_SECRET < <file with the key>`).
+3. *Actions → testnet-feeder → Run workflow* once to check it. Locally: `pnpm feeder --dry-run`.
+
+After the transfer, `pnpm keeper --mock-feed` (signed by `ADMIN_SECRET`) no longer works; the feeder replaces it. GitHub may delay scheduled runs and disables them after 60 days without repository activity.
+
 Runbooks for source outages, a USDC de-peg, a sudden drop and a NAV feed failure are in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Security model
