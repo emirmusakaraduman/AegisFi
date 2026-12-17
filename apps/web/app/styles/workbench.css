@@ -196,6 +196,7 @@
 @media (max-width: 700px) {
   .summary-table { min-width: 0; }
   .summary-table thead { display: none; }
+  .summary-table td.earlier-empty { display: none; }
   .summary-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--wb-line, rgba(255,255,255,.1)); }
   .summary-table th[scope='row'], .summary-table td { display: block; border: 0; padding: 2px 0; }
   .summary-table td::before { content: attr(data-label) ': '; color: var(--text-2); font-size: var(--fs-xs); }

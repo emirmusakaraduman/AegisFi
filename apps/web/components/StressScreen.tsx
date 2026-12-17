@@ -227,14 +227,20 @@ function LabelBadge({ row }: { row: SummaryRow }) {
   );
 }
 
-/** How the result is read: "without" can be "before a safeguard" rather than "no adapter". */
+/** "Without AegisFi" is the pool with no adapter. A row compared with an earlier AegisFi version has its own column. */
 function WithoutCell({ row }: { row: SummaryRow }) {
   const L = useL();
+  if (row.baseline === 'before-safeguard') return <span className="muted">–</span>;
   if (row.without === null) return <span className="muted">{L('Not compared', 'Karşılaştırılmadı')}</span>;
+  return <>{row.without.text}</>;
+}
+
+function EarlierCell({ row }: { row: SummaryRow }) {
+  if (row.baseline !== 'before-safeguard' || row.without === null) return <span className="muted">–</span>;
   return (
     <>
       {row.without.text}
-      {row.baseline === 'before-safeguard' && row.baselineNote && <span className="muted small block">{row.baselineNote}</span>}
+      {row.baselineNote && <span className="muted small block">{row.baselineNote}</span>}
     </>
   );
 }
@@ -257,13 +263,14 @@ function SummaryTable({ rows, onShow }: { rows: SummaryRow[]; onShow: (r: Summar
               <th scope="col">{L('Scenario', 'Senaryo')}</th>
               <th scope="col">{L('With AegisFi', 'AegisFi ile')}</th>
               <th scope="col">{L('Without AegisFi', 'AegisFi olmadan')}</th>
+              <th scope="col">{L('Earlier AegisFi version', 'AegisFi\'nin önceki sürümü')}</th>
               <th scope="col">{L('Result', 'Sonuç')}</th>
             </tr>
           </thead>
           <tbody>
             {GROUPS_ORDER.flatMap((g) => [
               <tr key={g.id} className="group-row">
-                <th colSpan={4} scope="colgroup">
+                <th colSpan={5} scope="colgroup">
                   {turkish ? trText(g.title) : g.title}
                 </th>
               </tr>,
@@ -277,6 +284,9 @@ function SummaryTable({ rows, onShow }: { rows: SummaryRow[]; onShow: (r: Summar
                   <td data-label={L('With AegisFi', 'AegisFi ile')}>{r.with.text}</td>
                   <td data-label={L('Without AegisFi', 'AegisFi olmadan')}>
                     <WithoutCell row={r} />
+                  </td>
+                  <td data-label={L('Earlier AegisFi version', 'AegisFi\'nin önceki sürümü')} className={r.baseline === 'before-safeguard' ? undefined : 'earlier-empty'}>
+                    <EarlierCell row={r} />
                   </td>
                   <td data-label={L('Result', 'Sonuç')}>
                     <LabelBadge row={r} />
