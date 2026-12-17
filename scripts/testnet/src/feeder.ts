@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Testnet mock feeder: keeps the mock source oracle (and the NAV mock) fresh so
+ * Testnet mock feeder: keeps the mock source oracle (Guarded and Fixed assets) and the NAV mock fresh so
  * the deployed adapter keeps answering a price, then pokes the adapter.
  *
  *   node scripts/testnet/src/feeder.ts [--once] [--dry-run]
@@ -26,6 +26,9 @@ import { planFeed } from './feeder-core.ts';
 import { errorText } from './retry.ts';
 import { Soroban, sep40AssetScVal, testnetSettings } from './soroban.ts';
 import { asConfig, asPrice } from './status.ts';
+
+/** status.ts calls a Fixed asset's source quote stale after 1 h (FIXED_PEG_UNMONITORED). */
+const PEG_QUOTE_MAX_AGE_SECS = 3600;
 
 const log = (msg: string) => process.stdout.write(`${msg}\n`);
 
@@ -98,9 +101,13 @@ async function main(): Promise<number> {
   for (const token of tokens) {
     const asset = sep40AssetScVal({ kind: 'stellar', address: token });
     const cfg = asConfig(await soroban.view(ids.adapter, 'asset_config', asset));
-    if (!cfg || cfg.mode !== 'Guarded') continue;
-    const targets: { label: string; oracle: string; decimals: number; maxAge: number }[] = [{ label: 'source', oracle: ids.source, decimals: sourceDecimals, maxAge: cfg.max_age_secs }];
-    if (ids.nav && cfg.nav && navOracle === ids.nav) targets.push({ label: 'NAV', oracle: ids.nav, decimals: navDecimals, maxAge: cfg.nav.nav_max_age_secs });
+    if (!cfg) continue;
+    // A Fixed asset (USDC) never reads the source for its answer; the source quote only lets the monitor watch the peg.
+    const fixed = cfg.mode === 'Fixed';
+    const targets: { label: string; oracle: string; decimals: number; maxAge: number }[] = [
+      { label: fixed ? 'source (peg quote)' : 'source', oracle: ids.source, decimals: sourceDecimals, maxAge: fixed ? Math.min(cfg.max_age_secs, PEG_QUOTE_MAX_AGE_SECS) : cfg.max_age_secs },
+    ];
+    if (!fixed && ids.nav && cfg.nav && navOracle === ids.nav) targets.push({ label: 'NAV', oracle: ids.nav, decimals: navDecimals, maxAge: cfg.nav.nav_max_age_secs });
     for (const t of targets) {
       const last = asPrice(await soroban.view(t.oracle, 'lastprice', asset).catch(() => null));
       const d = planFeed(cfg.ref_price, last, 10n ** BigInt(adapterDecimals - t.decimals), t.maxAge, now);
@@ -120,7 +127,7 @@ async function main(): Promise<number> {
         log(`  ${t.label}: write failed: ${errorText(e, 300)}`);
       }
     }
-    if (dry) continue;
+    if (dry || fixed) continue;
     try {
       const { hash } = await soroban.invoke(key, ids.adapter, 'poke', [asset], 'poke');
       log(`  poke: ok (tx ${hash})`);
