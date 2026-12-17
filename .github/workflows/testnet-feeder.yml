@@ -11,7 +11,7 @@ name: testnet-feeder
 
 on:
   schedule:
-    - cron: '*/5 * * * *' # GitHub may delay or skip runs under load; the price tolerates 450 s
+    - cron: '2-57/5 * * * *' # every 5 min, off the :00/:05 peaks where GitHub delays or drops runs; the price tolerates 450 s
   workflow_dispatch:
 
 permissions:

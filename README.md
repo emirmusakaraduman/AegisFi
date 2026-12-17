@@ -344,6 +344,22 @@ One-time setup (testnet only; nothing here is a real key):
 
 After the transfer, `pnpm keeper --mock-feed` (signed by `ADMIN_SECRET`) no longer works; the feeder replaces it. GitHub may delay scheduled runs and disables them after 60 days without repository activity.
 
+**Backup trigger (an outside cron).** GitHub's `schedule` is best effort: runs can start many minutes late or be dropped, and a new workflow can wait a long time for its first run. A free external cron service (cron-job.org, an uptime monitor, any server) can fire the same workflow through the API every 5 minutes:
+
+```
+POST https://api.github.com/repos/<owner>/<repo>/actions/workflows/testnet-feeder.yml/dispatches
+Authorization: Bearer <token>
+Accept: application/vnd.github+json
+X-GitHub-Api-Version: 2022-11-28
+Content-Type: application/json
+
+{"ref":"main"}
+```
+
+Success is `204 No Content`. As a command: `curl -X POST -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" -d '{"ref":"main"}' https://api.github.com/repos/<owner>/<repo>/actions/workflows/testnet-feeder.yml/dispatches`.
+
+Create the token with the least power: *GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token*. **Repository access: Only select repositories → this repository.** **Repository permissions: Actions → Read and write** (nothing else; Metadata read-only is added automatically). Set the shortest expiry you can live with and keep the token only in the cron service. The workflow's `concurrency` group keeps overlapping runs from stacking, so the schedule and the outside trigger can run together.
+
 Runbooks for source outages, a USDC de-peg, a sudden drop and a NAV feed failure are in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Security model
