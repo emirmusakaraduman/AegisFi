@@ -148,7 +148,7 @@
 .wb .wb-params { display: block; margin: 0; font-size: 12.5px; }
 .wb .wb-params > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 12px; align-items: baseline; padding: 6px 4px; border-bottom: 1px solid var(--wb-line); }
 .wb .wb-params dt { margin: 0; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
-.wb .wb-params dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.wb .wb-params dd { margin: 0; text-align: right; white-space: nowrap; } /* a value never breaks inside a number (68,00 / 0) */
 .wb .wb-params .k { display: none; color: var(--text-2); font-family: var(--font-sans); font-size: var(--fs-2xs); margin-right: 6px; }
 .wb .wb-params > div.changed { background: rgba(253, 218, 36, 0.08); }
 @container wbsum (max-width: 330px) {
