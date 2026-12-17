@@ -74,13 +74,13 @@ export function deploymentItems(raw: Raw): DeploymentItem[] {
   return items;
 }
 
-export async function deploymentView(): Promise<DeploymentView> {
+export async function deploymentView(opts: { live?: boolean } = {}): Promise<DeploymentView> {
   let raw: Raw;
   try {
     raw = JSON.parse(readFileSync(join(repoRoot(), 'artifacts', 'deployment.json'), 'utf8')) as Raw;
   } catch (e) {
     throw new BadRequest(`artifacts/deployment.json cannot be read (${e instanceof Error ? e.message : String(e)})`);
   }
-  const adapter = await adapterStatus().catch(() => null);
+  const adapter = opts.live === false ? null : await adapterStatus().catch(() => null);
   return { network: 'testnet', explorer: EXPLORER, design: raw.design ?? null, items: deploymentItems(raw), adapter, readAt: Math.floor(Date.now() / 1000) };
 }

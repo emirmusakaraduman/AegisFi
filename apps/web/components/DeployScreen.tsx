@@ -17,6 +17,7 @@ import { EMPTY_PROGRESS, PROGRESS_SCHEMA, type Progress, type StepId } from '../
 import { loadVersioned, saveVersioned } from '../lib/storage.ts';
 import { expectedSetupTx } from '../lib/tx-expect.ts';
 import { CopyValue } from './CopyValue.tsx';
+import type { DeploymentView } from '../lib/server/deployment.ts';
 import { signVerified } from './sign-verified.ts';
 import { InspectDeployment } from './InspectDeployment.tsx';
 
@@ -63,6 +64,8 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
   const [final, setFinal] = useState<PoolStatusView['pool']>(null);
   // No Freighter, or it is on another network: the read-only inspect option moves to the front.
   const [noFreighter, setNoFreighter] = useState(false);
+  // The deployed adapter's address from artifacts/deployment.json, for a copy that holds no .env (the hosted site).
+  const [deployedAdapter, setDeployedAdapter] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -75,6 +78,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
 
   useEffect(() => {
     get<SetupInfo>('/api/setup/info').then(setInfo).catch((e) => setReadOnly(errorText(e)));
+    get<DeploymentView>('/api/deployment?live=0').then((d) => setDeployedAdapter(d.items.find((i) => i.key === 'aegisAdapter')?.id ?? null)).catch(() => undefined);
     post<PlanResponse>('/api/setup/plan', request).then(setPlan).catch((e) => setError(errorText(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -248,7 +252,14 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
             <tbody>
               <tr>
                 <td>{L('Pool oracle', 'Havuz oracle\'ı')}</td>
-                <td className="mono">{L('AegisFi adapter', 'AegisFi adaptörü')} {short(info?.stack.adapter)}</td>
+                <td className="mono">
+                  {L('AegisFi adapter', 'AegisFi adaptörü')}{' '}
+                  {(info?.stack.adapter ?? deployedAdapter) ? (
+                    <CopyValue value={(info?.stack.adapter ?? deployedAdapter)!} href={`${ex}/contract/${(info?.stack.adapter ?? deployedAdapter)!}`} label={short((info?.stack.adapter ?? deployedAdapter)!)} />
+                  ) : (
+                    '–'
+                  )}
+                </td>
               </tr>
               <tr>
                 <td>{info?.stack.rwa.code ?? 'RWA'} {L('reserve', 'rezervi')}</td>
