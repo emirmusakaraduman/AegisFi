@@ -14,11 +14,16 @@ import { EXPLORER } from './setup-common.ts';
 
 export interface DeploymentItem {
   key: string;
+  /** Readable name for the row heading (the key is a code name from the deployment file). */
+  name: string;
+  nameTr: string;
   kind: 'contract' | 'account';
   id: string;
   /** What it is, from the deployment file. */
   role: string;
   url: string;
+  /** The transaction that created the contract (stellar.expert link), when the deployment file has it. */
+  createTx: { hash: string; url: string } | null;
 }
 
 export interface DeploymentView {
@@ -31,7 +36,19 @@ export interface DeploymentView {
   readAt: number;
 }
 
-type Raw = { design?: string; contracts?: Record<string, { id?: string; source?: string }>; accounts?: Record<string, { id?: string; role?: string }> };
+type Raw = { design?: string; contracts?: Record<string, { id?: string; source?: string; createTx?: string }>; accounts?: Record<string, { id?: string; role?: string }> };
+
+/** Row headings for the keys of artifacts/deployment.json; an unknown key shows as it is. */
+export const NAMES: Record<string, [string, string]> = {
+  guardedPool: ['Guarded Blend pool', 'Korumalı Blend havuzu'],
+  aegisAdapter: ['AegisFi adapter', 'AegisFi adaptörü'],
+  poolGuard: ['Pool guard', 'Havuz bekçisi (pool guard)'],
+  mockSourceOracle: ['Mock price oracle', 'Mock fiyat oracle\'ı'],
+  mockNavOracle: ['Mock NAV oracle', 'Mock NAV oracle\'ı'],
+  adapterAdminMultisig: ['Admin multisig', 'Admin multisig'],
+  guardian: ['Guardian', 'Guardian'],
+};
+const nameOf = (key: string): [string, string] => NAMES[key] ?? [key, key];
 
 const ORDER = ['guardedPool', 'aegisAdapter', 'poolGuard', 'mockSourceOracle', 'mockNavOracle'];
 
@@ -47,10 +64,12 @@ export function deploymentItems(raw: Raw): DeploymentItem[] {
   const contracts = raw.contracts ?? {};
   for (const key of [...ORDER.filter((k) => k in contracts), ...Object.keys(contracts).filter((k) => !ORDER.includes(k))]) {
     const id = contracts[key]?.id;
-    if (typeof id === 'string' && StrKey.isValidContract(id)) items.push({ key, kind: 'contract', id, role: brief(contracts[key]?.source), url: `${EXPLORER}/contract/${id}` });
+    const tx = contracts[key]?.createTx;
+    const createTx = typeof tx === 'string' && /^[0-9a-f]{64}$/.test(tx) ? { hash: tx, url: `${EXPLORER}/tx/${tx}` } : null;
+    if (typeof id === 'string' && StrKey.isValidContract(id)) items.push({ key, name: nameOf(key)[0], nameTr: nameOf(key)[1], kind: 'contract', id, role: brief(contracts[key]?.source), url: `${EXPLORER}/contract/${id}`, createTx });
   }
   for (const [key, a] of Object.entries(raw.accounts ?? {})) {
-    if (typeof a?.id === 'string' && StrKey.isValidEd25519PublicKey(a.id)) items.push({ key, kind: 'account', id: a.id, role: a.role ?? '', url: `${EXPLORER}/account/${a.id}` });
+    if (typeof a?.id === 'string' && StrKey.isValidEd25519PublicKey(a.id)) items.push({ key, name: nameOf(key)[0], nameTr: nameOf(key)[1], kind: 'account', id: a.id, role: a.role ?? '', url: `${EXPLORER}/account/${a.id}`, createTx: null });
   }
   return items;
 }

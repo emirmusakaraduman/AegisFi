@@ -18,4 +18,15 @@ describe('deploymentItems', () => {
   it('drops malformed ids', () => {
     expect(deploymentItems({ contracts: { x: { id: 'nope' } }, accounts: { y: { id: C } } })).toEqual([]);
   });
+
+  it('gives readable names and links the creation transaction when the file has it', () => {
+    const tx = 'a'.repeat(64);
+    const items = deploymentItems({
+      contracts: { mockSourceOracle: { id: C, createTx: tx }, aegisAdapter: { id: C, createTx: 'not-a-hash' } },
+      accounts: { adapterAdminMultisig: { id: G }, guardian: { id: G } },
+    });
+    expect(items.map((i) => i.name)).toEqual(['AegisFi adapter', 'Mock price oracle', 'Admin multisig', 'Guardian']);
+    expect(items[1]?.createTx).toEqual({ hash: tx, url: `https://stellar.expert/explorer/testnet/tx/${tx}` });
+    expect(items[0]?.createTx).toBeNull();
+  });
 });

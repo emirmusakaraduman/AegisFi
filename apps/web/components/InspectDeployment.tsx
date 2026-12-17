@@ -53,11 +53,19 @@ export function InspectDeployment({ steps, prominent }: { steps: readonly { id: 
                   {view.items.map((i) => (
                     <tr key={i.key}>
                       <td>
-                        <b>{i.key}</b>
+                        <b>{L(i.name, i.nameTr)}</b>
                         <div className="muted small">{i.role}</div>
                       </td>
                       <td>
                         <CopyValue value={i.id} href={i.url} />
+                        {i.createTx && (
+                          <div className="muted small">
+                            {L('Created in tx', 'Oluşturan işlem')}{' '}
+                            <a href={i.createTx.url} target="_blank" rel="noopener noreferrer" className="mono" title={i.createTx.hash}>
+                              {i.createTx.hash.slice(0, 8)}…{i.createTx.hash.slice(-6)}
+                            </a>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}

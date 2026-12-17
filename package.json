@@ -30,6 +30,7 @@
     "monitor": "pnpm --filter @aegisfi/testnet-scripts monitor",
     "keeper": "pnpm --filter @aegisfi/testnet-scripts keeper",
     "feeder": "pnpm --filter @aegisfi/testnet-scripts feeder",
+    "record-create-txs": "pnpm --filter @aegisfi/testnet-scripts record-create-txs",
     "transfer-mock-admin": "pnpm --filter @aegisfi/testnet-scripts transfer-mock-admin",
     "nav-watch": "pnpm --filter @aegisfi/testnet-scripts nav-watch",
     "proof": "node scripts/proof/run.ts",

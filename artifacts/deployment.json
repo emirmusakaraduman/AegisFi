@@ -10,27 +10,32 @@
     "guardedPool": {
       "id": "CBBKQF7BAW2PY62QL7TBLZWHHSVFHDHZ5TXCGGF3IJCWM65WYH67G4VB",
       "wasmSha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
-      "source": "Blend v2 pool, unmodified (blend-utils wasm_v2); oracle = aegis-adapter, admin = pool-guard"
+      "source": "Blend v2 pool, unmodified (blend-utils wasm_v2); oracle = aegis-adapter, admin = pool-guard",
+      "createTx": "a40a5c792dc173e25d207744194eca288b487c156ec5849e3311993195c6b393"
     },
     "aegisAdapter": {
       "id": "CAHSYYFJWV2T6NC4W3MVO4ANG7ACMUYFTFXRZPPLDJ2FYCMHOAYS5QI2",
       "wasmSha256": "84048aeb1a52f7a33bf971bfba81a23e9487314f59c102cc6a76e767685340d0",
-      "source": "contracts/aegis-adapter (D19: NAV check and standby, fallback_secs 21,600; 2026-12-14 audit rounds: NAV oracle removal refused while a NAV check is on, NAV oracle differs from the source, admin transfer drops the old queues, source answers cut to the window, a free ref cut must be backed by the source window, a source swap must price every guarded asset; 2026-12-15: a NAV oracle swap must price every NAV-checked asset, admin and guardian stay two keys); 2026-12-15 round 2: price logic in price.rs, NavCheckSkipped event, same-kind queues must be cancelled first (AlreadyQueued), ref updater is never the guardian, asset removal through the 7-day queue, 90-day TTL"
+      "source": "contracts/aegis-adapter (D19: NAV check and standby, fallback_secs 21,600; 2026-12-14 audit rounds: NAV oracle removal refused while a NAV check is on, NAV oracle differs from the source, admin transfer drops the old queues, source answers cut to the window, a free ref cut must be backed by the source window, a source swap must price every guarded asset; 2026-12-15: a NAV oracle swap must price every NAV-checked asset, admin and guardian stay two keys); 2026-12-15 round 2: price logic in price.rs, NavCheckSkipped event, same-kind queues must be cancelled first (AlreadyQueued), ref updater is never the guardian, asset removal through the 7-day queue, 90-day TTL",
+      "createTx": "f1cc7121909ba00279e4be8b82e8abf6299362dc8f5fe30a8f2fe759e1e8e15a"
     },
     "poolGuard": {
       "id": "CAXH75MEJSFROU5LMP5NXUIZLCVNGOH7RKTTWQWIYOKNZTLJAGYDEQAT",
       "wasmSha256": "775a9c40ab9e28b2fc233201fa2757cff446ef860b068dee842c3aab117436cf",
-      "source": "contracts/pool-guard (D18: per-reserve limits; accept_admin drops the old admin's queues, also of unlisted assets; cancel_pool_admin_proposal; admin differs from the adapter's guardian)"
+      "source": "contracts/pool-guard (D18: per-reserve limits; accept_admin drops the old admin's queues, also of unlisted assets; cancel_pool_admin_proposal; admin differs from the adapter's guardian)",
+      "createTx": "958d48135eadeccc3fbfbeba94031a5cfc3766d08c65f82519712e998fea88ef"
     },
     "mockSourceOracle": {
       "id": "CBA6NI3IHTDTNHVONC4K5K45SCGUZX5JL3F7FW6YMJ5HAHJXYV4GN55P",
       "wasmSha256": "2bb4ad136b50a9466c83043ddb6c131613bd8a88b1ce643eb755699c4c852d8a",
-      "source": "contracts/mock-oracle (base Other(USD), 14 decimals, 300 s)"
+      "source": "contracts/mock-oracle (base Other(USD), 14 decimals, 300 s)",
+      "createTx": "b3d56370cd7f4908aac311275320fad8f2d6cdb5c325e184a5834d18a9e9bead"
     },
     "mockNavOracle": {
       "id": "CCVFV2TIUPNUI46HSMRNND6MHZ5T7ETT7TIENRQFAG7DEDR2SQ5HM7W2",
       "wasmSha256": "2bb4ad136b50a9466c83043ddb6c131613bd8a88b1ce643eb755699c4c852d8a",
-      "source": "contracts/mock-oracle (8 decimals, 43,200 s)"
+      "source": "contracts/mock-oracle (8 decimals, 43,200 s)",
+      "createTx": "25c06d147ccb8e9bb613d74599e6e359cea72233f7a4778d675aae26287bc865"
     }
   },
   "accounts": {
