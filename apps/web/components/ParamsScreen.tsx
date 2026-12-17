@@ -5,7 +5,7 @@ import type { RiskReport } from '@aegisfi/risk-engine';
 import type { Applied, EDIT_KEYS } from '../lib/server/params.ts';
 import { useL } from '../lib/i18n.tsx';
 import { errorText, post } from './api.ts';
-import { costRatio, num, pct, price, usd } from './format.ts';
+import { bpsText, costRatio, duration, num, pct, price, usd } from './format.ts';
 import { Gl, Plain } from './Plain.tsx';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
 
@@ -94,6 +94,18 @@ const ROW_LABEL_TR: Partial<Record<EditKey, string>> = {
   maxRefStepBps: 'ref_price için en yüksek yukarı adım (aralık başına)',
 };
 const UNIT_TR: Record<string, string> = { ratio: 'oran', tokens: 'token' };
+
+/**
+ * A parameter value with its unit: bps as a percentage (cap +2%, low band −10%), seconds as a duration
+ * (3600 → 1 h). Other units keep the number. The raw value stays in the tooltip (`rawText`).
+ */
+export function rowValue(row: Row, value: number): string {
+  if (!Number.isFinite(value)) return '–';
+  if (row.unit === 'bps') return bpsText(value, row.key === 'lowBandBps' ? '−' : row.key === 'maxRefStepBps' ? '' : '+');
+  if (row.unit === 's') return duration(value);
+  return num(value, row.unit === 'ratio' ? 2 : 0);
+}
+export const rawText = (row: Row, value: number): string => `${num(value, row.unit === 'ratio' ? 2 : 0)} ${row.unit}`;
 
 /** A row's label in the chosen language. */
 export const rowLabel = (row: Row, tr: boolean): string => (tr ? (ROW_LABEL_TR[row.key] ?? row.label) : row.label);
@@ -341,7 +353,7 @@ export function ParamsScreen(props: {
                           <b><Gl k={row.label}>{rowLabel(row, tr)}</Gl></b>
                           <div className="muted small">{tr ? (UNIT_TR[row.unit] ?? row.unit) : row.unit}</div>
                         </td>
-                        <td className="mono">{num(r, row.unit === 'ratio' ? 2 : 0)}</td>
+                        <td className="mono" title={rawText(row, r)}>{rowValue(row, r)}</td>
                         <td>
                           <input
                             aria-label={rowLabel(row, tr)}
@@ -351,6 +363,9 @@ export function ParamsScreen(props: {
                             value={v ?? ''}
                             onChange={(e) => setEdits({ ...edits, [row.key]: e.target.value })}
                           />
+                          {v !== undefined && v !== '' && Number.isFinite(Number(v)) && (row.unit === 'bps' || row.unit === 's') && (
+                            <div className="muted small mono" title={rawText(row, Number(v))}>= {rowValue(row, Number(v))}</div>
+                          )}
                         </td>
                         <td>
                           <details>

@@ -25,7 +25,7 @@ import { errorText, get, post } from './api.ts';
 import { usd } from './format.ts';
 import { SCENARIO_COUNT } from '../lib/scenarios.ts';
 import { DeployScreen } from './DeployScreen.tsx';
-import { GROUPS, ParamsScreen, rowLabel, type Assumptions, type EditStrings } from './ParamsScreen.tsx';
+import { GROUPS, ParamsScreen, rawText, rowLabel, rowValue, type Assumptions, type EditStrings } from './ParamsScreen.tsx';
 import { ScanScreen, type ScanPrefill } from './ScanScreen.tsx';
 import dynamic from 'next/dynamic';
 import type { Sim } from './StressScreen.tsx';
@@ -708,14 +708,15 @@ function Summary({ card, cardSource, classOk, report, applied, edits, sim }: { c
               return (
                 <div key={row.key} className={isChanged ? 'changed' : ''}>
                   <dt>{rowLabel(row, L('en', 'tr') === 'tr')}</dt>
-                  <dd className="rec mono">
-                    <span className="k">{L('Recommended', 'Önerilen')}</span> {r}
+                  <dd className="rec mono" title={rawText(row, r)}>
+                    <span className="k">{L('Recommended', 'Önerilen')}</span> {rowValue(row, r)}
                   </dd>
-                  <dd className="mine mono">
-                    <span className="k">{L('Yours', 'Seninki')}</span> {mine ? mine : '–'}
-                    {isChanged && <span className="sr-only"> {L('(changed)', '(değişti)')}</span>}
-                    {isChanged ? ' ★' : ''}
-                  </dd>
+                  {isChanged && (
+                    <dd className="mine mono" title={rawText(row, Number(mine))}>
+                      <span className="k">{L('Yours', 'Seninki')}</span> {Number.isFinite(Number(mine)) ? rowValue(row, Number(mine)) : mine}
+                      <span className="sr-only"> {L('(changed)', '(değişti)')}</span> ★
+                    </dd>
+                  )}
                 </div>
               );
             })}
