@@ -120,6 +120,8 @@ function Workbench() {
   const [health, setHealth] = useState<Health | null>(null);
   // null: still reading; 'error': the live adapter could not be read (the status bar then says so).
   const [adapterLive, setAdapterLive] = useState<AdapterLive | 'error' | null>(null);
+  // The server writes a fresh testnet price first when the mock one is old (up to ~10 s): say so once the wait is noticeable.
+  const [adapterSlow, setAdapterSlow] = useState(false);
   const [scanPrefill, setScanPrefill] = useState<ScanPrefill | null>(null);
 
   const classOk = classConfirmed(card);
@@ -299,10 +301,12 @@ function Workbench() {
         .catch(() => live && setAdapterLive('error'));
     load();
     loadAdapter();
+    const slow = setTimeout(() => live && setAdapterSlow(true), 2_000);
     const ta = setInterval(loadAdapter, 60_000);
     const t = setInterval(load, 60_000);
     return () => {
       live = false;
+      clearTimeout(slow);
       clearInterval(t);
       clearInterval(ta);
     };
@@ -463,7 +467,7 @@ function Workbench() {
         </button>
       </header>
 
-      <StatusBar network={form.network} wallet={wallet} onConnect={connectWalletFromBar} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={loadSavedCard} adapter={adapterLive} />
+      <StatusBar network={form.network} wallet={wallet} onConnect={connectWalletFromBar} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={loadSavedCard} adapter={adapterLive} adapterSlow={adapterSlow} />
 
       <div className="modes wb-tabs" role="tablist" aria-label={L('What to do', 'Ne yapmak istiyorsun')}>
         <button type="button" role="tab" id="wb-tab-setup" aria-selected={tab === 'setup'} aria-controls="wb-panel" tabIndex={tab === 'setup' ? 0 : -1} className={`mode ${tab === 'setup' ? 'active' : ''}`} onClick={() => selectTab('setup')} onKeyDown={onTabKey}>
@@ -576,7 +580,7 @@ function Workbench() {
 
 /* ---------------------------------------------------------------- Status bar */
 
-function StatusBar({ network, wallet, onConnect, walletProblem, walletNetworkOk, health, offline, onUseSaved, adapter }: { network: string; wallet: Wallet | null; onConnect: () => void; walletProblem: string | null; walletNetworkOk: boolean | null; health: Health | null; offline: boolean; onUseSaved: () => void; adapter: AdapterLive | 'error' | null }) {
+function StatusBar({ network, wallet, onConnect, walletProblem, walletNetworkOk, health, offline, onUseSaved, adapter, adapterSlow }: { network: string; wallet: Wallet | null; onConnect: () => void; walletProblem: string | null; walletNetworkOk: boolean | null; health: Health | null; offline: boolean; onUseSaved: () => void; adapter: AdapterLive | 'error' | null; adapterSlow: boolean }) {
   const L = useL();
   const guarded = adapter && adapter !== 'error' ? adapter.assets.filter((a) => a.mode === 'Guarded') : [];
   const wrong = walletNetworkOk === false || (walletProblem !== null && /switch it to testnet/i.test(walletProblem));
@@ -614,7 +618,9 @@ function StatusBar({ network, wallet, onConnect, walletProblem, walletNetworkOk,
       <span role="status" className={adapter === 'error' ? 'warn-text' : ''}>
         <b>{L('Adapter', 'Adapter')}</b>{' '}
         {adapter === null
-          ? L('checking…', 'kontrol ediliyor…')
+          ? adapterSlow
+            ? L('Refreshing the testnet price…', 'Testnet fiyatı yenileniyor…')
+            : L('checking…', 'kontrol ediliyor…')
           : adapter === 'error'
             ? L('live adapter not readable here', 'canlı adapter burada okunamadı')
             : guarded.length === 0
