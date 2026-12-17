@@ -8,7 +8,7 @@ const ADAPTER_FIELDS = ['ref_price', 'cap_bps', 'hard_band_bps', 'low_band_bps',
 import { errorText, get, post } from './api.ts';
 import { num, pct, price, short, units7, usd } from './format.ts';
 import type { Request } from './ParamsScreen.tsx';
-import { TESTNET_PASSPHRASE, connectFreighter, devWallet, type Wallet } from './wallet.ts';
+import { TESTNET_PASSPHRASE, connectFreighter, devWallet, freighterOnTestnet, type Wallet } from './wallet.ts';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
 import { Gl } from './Plain.tsx';
 import { STEP_TITLES_TR, signingSummary } from '../lib/signing.ts';
@@ -18,6 +18,7 @@ import { loadVersioned, saveVersioned } from '../lib/storage.ts';
 import { expectedSetupTx } from '../lib/tx-expect.ts';
 import { CopyValue } from './CopyValue.tsx';
 import { signVerified } from './sign-verified.ts';
+import { InspectDeployment } from './InspectDeployment.tsx';
 
 const STEPS: { id: StepId; title: string; by: 'wallet' | 'service' | 'friendbot' }[] = [
   { id: 'fund', title: 'Fund your account with testnet XLM', by: 'friendbot' },
@@ -60,6 +61,17 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
   const [running, setRunning] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [final, setFinal] = useState<PoolStatusView['pool']>(null);
+  // No Freighter, or it is on another network: the read-only inspect option moves to the front.
+  const [noFreighter, setNoFreighter] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    // true = testnet; false = another network; null = Freighter does not answer.
+    freighterOnTestnet().then((ok) => live && setNoFreighter(ok !== true));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     get<SetupInfo>('/api/setup/info').then(setInfo).catch((e) => setReadOnly(errorText(e)));
@@ -271,6 +283,8 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
         )}
         <p className="warning-box">{tr ? (<>Kurulumdan sonra havuz admini tek cüzdan anahtarındır. Demodan fazlası için onu bir <Gl k="multisig">multisig</Gl>’e devret (propose_admin / accept_admin): 7 günlük <Gl k="timelock">zaman kilidinden</Gl> sonra admin <Gl k="c_factor" /> ve <Gl k="supply_cap" />’i, onlarla birlikte <Gl k="B_max" />’i yükseltebilir.</>) : (<>After setup the pool admin is your single wallet key. For anything beyond a demo, hand it to a <Gl k="multisig">multisig</Gl> (propose_admin / accept_admin): after the 7-day <Gl k="timelock">timelock</Gl> the admin can raise <Gl k="c_factor" /> and <Gl k="supply_cap" />, and with them <Gl k="B_max" />.</>)}</p>
       </div>
+
+      <InspectDeployment steps={STEPS} prominent={noFreighter && !wallet} />
 
       {!readOnly && plan && <SigningPanel done={new Set(Object.entries(progress.steps).filter(([, s]) => s?.status === 'done').map(([id]) => id))} adminKnown={wallet !== null} />}
 
