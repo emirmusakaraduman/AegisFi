@@ -10,7 +10,7 @@ Where to start depends on who you are. Paths are relative to this folder.
 | `architecture/` | [`METHODOLOGY.md`](architecture/METHODOLOGY.md), [`VALIDATION.md`](architecture/VALIDATION.md), [`PRECEPT.md`](architecture/PRECEPT.md) |
 | `security/` | [`THREAT-MODEL.md`](security/THREAT-MODEL.md), [`AUDIT.md`](security/AUDIT.md), [`BOUNTY.md`](security/BOUNTY.md) |
 | `operations/` | [`RUNBOOK.md`](operations/RUNBOOK.md), [`DEVELOPMENT.md`](operations/DEVELOPMENT.md), [`REPRODUCIBLE-BUILD.md`](operations/REPRODUCIBLE-BUILD.md), [`MAINNET.md`](operations/MAINNET.md) |
-| `project/` | [`DEMO.md`](project/DEMO.md), [`PITCH.md`](project/PITCH.md), [`PILOT.md`](project/PILOT.md), [`REVENUE.md`](project/REVENUE.md), [`SCF.md`](project/SCF.md), `outreach/` |
+| `project/` | [`DEMO.md`](project/DEMO.md), [`demo-script.md`](project/demo-script.md), [`PITCH.md`](project/PITCH.md), [`PILOT.md`](project/PILOT.md), [`REVENUE.md`](project/REVENUE.md), [`SCF.md`](project/SCF.md), `outreach/` |
 | root | [`INTERFACES.md`](INTERFACES.md) (verified facts, cited from code), [`PROJECT-CONTEXT.md`](PROJECT-CONTEXT.md), `screenshots/` |
 
 ## By reader
