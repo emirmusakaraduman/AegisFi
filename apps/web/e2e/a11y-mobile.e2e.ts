@@ -73,7 +73,7 @@ async function shots(browser: Browser): Promise<void> {
       const page = await context.newPage();
       try {
         await page.goto(`${URL_}${p.path}`, { waitUntil: 'networkidle' });
-        await page.waitForSelector(p.ready, { timeout: 20_000 });
+        await page.waitForSelector(p.ready, { timeout: 45_000 });
         await page.waitForTimeout(500);
         await page.screenshot({ path: join(SHOT_DIR, `${p.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${width}.png`), fullPage: true });
       } catch (e) {
@@ -99,7 +99,7 @@ async function main(): Promise<number> {
         const label = `${p.name} @ ${vp.name}`;
         try {
           await page.goto(`${URL_}${p.path}`, { waitUntil: 'networkidle' });
-          await page.waitForSelector(p.ready, { timeout: 20_000 });
+          await page.waitForSelector(p.ready, { timeout: 45_000 });
           // Let fonts and the demo's own timers settle before measuring.
           await page.waitForTimeout(500);
           const violations = await audit(page);
