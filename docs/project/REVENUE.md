@@ -1,6 +1,6 @@
 # Revenue model: options and a recommendation
 
-`docs/PILOT.md` §7 lists five ways AegisFi could be paid for and decides none.
+`docs/project/PILOT.md` §7 lists five ways AegisFi could be paid for and decides none.
 This page weighs them and recommends an order. **It is a recommendation for the
 owner to accept or change; nothing is decided or contracted.** No prices appear
 because none can be set before a partner exists.

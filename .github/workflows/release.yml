@@ -8,7 +8,7 @@
 # Jobs: build (read-only token) -> attest (the only job with id-token and
 # attestations write; waits for the `release` environment approval) -> publish
 # (the only job with contents write). No secrets.
-# Anyone can rebuild and compare: docs/REPRODUCIBLE-BUILD.md.
+# Anyone can rebuild and compare: docs/operations/REPRODUCIBLE-BUILD.md.
 name: release
 
 on:
@@ -74,7 +74,7 @@ jobs:
           "$HOME/.local/bin/stellar" --version | grep -F "$STELLAR_CLI_VERSION"
       - name: Release wasm
         env:
-          # Same wasm as the Windows build that is on testnet: docs/REPRODUCIBLE-BUILD.md.
+          # Same wasm as the Windows build that is on testnet: docs/operations/REPRODUCIBLE-BUILD.md.
           RUSTC_WRAPPER: ${{ github.workspace }}/scripts/build/rustc-pin-host.sh
         run: stellar contract build
       - name: Tests (the release must pass what CI passes)
@@ -116,7 +116,7 @@ jobs:
           (cd dist && sha256sum *.wasm > SHA256SUMS && cat SHA256SUMS)
       - name: Release notes
         run: |
-          echo "Contracts built with Rust $(rustc --version | cut -d' ' -f2) and stellar-cli 30.0.1; the wasm hashes are in SHA256SUMS and equal artifacts/wasm-hashes.json. sbom.cdx.json lists the locked dependencies (CycloneDX). The wasm and the SBOM have a Sigstore build-provenance attestation: gh attestation verify <file> --repo $GITHUB_REPOSITORY. Rebuild and compare: docs/REPRODUCIBLE-BUILD.md. Testnet only, unaudited." > dist/release-notes.txt
+          echo "Contracts built with Rust $(rustc --version | cut -d' ' -f2) and stellar-cli 30.0.1; the wasm hashes are in SHA256SUMS and equal artifacts/wasm-hashes.json. sbom.cdx.json lists the locked dependencies (CycloneDX). The wasm and the SBOM have a Sigstore build-provenance attestation: gh attestation verify <file> --repo $GITHUB_REPOSITORY. Rebuild and compare: docs/operations/REPRODUCIBLE-BUILD.md. Testnet only, unaudited." > dist/release-notes.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-dist

@@ -8,7 +8,7 @@
  * x86_64-pc-windows-gnu. Cargo hashes the host into every crate's metadata, which changes
  * the order of the functions in the wasm. On any other host this runs the build with
  * scripts/build/rustc-pin-host.sh as RUSTC_WRAPPER, which reports that host to cargo, so the
- * wasm (and its hash in artifacts/wasm-hashes.json) is the same. See docs/REPRODUCIBLE-BUILD.md.
+ * wasm (and its hash in artifacts/wasm-hashes.json) is the same. See docs/operations/REPRODUCIBLE-BUILD.md.
  */
 import { spawnSync } from 'node:child_process';
 import { chmodSync } from 'node:fs';

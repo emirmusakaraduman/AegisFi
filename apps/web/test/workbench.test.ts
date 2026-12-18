@@ -245,7 +245,7 @@ describe('one source for the scenario count', () => {
     const { readFileSync } = await import('node:fs');
     expect(SCENARIO_COUNT).toBe(SCENARIO_IDS.length);
     expect(landingData().scenarioCount).toBe(SCENARIO_COUNT);
-    const pilot = readFileSync(new URL('../../../docs/PILOT.md', import.meta.url), 'utf8');
+    const pilot = readFileSync(new URL('../../../docs/project/PILOT.md', import.meta.url), 'utf8');
     const said = [...pilot.matchAll(/(\d+) scenarios/g)].map((m) => Number(m[1]));
     expect(said.length).toBeGreaterThan(0);
     for (const x of said) expect(x).toBe(SCENARIO_COUNT);

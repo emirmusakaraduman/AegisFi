@@ -72,8 +72,8 @@ node scripts/build/wasm-hashes.ts --write                      # then --check
 
 Then update `artifacts/deployment.json` (ids and the hashes read back with
 `stellar contract fetch`), run `pnpm docs:sync` and `pnpm proof`, and note the
-change in `docs/AUDIT.md`. Old pools stay on chain with their old behaviour;
-say so in `docs/THREAT-MODEL.md`.
+change in `docs/security/AUDIT.md`. Old pools stay on chain with their old behaviour;
+say so in `docs/security/THREAT-MODEL.md`.
 
 ## Design decisions
 

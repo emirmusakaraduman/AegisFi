@@ -4,12 +4,12 @@ import { A } from '../../components/A.tsx';
 
 export const metadata: Metadata = { title: 'How the pool grade is computed · AegisFi' };
 
-// docs/METHODOLOGY.md is the single source; the page renders it at build time.
+// docs/architecture/METHODOLOGY.md is the single source; the page renders it at build time.
 export default function MethodologyPage() {
   return (
     <main id="main" tabIndex={-1} className="method">
       <A className="method-back" href="/">← AegisFi</A>
-      {render(readDoc('METHODOLOGY.md'))}
+      {render(readDoc('architecture', 'METHODOLOGY.md'))}
     </main>
   );
 }

@@ -26,7 +26,7 @@ governance (7-day timelocks, multisig, a guardian that can only stop new
 borrowing): <site>/decisions.
 
 We would like to run a four-week testnet pilot with you (plan attached,
-`docs/PILOT.md`):
+`docs/project/PILOT.md`):
 
 1. Week 1: review the analyzer's risk card for USTRY and CETES together;
    agree on the NAV source and its cadence.
@@ -45,4 +45,4 @@ Would a 30-minute call in the next two weeks work?
 
 ---
 Before sending: check the YieldBlox figures and the 11,100 USDC result
-against `packages/simulator` output; replace `<site>`; attach `docs/PILOT.md`.
+against `packages/simulator` output; replace `<site>`; attach `docs/project/PILOT.md`.

@@ -98,7 +98,7 @@ tightens at once (`set_reserve_limit`) and loosens only through its own 7-day
 queue (`queue_reserve_limit` → `apply_reserve_limit`), which the guardian can
 cancel. Raising B_max therefore takes two queues, 14 days, both visible and
 both vetoable. On Templar Precept reserves cannot be changed at all after
-activation (`docs/PRECEPT.md`).
+activation (`docs/architecture/PRECEPT.md`).
 
 ### Issuer / SAC admin
 
@@ -283,7 +283,7 @@ against a pump held past the window, not borrowing itself.
 read-only, testnet) polls every 60 s (`--interval`, `AEGIS_MONITOR_INTERVAL_SECS`)
 and notifies on stdout, in a JSONL log and, if `AEGIS_MONITOR_WEBHOOK_URL` is
 set, to a Slack or Discord webhook, and to Telegram and PagerDuty when their
-environment variables are set (`docs/RUNBOOK.md` §2):
+environment variables are set (`docs/operations/RUNBOOK.md` §2):
 
 - a status finding (table below) that opens, escalates or clears; an open
   alert is repeated every 6 h;
@@ -311,7 +311,7 @@ so a restart does not repeat what was already sent. Run it under a process
 manager (Task Scheduler at log-on, pm2, systemd) or call `pnpm monitor --once`
 from a scheduler every few minutes (exit 1 while an alert is open). It cannot
 tell anyone that it has itself stopped: point a dead man's switch at it too
-(`docs/RUNBOOK.md` §3), or the JSONL log and the channels going quiet for
+(`docs/operations/RUNBOOK.md` §3), or the JSONL log and the channels going quiet for
 longer than usual is the only sign. The keeper is watched by the monitor
 through its heartbeat; the monitor by an external ping.
 

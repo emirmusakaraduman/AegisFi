@@ -6,7 +6,7 @@
 # On-chain contracts and the decisions behind them
 /contracts/                @emirmusakaraduman
 /docs/decisions/           @emirmusakaraduman
-/docs/THREAT-MODEL.md      @emirmusakaraduman
+/docs/security/THREAT-MODEL.md      @emirmusakaraduman
 /GOVERNANCE.md             @emirmusakaraduman
 
 # Deployment, keys and CI

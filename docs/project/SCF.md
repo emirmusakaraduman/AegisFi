@@ -18,7 +18,7 @@ configuration did. AegisFi bounds that class of loss: an oracle adapter and a
 pool-admin guard (Soroban), plus an analyzer, a risk engine, a stress simulator
 and a web workbench that propose parameters and never deploy without the user's
 wallet signature. The bound is
-`supply_cap × price ceiling × c_factor` (exact form in `docs/THREAT-MODEL.md`).
+`supply_cap × price ceiling × c_factor` (exact form in `docs/security/THREAT-MODEL.md`).
 
 ## 2. Where the project stands (what this award does not pay for)
 
@@ -29,13 +29,13 @@ SCF does not fund past work, so this is stated as a baseline, not a request.
 | Adapter, pool guard, mock oracle on testnet | `artifacts/deployment.json`; wasm hashes checked in CI against `artifacts/wasm-hashes.json` |
 | Analyzer, risk engine, simulator, workbench | `pnpm test`; web app with Freighter signing |
 | 23 claims checked by tests, 23 stress scenarios, YieldBlox replayed | `/proof` page, `scripts/proof/claims.json` |
-| Threat model and monitoring | `docs/THREAT-MODEL.md`, `docs/RUNBOOK.md`, `pnpm monitor`, `pnpm keeper`, `pnpm status` |
+| Threat model and monitoring | `docs/security/THREAT-MODEL.md`, `docs/operations/RUNBOOK.md`, `pnpm monitor`, `pnpm keeper`, `pnpm status` |
 | 19 design decisions with their costs | `docs/decisions/` |
 | Open source, MIT | `LICENSE` |
 
 Not done: independent audit, a real pilot with an issuer and a curator, separately
 owned signers, anything on mainnet. Traction is **none yet**: no partner has
-agreed to a pilot (`docs/outreach/` holds unsent drafts). The application should
+agreed to a pilot (`docs/project/outreach/` holds unsent drafts). The application should
 say so; the criteria ask for a validated need, so section 6 is the weakest part
 and needs the owner's input.
 
@@ -48,7 +48,7 @@ and needs the owner's input.
 | Open source plan for contracts | Already public under MIT |
 | Differentiation | Not another oracle: a cap, last-good fallback and a pool admin that cannot raise limits quickly; Blend's own docs do not bound a custom oracle |
 | Ecosystem value | Any RWA-collateral pool on Blend has the YieldBlox exposure |
-| Audit | Not requested from the award (not funded). Route: Soroban Security Audit Bank after funding, scope in `docs/AUDIT.md` |
+| Audit | Not requested from the award (not funded). Route: Soroban Security Audit Bank after funding, scope in `docs/security/AUDIT.md` |
 
 ## 4. Proposed tranches
 
@@ -56,7 +56,7 @@ The form has Payment 0 (10%, on acceptance) and three tranches: 20% MVP, 30%
 Testnet, 40% Mainnet (verify the split; sources disagreed). The MVP and testnet
 stages already exist, so the proposal re-bases the tranches on what remains.
 Whether the last tranche is a mainnet pilot is **the owner's decision**: the
-repo treats mainnet as out of scope today and `docs/MAINNET.md` lists its gates.
+repo treats mainnet as out of scope today and `docs/operations/MAINNET.md` lists its gates.
 If mainnet is not wanted, say so early; the handbook says SCF can accept a
 testnet-only final tranche only for jurisdiction reasons.
 
@@ -65,9 +65,9 @@ Budget lines below are hours × rate, filled by the owner.
 
 | Tranche | Deliverables (outcome-based, each verifiable by reviewers) | Verification | Budget |
 | --- | --- | --- | --- |
-| 1 (20%): Hardening | Close the open review findings: pool-guard admin-transfer cancel and queued-limit cleanup, NAV-oracle input validation, TTL and property tests (`docs/AUDIT.md`, THREAT-MODEL open items); redeploy on testnet; reproducible Linux wasm hashes in CI | CI green, `deployment.json` updated, hashes asserted in CI | `[OWNER]` |
-| 2 (30%): Pilot on testnet | One real RWA token and one curator run a guarded pool on testnet; governance procedures executed by separately owned signers (NAV step, queued change, guardian pause, admin rotation); attack drills (`docs/PILOT.md` §3); published report including what failed. **Required here:** threat model and on-chain monitoring plan, already drafted (`THREAT-MODEL.md`, `RUNBOOK.md`); update them with pilot results | Report in the repo; recorded drill runs; monitor alerts exercised | `[OWNER]` |
-| 3 (40%): Mainnet readiness or launch | Audit-bank findings fixed; bounty live (`docs/BOUNTY.md`); keeper and monitor as services with external signer; either a capped mainnet pilot pool (`docs/MAINNET.md` §3 gates) or a signed-off readiness package, **per owner's decision** | Contract IDs on mainnet, or the gates checklist with evidence | `[OWNER]` |
+| 1 (20%): Hardening | Close the open review findings: pool-guard admin-transfer cancel and queued-limit cleanup, NAV-oracle input validation, TTL and property tests (`docs/security/AUDIT.md`, THREAT-MODEL open items); redeploy on testnet; reproducible Linux wasm hashes in CI | CI green, `deployment.json` updated, hashes asserted in CI | `[OWNER]` |
+| 2 (30%): Pilot on testnet | One real RWA token and one curator run a guarded pool on testnet; governance procedures executed by separately owned signers (NAV step, queued change, guardian pause, admin rotation); attack drills (`docs/project/PILOT.md` §3); published report including what failed. **Required here:** threat model and on-chain monitoring plan, already drafted (`THREAT-MODEL.md`, `RUNBOOK.md`); update them with pilot results | Report in the repo; recorded drill runs; monitor alerts exercised | `[OWNER]` |
+| 3 (40%): Mainnet readiness or launch | Audit-bank findings fixed; bounty live (`docs/security/BOUNTY.md`); keeper and monitor as services with external signer; either a capped mainnet pilot pool (`docs/operations/MAINNET.md` §3 gates) or a signed-off readiness package, **per owner's decision** | Contract IDs on mainnet, or the gates checklist with evidence | `[OWNER]` |
 
 Not in the budget (not fundable or not ours): the audit itself, legal entity,
 marketing, bounty payouts, past work.
@@ -80,7 +80,7 @@ marketing, bounty payouts, past work.
   deliverables should not be a rename of work already done.
 - Infrastructure for the pilot (RPC, hosting for keeper and monitor) is a valid
   cost if it supports future development, not past operations.
-- Revenue after the grant: `docs/REVENUE.md` (flat fee per pool review and an
+- Revenue after the grant: `docs/project/REVENUE.md` (flat fee per pool review and an
   optional monitoring subscription; no fee tied to supply cap or verdict).
 
 ## 6. What the owner must supply before submitting

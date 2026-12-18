@@ -12,7 +12,7 @@
  * The wasm carries no host path and no symbols (`strip = "symbols"`,
  * `panic = "abort"`), so the same sources, Cargo.lock and toolchain give the
  * same bytes on any machine. Anyone can check the testnet contracts against it:
- * `docs/REPRODUCIBLE-BUILD.md`.
+ * `docs/operations/REPRODUCIBLE-BUILD.md`.
  */
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';

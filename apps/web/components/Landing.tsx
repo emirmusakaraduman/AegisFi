@@ -512,7 +512,7 @@ export function SiteFooter() {
           <A href="/decisions">{s.decisions}</A>
           <A href="/methodology">{s.methodology}</A>
           {REPO_URL && (
-            <a href={`${REPO_URL}/blob/main/docs/THREAT-MODEL.md`} target="_blank" rel="noopener noreferrer">
+            <a href={`${REPO_URL}/blob/main/docs/security/THREAT-MODEL.md`} target="_blank" rel="noopener noreferrer">
               {s.threat}
             </a>
           )}

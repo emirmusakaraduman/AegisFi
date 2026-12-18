@@ -26,7 +26,7 @@ audited; I have no pilot partner yet, so you would be the first.
 If you are planning a pool with an RWA reserve, would a four-week testnet pilot
 be useful? I would run the risk engine on your token, agree the parameters with
 you, and write up what held and what did not, whatever the result. No cost to
-you. The plan is in `docs/PILOT.md` in https://github.com/emirmusakaraduman/AegisFi.
+you. The plan is in `docs/project/PILOT.md` in https://github.com/emirmusakaraduman/AegisFi.
 
 `<your name, contact>`
 

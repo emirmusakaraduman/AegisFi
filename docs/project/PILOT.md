@@ -60,7 +60,7 @@ they resume after a failure. A 15-minute walkthrough of the whole path is in
 - Every recommended parameter accepted or changed with a written reason.
 - All four governance procedures executed on testnet by the real signers.
 - Every attack drill ends within its simulated bound.
-- An external audit scope agreed for the adapter (`docs/THREAT-MODEL.md`).
+- An external audit scope agreed for the adapter (`docs/security/THREAT-MODEL.md`).
 
 ## 6. Liquidators and the issuer
 

@@ -48,7 +48,7 @@ assumptions above (`pnpm simulate`; the test is listed on the `/proof` page).
 
 The claim, tested: however far the feed is pushed up, the debt drawn against
 the token is bounded by `supply_cap × price cap × c_factor` (exactly, times the
-debt reserve's `l_factor` over the debt price; see `docs/MAINNET.md`). The bound
+debt reserve's `l_factor` over the debt price; see `docs/operations/MAINNET.md`). The bound
 assumes the debt asset (USDC) holds its peg, the keeper keeps the reference price
 fresh, and the admin multisig does not loosen the limits (any loosening waits
 7 days in public).
@@ -89,4 +89,4 @@ contracts and apply for the Soroban Audit Bank and an SCF Build Award.
   thin market deep.
 - The adapter's admin multisig is the root of trust. On testnet one operator
   holds the keys.
-- No audit yet, and no revenue model decided (a recommendation is in `docs/REVENUE.md`).
+- No audit yet, and no revenue model decided (a recommendation is in `docs/project/REVENUE.md`).

@@ -1,7 +1,7 @@
 # Bug bounty: program draft
 
 **Not live.** `SECURITY.md` says there is no funded bounty today; this is the
-program to launch once there is money behind it, which `docs/MAINNET.md` makes
+program to launch once there is money behind it, which `docs/operations/MAINNET.md` makes
 a gate before mainnet. Amounts are the funder's to set. Platform choice (an
 audit-contest or bounty platform, or a self-run program with a published
 policy and an escrow) is open.
@@ -21,14 +21,14 @@ mainnet deployments:
 Out of scope: `contracts/mock-oracle`, Blend, Reflector, the Stellar SDK and
 network; findings that require a compromised admin multisig, a compromised
 issuer or a compromised Stellar network; the accepted risks in
-`docs/AUDIT.md` (USDC de-peg D2, measured-not-enforced downward moves D12/D14,
+`docs/security/AUDIT.md` (USDC de-peg D2, measured-not-enforced downward moves D12/D14,
 the cap price during a long hold above band D15, the NAV oracle as an
 untrusted root); social engineering; denial of service against public RPCs.
 
 ## 2. Severity, tied to the claim
 
 The project's claim is `borrow ≤ supply_cap × cap price × c_factor`
-(`docs/THREAT-MODEL.md`). Severity follows from what a finding does to it.
+(`docs/security/THREAT-MODEL.md`). Severity follows from what a finding does to it.
 
 | Severity | Examples |
 | --- | --- |
@@ -47,7 +47,7 @@ severity is a proposal; the final call is documented with its reason.
 - Report privately (`SECURITY.md`) and give a reasonable time to fix before any
   disclosure; a default of 90 days, shorter once a fix is released.
 - Good-faith research within these rules is not pursued legally by the project
-  (the final wording needs a lawyer; `docs/MAINNET.md` §3).
+  (the final wording needs a lawyer; `docs/operations/MAINNET.md` §3).
 - First valid report of a given issue is rewarded; duplicates are credited.
 - Reports found by the auditor before launch, or already listed as known, are
   not eligible.
@@ -77,11 +77,11 @@ committed before launch and the policy says where.
    frozen commit.
 3. Fix with a test; the reporter reviews the fix on request.
 4. Reward paid within `<14>` days of the fix being verified.
-5. Public advisory and, for anything above Low, a note in `docs/AUDIT.md`.
+5. Public advisory and, for anything above Low, a note in `docs/security/AUDIT.md`.
 
 ## 6. Before launch
 
-- Audit done and fixes verified (`docs/AUDIT.md`).
+- Audit done and fixes verified (`docs/security/AUDIT.md`).
 - Funds committed; policy published at the repository and the site; platform
   or escrow chosen.
 - `SECURITY.md` updated to point here and to stop saying "planned".

@@ -6,7 +6,7 @@ Hello Templar team,
 
 We read Precept at `6da63a5` and its changes from Blend v2 to see whether
 AegisFi, an open price-guard adapter for Blend v2 pools, can serve a Precept
-market. Short version (`docs/PRECEPT.md`, attached):
+market. Short version (`docs/architecture/PRECEPT.md`, attached):
 
 - Precept reads the same two oracle functions as Blend (`decimals`,
   `lastprice`) but requires 7 decimals. Our adapter answers in its source's
@@ -34,10 +34,10 @@ Questions for you:
    of it planned?
 2. Is there a Precept testnet pool we could point a pilot at, or should we
    deploy one?
-3. Would you consider a joint testnet pilot (four weeks, `docs/PILOT.md`)?
+3. Would you consider a joint testnet pilot (four weeks, `docs/project/PILOT.md`)?
 
 <name, contact>
 
 ---
 Before sending: we have not run against a deployed Precept pool; say so if
-asked. Replace `<site>`; attach `docs/PRECEPT.md`.
+asked. Replace `<site>`; attach `docs/architecture/PRECEPT.md`.

@@ -1640,7 +1640,7 @@ First live run on the testnet pool returned ALERT: the mock price was
 Blend would reject every price read (`SOURCE_STALE`, `ADAPTER_PRICE_NONE`).
 One `set_price` (tx `aa45751f…`) fixed it; the next run was OK (Blend sees
 1.08, B_max 62,174.30). The mock has no keeper: a demo needs a fresh price
-first (`docs/PILOT.md` §9).
+first (`docs/project/PILOT.md` §9).
 
 ### 21.4 CI
 
@@ -1917,7 +1917,7 @@ Lifts "continuous monitoring" out of the out-of-scope list (2026-12-05).
   (`@aegisfi/simulator/scenario-list`, a Node-free subpath export).
 - Web: the services section is titled "What's inside", as are its nav links; the pool grade carries
   "Automated estimate from on-chain data. Not investment advice." and a link
-  to `/methodology`, which renders `docs/METHODOLOGY.md` at build time.
+  to `/methodology`, which renders `docs/architecture/METHODOLOGY.md` at build time.
 
 ### 22.3 Testnet redeploy after D13 (2026-12-05)
 
@@ -2118,7 +2118,7 @@ testnet: guardian `pause_borrowing` → status 2, a borrow simulation fails with
   0), so the D2 bound is exact there.
 - Web: the "What makes us different" cards describe D15; D tags link to
   `/decisions/<id>` (rendered from `docs/decisions/*.md`, as `/methodology`
-  renders `docs/METHODOLOGY.md`).
+  renders `docs/architecture/METHODOLOGY.md`).
 - CI: `stellar contract build` now runs before clippy and the tests, which
   import the built wasm.
 
@@ -2612,7 +2612,7 @@ while `lastprice` still answers; `admin_call(set_status, [0])` reopens it.
   it binds. USTRY mainnet example: candidate 71,369, cap unchanged at 68,000.
   Status: `THIN_MARKET` warning under $500 in the last 30 min
   (`marketVolume(..., 1800)`) or under 3 trades in the last hour.
-- **Templar Precept:** `docs/PRECEPT.md` (oracle must answer in 7 decimals;
+- **Templar Precept:** `docs/architecture/PRECEPT.md` (oracle must answer in 7 decimals;
   the pool guard accepts Templar's `sep40-rescale-adapter` of the AegisFi
   adapter: `config().source` = adapter, no aliases, `decimals()` = 7).
 - **Weekly pool table:** `pnpm pool-table` (risk-engine `src/table-cli.ts`, pure
@@ -2626,8 +2626,8 @@ while `lastprice` still answers; `admin_call(set_status, [0])` reopens it.
   manual copy + commit). First run 2026-12-07: YieldBloxV2 F, FixedV2 F (both
   on ice, backstop $0, a profitable pump if the oracle follows the listed AMM).
   Blend has no on-chain pool registry; pools are added to the list by hand.
-- **Audit:** `docs/AUDIT.md` (Soroban Security Audit Bank needs SCF funding
-  first; scope, priorities, package). Pilot drafts: `docs/outreach/` (not sent).
+- **Audit:** `docs/security/AUDIT.md` (Soroban Security Audit Bank needs SCF funding
+  first; scope, priorities, package). Pilot drafts: `docs/project/outreach/` (not sent).
 
 ## 32. Hardening round (2026-12-14)
 

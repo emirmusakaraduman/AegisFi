@@ -34,7 +34,7 @@ assume. Short answers are enough:
    need from us for that to be useful rather than misleading?
 
 If any of this is useful to Blend, we would also like your view on whether a
-testnet pilot with a curator and an RWA issuer (`docs/PILOT.md`) is worth
+testnet pilot with a curator and an RWA issuer (`docs/project/PILOT.md`) is worth
 doing. No cost, and we publish what held and what did not.
 
 `<your name, contact>`

@@ -3,7 +3,7 @@
 For whoever is on call for a guarded pool. `GOVERNANCE.md` is the reference
 (roles, delays, one procedure per incident); this page is the order of work:
 who hears about what, what to do in the first minutes, and how to keep the
-watchers alive. Testnet today; `docs/MAINNET.md` says what changes for mainnet.
+watchers alive. Testnet today; `docs/operations/MAINNET.md` says what changes for mainnet.
 
 ## 1. The pieces
 

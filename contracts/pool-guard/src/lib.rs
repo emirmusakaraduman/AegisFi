@@ -38,7 +38,7 @@
 //! `sep40-rescale-adapter` in front of the AegisFi adapter: the constructor
 //! accepts it only if its `config()` has `source` = the adapter and no
 //! `aliases` (an alias could answer the RWA with another asset's price, such
-//! as the fixed USDC) and its `decimals()` is 7 (docs/PRECEPT.md).
+//! as the fixed USDC) and its `decimals()` is 7 (docs/architecture/PRECEPT.md).
 //!
 //! Blend's permissionless `update_status` cannot undo status 2: from admin
 //! on-ice it only moves on to frozen (5) when 75 % of the backstop is queued

@@ -29,7 +29,7 @@ between networks. The proof page and the tests are the evidence for them.
 None of these exists yet; each one is a reason to wait.
 
 1. **An independent audit** of `aegis-adapter` and `pool-guard`, with findings
-   fixed and a re-review of the fixes. `docs/AUDIT.md` is our own review and
+   fixed and a re-review of the fixes. `docs/security/AUDIT.md` is our own review and
    says so.
 2. **A bounty** that is live before funds are, sized against the bound, not
    against the TVL.
@@ -39,7 +39,7 @@ None of these exists yet; each one is a reason to wait.
    after the keeper, monitor and drills have run clean for a set period.
 4. **Reproducible wasm**: the deployed hashes equal
    `artifacts/wasm-hashes.json` built by the release workflow
-   (`docs/REPRODUCIBLE-BUILD.md`), and the release's proof file shows every
+   (`docs/operations/REPRODUCIBLE-BUILD.md`), and the release's proof file shows every
    claim passing at that commit.
 5. **Two incident drills** from RUNBOOK.md §6 done on the mainnet monitor with
    test alerts, including a page that reached a human.

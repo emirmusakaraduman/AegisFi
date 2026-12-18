@@ -18,7 +18,7 @@ you can, a reproduction (a failing test is ideal).
 
 - `contracts/aegis-adapter` and `contracts/pool-guard`: anything that lets a
   price, a borrow or a governance action exceed the bounds described in
-  `docs/THREAT-MODEL.md` (the `B_max` claim, D1–D19).
+  `docs/security/THREAT-MODEL.md` (the `B_max` claim, D1–D19).
 - `packages/simulator` where it diverges from the adapter (parity vectors).
 - `apps/web` and `scripts/testnet`: key or secret exposure, transaction
   construction that differs from what the user is shown, SSRF, injection.
@@ -32,7 +32,7 @@ multisig or a compromised Stellar network.
 This is a small project without a funded bounty program yet. Reports are
 acknowledged on a best-effort basis, and a fix or a written assessment follows
 as soon as practical. A bug bounty is planned after the independent audit
-(`docs/AUDIT.md`); the draft program is `docs/BOUNTY.md`. Reporters are credited in the fix unless they prefer not to
+(`docs/security/AUDIT.md`); the draft program is `docs/security/BOUNTY.md`. Reporters are credited in the fix unless they prefer not to
 be.
 
 Please give reasonable time to fix before public disclosure, and do not test

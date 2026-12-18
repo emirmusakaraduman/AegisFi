@@ -162,7 +162,7 @@ CI runs the same, split into jobs (`.github/workflows/ci.yml`): `contracts`,
 `quality` (lint, docs drift), `typescript` and `security`. The wasm hashes in
 `artifacts/deployment.json` are of the build deployed on testnet; the
 `contracts` job builds on Linux and fails if those hashes differ from
-`artifacts/wasm-hashes.json` (`docs/REPRODUCIBLE-BUILD.md`).
+`artifacts/wasm-hashes.json` (`docs/operations/REPRODUCIBLE-BUILD.md`).
 
 ## 7. Known limitations
 
@@ -190,7 +190,7 @@ CI runs the same, split into jobs (`.github/workflows/ci.yml`): `contracts`,
   deployed on a new testnet pool (`docs/INTERFACES.md` §30.1). The earlier
   D15–D17 pools remain on chain; their guards have no limits.
 - On Templar Precept the adapter needs Templar's unaudited rescaler in front
-  (`docs/PRECEPT.md`), and Precept has no backstop: the jump-risk cap does not
+  (`docs/architecture/PRECEPT.md`), and Precept has no backstop: the jump-risk cap does not
   apply there.
 - The D15, D16 and D17 testnet adapters and pools stay on chain with their old
   behaviour; the current pool (2026-12-12, `artifacts/deployment.json`) uses the

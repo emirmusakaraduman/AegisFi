@@ -4,7 +4,7 @@
  * scans and writes the JSON the web page `/pools` renders.
  *
  * The table is a dated snapshot, not a rating: every row says which ledger it
- * was read at, the grade is the worst finding (docs/METHODOLOGY.md), and a
+ * was read at, the grade is the worst finding (docs/architecture/METHODOLOGY.md), and a
  * pool that could not be read is listed with the error, never dropped.
  */
 import type { PoolScanReport, ScanFinding, ScanGrade, ScanSeverity } from './pool-scan.ts';

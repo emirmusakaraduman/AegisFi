@@ -39,12 +39,12 @@ the current one before applying.
 
 | Step | Who | When (estimate) |
 | --- | --- | --- |
-| Pilot report and parameter review | AegisFi, curator, issuer | weeks 1-4 of the pilot (`docs/PILOT.md`) |
-| SCF Build application (`docs/SCF.md`) | owner | next round after the pilot has a partner |
+| Pilot report and parameter review | AegisFi, curator, issuer | weeks 1-4 of the pilot (`docs/project/PILOT.md`) |
+| SCF Build application (`docs/project/SCF.md`) | owner | next round after the pilot has a partner |
 | Freeze the contracts (no D20) and tag | owner | on funding |
 | Audit Bank intake form and firm match | SDF | about 2 weeks after the request |
 | Audit, fixes, re-review, public report | firm, AegisFi | weeks to a few months; unknown until a firm quotes it |
-| Mainnet gates (`docs/MAINNET.md` section 3) | owner | only after the report is public |
+| Mainnet gates (`docs/operations/MAINNET.md` section 3) | owner | only after the report is public |
 
 The timing is an estimate from the Audit Bank's published process, not a
 commitment from anyone.
@@ -80,18 +80,18 @@ price logic, tied to it by the parity vectors (`docs/INTERFACES.md` §18).
 5. **Storage and TTL.** `extend_ttl`, persistent entry footprints of
    `lastprice` (read-only) and `poke`, the 64-asset limit.
 6. **Pool guard.** `admin_call` refusals (`propose_admin`, reserve changes
-   above a limit), rescaler acceptance for Precept (`docs/PRECEPT.md`).
+   above a limit), rescaler acceptance for Precept (`docs/architecture/PRECEPT.md`).
 
 ## Package to hand over
 
-- Commit hash and this file; `docs/THREAT-MODEL.md`, `GOVERNANCE.md`,
+- Commit hash and this file; `docs/security/THREAT-MODEL.md`, `GOVERNANCE.md`,
   `docs/decisions/D*.md`, `docs/INTERFACES.md` (Blend facts with line
   references).
 - Reproduce: `stellar contract build`, `cargo test --workspace`,
   `cargo clippy --workspace --all-targets -- -D warnings`; mutation testing
   runs weekly in CI (`.github/workflows/mutants.yml`) and on demand. Every push
   also runs `cargo deny check advisories`, `pnpm audit --prod` and a gitleaks
-  scan (`docs/THREAT-MODEL.md` A20); the contract steps are pinned to the
+  scan (`docs/security/THREAT-MODEL.md` A20); the contract steps are pinned to the
   toolchain in `rust-toolchain.toml` and a SHA-256-checked stellar-cli.
 - Known accepted risks, stated up front so they are not reported as findings:
   USDC de-peg (D2), downward manipulation is measured not enforced (D12, D14),
@@ -105,5 +105,5 @@ price logic, tied to it by the parity vectors (`docs/INTERFACES.md` §18).
 
 - Freeze the contracts (no D20 during the audit).
 - Reproducible build: CI builds on Linux and asserts the hashes against
-  `artifacts/wasm-hashes.json`; see `docs/REPRODUCIBLE-BUILD.md`.
-- Close the open items in `docs/THREAT-MODEL.md`.
+  `artifacts/wasm-hashes.json`; see `docs/operations/REPRODUCIBLE-BUILD.md`.
+- Close the open items in `docs/security/THREAT-MODEL.md`.

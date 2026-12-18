@@ -19,13 +19,13 @@ However far a price feed is pushed **up**, the debt that can be drawn against an
 [![Live demo](https://img.shields.io/badge/live%20demo-aegisfi--nu.vercel.app-7d00ff)](https://aegisfi-nu.vercel.app)
 [![Proof](https://img.shields.io/badge/claims-%2Fproof-1f9d6b)](https://aegisfi-nu.vercel.app/proof)
 
-**[Core claim](#the-core-claim)** · **[The YieldBlox replay](#the-yieldblox-replay)** · **[Quick start](#quick-start)** · **[Design decisions](docs/decisions/README.md)** · **[Threat model](docs/THREAT-MODEL.md)** · **[Governance](GOVERNANCE.md)**
+**[Core claim](#the-core-claim)** · **[The YieldBlox replay](#the-yieldblox-replay)** · **[Quick start](#quick-start)** · **[Design decisions](docs/decisions/README.md)** · **[Threat model](docs/security/THREAT-MODEL.md)** · **[Governance](GOVERNANCE.md)**
 
 </div>
 
 > [!WARNING]
 > **Unaudited. Testnet only. Not financial advice.**
-> AegisFi went through several rounds of *internal* review ([`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md), [`docs/AUDIT.md`](docs/AUDIT.md)). No independent security firm has reviewed it. Do not deploy it to mainnet or use it with real funds. The system only **recommends**: nothing is deployed or configured without explicit user approval, and every transaction is signed in the user's own wallet.
+> AegisFi went through several rounds of *internal* review ([`docs/security/THREAT-MODEL.md`](docs/security/THREAT-MODEL.md), [`docs/security/AUDIT.md`](docs/security/AUDIT.md)). No independent security firm has reviewed it. Do not deploy it to mainnet or use it with real funds. The system only **recommends**: nothing is deployed or configured without explicit user approval, and every transaction is signed in the user's own wallet.
 
 
 <div align="center">
@@ -44,7 +44,16 @@ However far a price feed is pushed **up**, the debt that can be drawn against an
 
 </div>
 
-**Demo video:** [Watch the demo (about 90 seconds)](https://youtu.be/le5roYriM4w)
+## See it working
+
+| Experience | Link |
+|---|---|
+| **Live workbench** | [aegisfi-nu.vercel.app](https://aegisfi-nu.vercel.app) |
+| **Demo video (about 90 seconds)** | [Watch on YouTube](https://youtu.be/le5roYriM4w) |
+| **What the tests prove** | [`/proof`](https://aegisfi-nu.vercel.app/proof), each claim bound to named tests |
+| **Guarded testnet pool** | [Open on stellar.expert](https://stellar.expert/explorer/testnet/contract/CBBKQF7BAW2PY62QL7TBLZWHHSVFHDHZ5TXCGGF3IJCWM65WYH67G4VB) |
+| **Deployment record** | [`artifacts/deployment.json`](artifacts/deployment.json), with wasm hashes read from chain |
+| **15-minute walkthrough** | [`docs/project/DEMO.md`](docs/project/DEMO.md) |
 
 ---
 
@@ -69,7 +78,8 @@ However far a price feed is pushed **up**, the debt that can be drawn against an
 17. [Documentation map](#documentation-map)
 18. [Status and roadmap](#status-and-roadmap)
 19. [Known limitations](#known-limitations)
-20. [License](#license)
+20. [Contributors](#contributors)
+21. [License](#license)
 
 ---
 
@@ -98,7 +108,7 @@ In a pool that prices through AegisFi, no matter how far the source price is pus
 B_max  =  supply_cap  ×  price_cap  ×  c_factor
 ```
 
-Exactly, in USDC: `B_max = supply_cap × price_cap × c_factor × l_factor_debt / price_debt`. USDC is in `Fixed` mode, so `price_debt` is 1 and `l_factor_debt` is the USDC reserve's own factor (1 on our testnet pool); `docs/MAINNET.md` has the derivation.
+Exactly, in USDC: `B_max = supply_cap × price_cap × c_factor × l_factor_debt / price_debt`. USDC is in `Fixed` mode, so `price_debt` is 1 and `l_factor_debt` is the USDC reserve's own factor (1 on our testnet pool); `docs/operations/MAINNET.md` has the derivation.
 
 This holds under stated conditions, and the repository is explicit about them:
 
@@ -395,7 +405,7 @@ Runbooks for source outages, a USDC de-peg, a sudden drop and a NAV feed failure
 - Server hardening for the web app: loopback-only listener, Host allow-list, same-origin JSON-only POSTs, rate limits, request timeouts, redaction of secrets in errors.
 - Secret keys exist only in the git-ignored `.env`; nothing secret is committed or sent to the browser.
 
-The full list of trust assumptions, attacks, mitigations and invariants, with commands to reproduce each, is in [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md). Preparation for an external audit is in [`docs/AUDIT.md`](docs/AUDIT.md).
+The full list of trust assumptions, attacks, mitigations and invariants, with commands to reproduce each, is in [`docs/security/THREAT-MODEL.md`](docs/security/THREAT-MODEL.md). Preparation for an external audit is in [`docs/security/AUDIT.md`](docs/security/AUDIT.md).
 
 ## Built with Stellar
 
@@ -430,6 +440,18 @@ Current deployment (testnet, wasm hashes read 2026-12-15): D19 (adapter, pool-gu
 <!-- deployment:end -->
 
 The Blend v2 stack (backstop, factory, comet pool, emitter) is deployed from blend-utils' wasm; its hashes are checked by the setup script. Earlier deployments (the D15, D16 and D17 pools) remain on chain; the Blend stack and mock tokens were redeployed with the pool. Details and wasm hashes: [`docs/INTERFACES.md`](docs/INTERFACES.md) §25.4 and §28.4. The same list, with each contract's wasm hash read from chain, is in [`artifacts/deployment.json`](artifacts/deployment.json); [`docs/README.md`](docs/README.md#check-what-is-deployed) shows how to check one.
+
+### Contract creation transactions
+
+Each contract below was created by the transaction linked here, so its deployment can be checked independently of this README (the hashes come from `artifacts/deployment.json`).
+
+| Contract | Creation transaction |
+|---|---|
+| Guarded Blend v2 pool | [`a40a5c…b393`](https://stellar.expert/explorer/testnet/tx/a40a5c792dc173e25d207744194eca288b487c156ec5849e3311993195c6b393) |
+| aegis-adapter | [`f1cc71…e15a`](https://stellar.expert/explorer/testnet/tx/f1cc7121909ba00279e4be8b82e8abf6299362dc8f5fe30a8f2fe759e1e8e15a) |
+| pool-guard | [`958d48…88ef`](https://stellar.expert/explorer/testnet/tx/958d48135eadeccc3fbfbeba94031a5cfc3766d08c65f82519712e998fea88ef) |
+| mock source oracle | [`b3d563…bead`](https://stellar.expert/explorer/testnet/tx/b3d56370cd7f4908aac311275320fad8f2d6cdb5c325e184a5834d18a9e9bead) |
+| mock NAV oracle | [`25c06d…c865`](https://stellar.expert/explorer/testnet/tx/25c06d147ccb8e9bb613d74599e6e359cea72233f7a4778d675aae26287bc865) |
 
 ## Quick start
 
@@ -474,7 +496,7 @@ node scripts/testnet/src/deploy-oracles.ts             # mock oracle + adapter
 node --conditions=aegisfi-source scripts/testnet/src/setup-pool.ts   # or: pnpm setup:pool
 ```
 
-The setup script builds the pool in logged, verified steps: a mock RWA with the same issuer flags as the real token, adapter configuration, a Blend v2 stack with the adapter as oracle, the risk engine's reserve parameters, backstop funding, activation, authorizing the pool and a demo liquidator on the token, a demo borrow, and handing the pool's admin to the guard. Details: [`scripts/testnet/README.md`](scripts/testnet/README.md). `deploy-oracles.ts`, `multisig-admin.ts` and `setup-pool.ts` accept `--dry-run` (plan only, nothing sent or written) and resume after a failure. A 15-minute walkthrough: [`docs/DEMO.md`](docs/DEMO.md).
+The setup script builds the pool in logged, verified steps: a mock RWA with the same issuer flags as the real token, adapter configuration, a Blend v2 stack with the adapter as oracle, the risk engine's reserve parameters, backstop funding, activation, authorizing the pool and a demo liquidator on the token, a demo borrow, and handing the pool's admin to the guard. Details: [`scripts/testnet/README.md`](scripts/testnet/README.md). `deploy-oracles.ts`, `multisig-admin.ts` and `setup-pool.ts` accept `--dry-run` (plan only, nothing sent or written) and resume after a failure. A 15-minute walkthrough: [`docs/project/DEMO.md`](docs/project/DEMO.md).
 
 ## Testing
 
@@ -507,7 +529,7 @@ packages/simulator          Stress tests using the adapter's exact logic
 apps/web                    Next.js workbench with Freighter signing
 scripts/testnet             Deployment, keeper, monitor, status, NAV watcher
 scripts/proof               Binds public claims to the tests behind them
-docs/                       Interfaces, decisions, threat model, methodology, pilot (index: docs/README.md)
+docs/                       INTERFACES.md, decisions/, architecture/, security/, operations/, project/ (index: docs/README.md)
 artifacts/                  Public deployment record: contract ids and wasm hashes
 ```
 
@@ -518,16 +540,16 @@ pnpm workspaces for TypeScript, a Cargo workspace for the contracts. TypeScript 
 | Read this | For |
 |---|---|
 | [`docs/README.md`](docs/README.md) | An index by reader (curator, reviewer, developer, operator) and by topic |
-| [`docs/DEMO.md`](docs/DEMO.md) | A 15-minute walkthrough: offline, read-only against testnet, or your own pool |
+| [`docs/project/DEMO.md`](docs/project/DEMO.md) | A 15-minute walkthrough: offline, read-only against testnet, or your own pool |
 | [`docs/INTERFACES.md`](docs/INTERFACES.md) | What Blend v2, SEP-40, Reflector and Horizon actually do, verified from source with line references. **Start here.** |
 | [`docs/decisions`](docs/decisions/README.md) | D1 to D19: what each rule does, why, and what it costs |
-| [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md) | The claim, trust assumptions, attacks, mitigations, invariants |
+| [`docs/security/THREAT-MODEL.md`](docs/security/THREAT-MODEL.md) | The claim, trust assumptions, attacks, mitigations, invariants |
 | [`GOVERNANCE.md`](GOVERNANCE.md) | Roles, delays, procedures, key compromise, runbooks |
-| [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) | How the A–F pool grade is computed |
-| [`docs/PILOT.md`](docs/PILOT.md) | A draft testnet pilot with an issuer and a pool curator |
-| [`docs/PRECEPT.md`](docs/PRECEPT.md) | Compatibility notes for oracle consumers that need a 7-decimal feed |
-| [`docs/AUDIT.md`](docs/AUDIT.md) | Audit preparation |
-| [`docs/SCF.md`](docs/SCF.md) | Draft SCF Build application (owner fields marked) |
+| [`docs/architecture/METHODOLOGY.md`](docs/architecture/METHODOLOGY.md) | How the A–F pool grade is computed |
+| [`docs/project/PILOT.md`](docs/project/PILOT.md) | A draft testnet pilot with an issuer and a pool curator |
+| [`docs/architecture/PRECEPT.md`](docs/architecture/PRECEPT.md) | Compatibility notes for oracle consumers that need a 7-decimal feed |
+| [`docs/security/AUDIT.md`](docs/security/AUDIT.md) | Audit preparation |
+| [`docs/project/SCF.md`](docs/project/SCF.md) | Draft SCF Build application (owner fields marked) |
 
 ## Status and roadmap
 
@@ -558,6 +580,10 @@ pnpm workspaces for TypeScript, a Cargo workspace for the contracts. TypeScript 
 - **The keeper is required.** Without it, a pump held longer than the confirmation window is answered with the cap rather than an honest price.
 - **No upgrade function.** A contract change means a new adapter and, because a Blend pool's oracle cannot be changed, a new pool.
 - **Mock tokens on testnet.** The shared testnet Blend setup uses assets issued with Blend's own keys, so the guarded testnet pool runs its own Blend v2 stack and a mock RWA.
+
+## Contributors
+
+- [Emir Musa Karaduman](https://github.com/emirmusakaraduman)
 
 ## License
 

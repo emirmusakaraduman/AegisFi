@@ -14,7 +14,7 @@
  *   - anything else, a non-zero exit or a signature that does not verify
  *     against the public key is an error: nothing is submitted.
  *
- * This is the testnet scripts' seam for a mainnet key (docs/MAINNET.md): the
+ * This is the testnet scripts' seam for a mainnet key (docs/operations/MAINNET.md): the
  * keeper and the deploy scripts do not change when the key moves out of `.env`.
  */
 import { execFile } from 'node:child_process';
