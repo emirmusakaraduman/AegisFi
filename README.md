@@ -15,6 +15,7 @@ However far a price feed is pushed **up**, the debt that can be drawn against an
 ![Lending](https://img.shields.io/badge/lending-Blend%20v2-1f9d6b)
 ![Status](https://img.shields.io/badge/status-unaudited-red)
 [![CI](https://github.com/emirmusakaraduman/AegisFi/actions/workflows/ci.yml/badge.svg)](https://github.com/emirmusakaraduman/AegisFi/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/emirmusakaraduman/AegisFi?display_name=tag&color=7d00ff)](https://github.com/emirmusakaraduman/AegisFi/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Live demo](https://img.shields.io/badge/live%20demo-aegisfi--nu.vercel.app-7d00ff)](https://aegisfi-nu.vercel.app)
 [![Proof](https://img.shields.io/badge/claims-%2Fproof-1f9d6b)](https://aegisfi-nu.vercel.app/proof)
