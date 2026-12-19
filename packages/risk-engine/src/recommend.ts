@@ -507,7 +507,7 @@ function sizeAdapter(s: Core & Volatility) {
   const refStepNeededBps = ceilToStep(((intervalMove + driftMove) / stepsPerInterval) * 10_000, cfg.adapter.capStepBps);
   const refStepBps = clamp(refStepNeededBps, cfg.adapter.minRefStepBps, cfg.adapter.maxRefStepBps);
   // Worst case if the ref updater's key is misused: every allowed step, upward, for a day.
-  const refDailyDrift = Math.pow(1 + refStepBps / 10_000, 86_400 / refIntervalSecs) - 1;
+  const refDailyDrift = (1 + refStepBps / 10_000) ** (86_400 / refIntervalSecs) - 1;
 
   // --- Manipulation limit on c_factor ------------------------------------------------------
   // Borrowing at the capped price must stay below the fair price after a stress drop,

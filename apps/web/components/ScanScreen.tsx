@@ -126,7 +126,7 @@ export function ScanScreen({ pool: selected = '', onPool, onProtect, prefill = n
         if (!live) return;
         const hit = r.reports.filter((x) => x.label === selected || x.pool === selected);
         setReports(hit);
-        if (hit.length === 0) setError(L(`No saved scan for ${selected}: press Scan pool for a fresh one.`, `${selected} için kayıtlı tarama yok: yeni bir tarama için Havuzu tara\'ya bas.`));
+        if (hit.length === 0) setError(L(`No saved scan for ${selected}: press Scan pool for a fresh one.`, `${selected} için kayıtlı tarama yok: yeni bir tarama için Havuzu tara'ya bas.`));
         else announce(L(`Saved scan of ${selected} opened: grade ${hit[0]!.grade}`, `${selected} kayıtlı taraması açıldı: not ${hit[0]!.grade}`));
       })
       .catch((e) => live && setError(errorText(e)))

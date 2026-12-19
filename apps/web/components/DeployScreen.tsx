@@ -146,7 +146,7 @@ export function DeployScreen({ request, wallet, setWallet, onWalletProblem, onSc
       if (!info?.servicesEnabled) throw new Error(L('This step needs the local testnet services: set AEGIS_WEB_TESTNET_SERVICES=1 in .env and restart the app.', 'Bu adım yerel testnet servislerini ister: .env içinde AEGIS_WEB_TESTNET_SERVICES=1 yap ve uygulamayı yeniden başlat.'));
       if (id === 'fund-lp') {
         const r = await post<{ hashes: string[]; lp: string }>('/api/setup/service', { action: 'fund-lp', address: w.address });
-        return { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: r.hashes.at(-1) ?? null, detail: L(`you hold ${num(units7(r.lp))} LP`, `${num(units7(r.lp))} LP\'in var`) } } };
+        return { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: r.hashes.at(-1) ?? null, detail: L(`you hold ${num(units7(r.lp))} LP`, `${num(units7(r.lp))} LP'in var`) } } };
       }
       const r = await post<{ hash: string | null }>('/api/setup/service', { action: 'authorize', pool: p.pool });
       return { ...p, steps: { ...p.steps, [id]: { status: 'done', hash: r.hash, detail: r.hash ? 'set_authorized(pool, true)' : L('already authorized', 'zaten yetkili') } } };

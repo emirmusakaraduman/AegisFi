@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Keypair, Networks, TransactionBuilder, Account, Operation, Asset, BASE_FEE } from '@stellar/stellar-sdk';
+import { Keypair, Networks, TransactionBuilder, Account, Operation, Asset, BASE_FEE, TimeoutInfinite } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
 import { beat } from '../src/keeper.ts';
 import { keeperFinding, pingHeartbeat, readHeartbeat, writeHeartbeat } from '../src/heartbeat.ts';
@@ -22,7 +22,7 @@ describe('signer', () => {
   const tx = () =>
     new TransactionBuilder(new Account(kp.publicKey(), '1'), { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.changeTrust({ asset }))
-      .setTimeout(30)
+      .setTimeout(TimeoutInfinite) // a fixed deadline: with setTimeout(30) two builds in different seconds hash differently
       .build();
 
   it('a Keypair signs through signWith exactly as tx.sign does', async () => {
