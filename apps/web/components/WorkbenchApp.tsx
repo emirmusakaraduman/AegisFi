@@ -504,7 +504,7 @@ function Workbench() {
               </ol>
             </nav>
 
-            <div className="wb-screen" id="wb-screen" tabIndex={-1} aria-label={L(`Step ${shownStep + 1}: ${STEPS[shownStep]}`, `Adım ${shownStep + 1}: ${STEPS_TR[shownStep]}`)}>
+            <div className="wb-screen" id="wb-screen" tabIndex={-1} role="region" aria-label={L(`Step ${shownStep + 1}: ${STEPS[shownStep]}`, `Adım ${shownStep + 1}: ${STEPS_TR[shownStep]}`)}>
               {demo && <DemoBanner step={shownStep} savedCardAt={savedCardAt ?? card?.generatedAt ?? null} done={done} onStop={() => setDemo(false)} onDeploy={() => setStep(3)} canDeploy={!!reachable[3] && shownStep === 2} />}
               {!demo && shownStep === 0 && !card && (
                 <div className="panel demo-intro">

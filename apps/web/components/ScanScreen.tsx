@@ -231,7 +231,7 @@ function ScanReportView({ report: r, onProtect }: { report: PoolScanReport; onPr
           </h2>
           <p className="muted small mono">{r.pool}</p>
         </div>
-        <span className={`badge ${GRADE_CLASS[r.grade] ?? 'warn'}`} aria-label={L(`Grade ${r.grade}`, `Not ${r.grade}`)}>
+        <span className={`badge ${GRADE_CLASS[r.grade] ?? 'warn'}`} role="img" aria-label={L(`Grade ${r.grade}`, `Not ${r.grade}`)}>
           {L('Grade', 'Not')} {r.grade} · {L(GRADE_TEXT[r.grade] ?? '', GRADE_TEXT_TR[r.grade] ?? '')}
         </span>
       </div>

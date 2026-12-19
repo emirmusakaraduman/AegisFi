@@ -73,7 +73,7 @@ export function PoolList({ onOpen, selected }: { onOpen: (pool: string) => void;
                     </button>
                     <div className="muted small mono">{short(r.pool)}</div>
                   </th>
-                  <td>{r.grade ? <span className={`badge ${GRADE_CLASS[r.grade] ?? 'warn'}`} aria-label={L(`Grade ${r.grade}`, `Not ${r.grade}`)}>{r.grade}</span> : '–'}</td>
+                  <td>{r.grade ? <span className={`badge ${GRADE_CLASS[r.grade] ?? 'warn'}`} role="img" aria-label={L(`Grade ${r.grade}`, `Not ${r.grade}`)}>{r.grade}</span> : '–'}</td>
                   <td className="mono small">{r.oracle ? short(r.oracle) : '–'}</td>
                   <td>
                     <span className={`badge ${STATUS_CLASS[r.status]}`}>{L(r.status, STATUS_TR[r.status])}</span>

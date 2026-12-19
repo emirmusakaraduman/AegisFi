@@ -9,7 +9,7 @@ export function Term({ children, tip, info = false }: { children?: ReactNode; ti
   const id = useId();
   return (
     <span className={`term ${info ? 'term-info' : ''}`} tabIndex={0} aria-describedby={id}>
-      {info ? <span aria-label={`Technical note: ${tip}`}>ⓘ</span> : children}
+      {info ? <span role="img" aria-label={`Technical note: ${tip}`}>ⓘ</span> : children}
       <span className="term-tip" role="tooltip" id={id}>
         {tip}
       </span>
