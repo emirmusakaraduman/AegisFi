@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Address, Contract, StrKey, xdr } from '@stellar/stellar-sdk';
-import { HorizonClient, parseClassicAsset, type ClassicAsset } from '@aegisfi/analyzer';
+import { HorizonClient, deriveSacAddress, parseClassicAsset, type ClassicAsset } from '@aegisfi/analyzer';
 import { backstopThresholdMet, u32 } from './blend.ts';
 import { Soroban, instanceWasmHash, sep40AssetScVal, testnetSettings } from './soroban.ts';
 import {
@@ -89,6 +89,9 @@ export function marketPegPrice(
   return { price: base > 0 ? counter / base : 0, trades, volumeUsd: counter, windowSecs };
 }
 
+/** The source's XLM price must be this fresh to price USDC through the USDC/XLM market. */
+export const PEG_XLM_MAX_AGE_SECS = 3_600;
+
 /** Thin-market window (g): volume of the last 30 minutes. */
 export const RECENT_WINDOW_SECS = 1_800;
 
@@ -153,7 +156,7 @@ const USAGE = `Usage: node scripts/testnet/src/status.ts [options]
   --backstop <C...>  backstop holding the pool's LP (default: from the deployment state, if it is this pool's)
   --guard <C...>     the pool guard (default: AEGIS_POOL_GUARD_ID or the deployment state)
 Market volume (D12): AEGIS_MONITOR_MARKETS=LABEL=CODE:ISSUER/CODE:ISSUER,... read on HORIZON_URL.
-Independent peg price (D2): AEGIS_MONITOR_PEG_MARKETS=USDC=CODE:ISSUER/CODE:ISSUER,... (the counter is another USD stablecoin).
+Independent peg price (D2): AEGIS_MONITOR_PEG_MARKETS=USDC=CODE:ISSUER/CODE:ISSUER,... (the counter is another USD stablecoin, or "native": USDC/XLM priced in USD by the source's XLM).
 NAV cross-check (D17 groundwork): AEGIS_NAV_ORACLE=C... (SEP-40 on this network), AEGIS_NAV_ASSETS=LABEL=C...,...
   --out <file>       write the JSON report (schema aegisfi.status-report 1.0.0)
   --json             print the JSON report instead of the summary
@@ -344,10 +347,28 @@ export async function readSnapshot(soroban: Soroban, adapterId: string, poolId: 
       const pegSpec = cfg?.mode === 'Fixed' ? opts.pegMarkets?.get(labels.get(token) ?? token) : undefined;
       if (pegSpec && opts.horizon) {
         const end = Date.now();
+        // A native counter (USDC/XLM, the deep market) gives XLM per USDC: multiply by the source's USD price of XLM to get USD per USDC.
+        // The USDC leg is the market's; the XLM leg is the source's, so a push on the source's XLM shows up as a USDC move: judge both.
+        const viaXlm = pegSpec.counter.kind === 'native';
+        let xlmUsd: number | null = null;
+        if (viaXlm && sourceDecimals !== null) {
+          const xlm = sep40AssetScVal({ kind: 'stellar', address: deriveSacAddress({ kind: 'native' }, soroban.passphrase) });
+          xlmUsd = await soroban.view(sourceId, 'lastprice', xlm).then(
+            (v) => {
+              const r = asPrice(v);
+              return r && ledger.timestamp - r.timestamp <= PEG_XLM_MAX_AGE_SECS ? Number(r.price) / 10 ** sourceDecimals! : null;
+            },
+            () => null,
+          );
+        }
         pegMarket = await opts.horizon
           .getTradeAggregations({ base: pegSpec.base, counter: pegSpec.counter, startTimeMs: end - MARKET_WINDOW_SECS * 1000, endTimeMs: end, resolutionMs: 300_000 })
           .then(
-            (aggs) => marketPegPrice(aggs, MARKET_WINDOW_SECS),
+            (aggs) => {
+              const m = marketPegPrice(aggs, MARKET_WINDOW_SECS);
+              if (!viaXlm) return m;
+              return xlmUsd !== null && xlmUsd > 0 ? { ...m, price: m.price * xlmUsd, xlmUsd } : null;
+            },
             () => null,
           );
       }

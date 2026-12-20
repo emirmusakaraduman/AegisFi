@@ -92,7 +92,7 @@ export interface AssetStatusInput {
    * `AEGIS_MONITOR_PEG_MARKETS`): the volume-weighted price over `windowSecs`, in the
    * counter stablecoin. Undefined when none is configured, null when the read failed.
    */
-  pegMarket?: { price: number; trades: number; volumeUsd: number; windowSecs: number } | null | undefined;
+  pegMarket?: { price: number; trades: number; volumeUsd: number; windowSecs: number; xlmUsd?: number | undefined } | null | undefined;
   /**
    * An independent NAV feed's price in USD (`AEGIS_NAV_ORACLE`, D17 groundwork);
    * undefined when no NAV feed is watched, null when it has no price.
@@ -373,10 +373,10 @@ export function evaluateStatus(s: StatusSnapshot, t: StatusThresholds = DEFAULT_
       if (x.pegMarket !== undefined) {
         const pm = x.pegMarket;
         if (!pm || pm.trades < t.pegMarketMinTrades) {
-          add('warning', 'FIXED_PEG_MARKET_UNREAD', x.label, pm ? `The independent ${x.label} market had ${pm.trades} trades in ${Math.round(pm.windowSecs / 60)} min (under ${t.pegMarketMinTrades}): its price is not judged. The source oracle is then the only peg signal.` : `The independent ${x.label} market could not be read (Horizon): the source oracle is the only peg signal.`);
+          add('warning', 'FIXED_PEG_MARKET_UNREAD', x.label, pm ? `The independent ${x.label} market had ${pm.trades} trades in ${Math.round(pm.windowSecs / 60)} min (under ${t.pegMarketMinTrades}): its price is not judged. The source oracle is then the only peg signal.` : `The independent ${x.label} market could not be read (Horizon, or the source has no fresh XLM price for a USDC/XLM market): the source oracle is the only peg signal.`);
         } else if (pm.price < ref * t.pegLow || pm.price > ref * t.pegHigh) {
           const src = x.sourcePrice ? `The source oracle says ${toNum(x.sourcePrice.price)}${s.ledger.timestamp - x.sourcePrice.timestamp > t.pegMaxAgeSecs ? ' (old)' : ''}. ` : 'The source oracle has no price. ';
-          add('alert', 'FIXED_PEG_MARKET_BREAK', x.label, `The independent market prices ${x.label} at ${pm.price.toFixed(4)} (${pm.trades} trades, $${pm.volumeUsd.toFixed(0)} in ${Math.round(pm.windowSecs / 60)} min), outside ${ref * t.pegLow}–${ref * t.pegHigh}. ${src}The adapter still answers the fixed ${ref} (D2). The counter is another stablecoin, so one of the two may be off: check both. If the de-peg holds, stop new borrowing (pool guard) and review the fixed price (GOVERNANCE.md §3.7).`);
+          add('alert', 'FIXED_PEG_MARKET_BREAK', x.label, `The independent market prices ${x.label} at ${pm.price.toFixed(4)} (${pm.trades} trades, $${pm.volumeUsd.toFixed(0)} in ${Math.round(pm.windowSecs / 60)} min), outside ${ref * t.pegLow}–${ref * t.pegHigh}. ${src}The adapter still answers the fixed ${ref} (D2). ${pm.xlmUsd !== undefined ? `Priced through USDC/XLM × the source\'s XLM at ${pm.xlmUsd}: a wrong source XLM price looks like a USDC move, so check XLM too.` : 'The counter is another stablecoin, so one of the two may be off: check both.'} If the de-peg holds, stop new borrowing (pool guard) and review the fixed price (GOVERNANCE.md §3.7).`);
         } else if (x.sourcePrice && s.ledger.timestamp - x.sourcePrice.timestamp <= t.pegMaxAgeSecs) {
           const bps = Math.abs(toNum(x.sourcePrice.price) - pm.price) / pm.price * 10_000;
           if (bps > t.pegDisagreeBps) add('warning', 'FIXED_PEG_SOURCE_DISAGREE', x.label, `The source oracle prices ${x.label} at ${toNum(x.sourcePrice.price)} but the independent market at ${pm.price.toFixed(4)} (${Math.round(bps)} bps apart, limit ${t.pegDisagreeBps}). One of them is wrong: the peg alarms that rest on the source alone cannot be trusted until they agree.`);

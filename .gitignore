@@ -45,3 +45,5 @@ Thumbs.db
 # Windows reserved device name created by stray "> nul" redirects
 nul
 .vercel
+
+scripts/testnet/deployments/*.local.log

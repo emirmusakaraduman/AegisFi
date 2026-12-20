@@ -2683,7 +2683,17 @@ snapshot all take it; no contract change.
 | `FIXED_PEG_SOURCE_DISAGREE` | warning | the market is inside the band, the source quote is under 1 h old and the two differ by more than `pegDisagreeBps` (100) |
 | `FIXED_PEG_MARKET_UNREAD` | warning | the market has fewer than 5 trades in the hour, or Horizon could not be read |
 
-Limits: the counter is another stablecoin, so the market price is a **ratio**.
+**Counter `native` (USDC/XLM).** USDC trades deep against XLM (48,849 trades in 24 h on
+mainnet, checked 2026-12-20) and against no other USD stablecoin we could find, so
+`AEGIS_MONITOR_PEG_MARKETS=USDC=USDC:<issuer>/native` prices USDC through XLM:
+the market's XLM per USDC × the source oracle's USD price of XLM (read with
+`lastprice` on the network's native SAC, fresh within `PEG_XLM_MAX_AGE_SECS`
+3,600 s; no fresh XLM price → `FIXED_PEG_MARKET_UNREAD`). The USDC leg is the
+market's, the XLM leg is the source's: a push on the source's XLM looks like a
+USDC move, and the alert says so. Not run against live data (this tool is
+testnet-only and testnet has no USDC market).
+
+Limits: with a stablecoin counter the market price is a **ratio**.
 A move says one of the two is off, not which one. Testnet has no real USDC
 market: the check is tested on synthetic aggregations only
 (`scripts/testnet/test/status-checks.test.ts`), and stays off until the

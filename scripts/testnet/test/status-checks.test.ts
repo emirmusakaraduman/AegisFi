@@ -365,3 +365,17 @@ describe('marketPegPrice and the env option', () => {
     expect(snapshotOptionsFromEnv({}, null).pegMarkets!.size).toBe(0);
   });
 });
+
+describe('the USDC peg priced through USDC/XLM', () => {
+  it('names the XLM leg in the alert, and keeps the stablecoin wording otherwise', () => {
+    const s = snapshot();
+    Object.assign(s.adapter.assets[1]!, { pegMarket: { price: 0.97, trades: 4_000, volumeUsd: 300_000, windowSecs: 3_600, xlmUsd: 0.25 } });
+    const f = evaluateStatus(s).findings.find((x) => x.code === 'FIXED_PEG_MARKET_BREAK')!;
+    expect(f.severity).toBe('alert');
+    expect(f.message).toMatch(/Priced through USDC\/XLM × the source's XLM at 0\.25/);
+    expect(f.message).not.toMatch(/another stablecoin/);
+    const t = snapshot();
+    Object.assign(t.adapter.assets[1]!, { pegMarket: { price: 0.97, trades: 40, volumeUsd: 3_000, windowSecs: 3_600 } });
+    expect(evaluateStatus(t).findings.find((x) => x.code === 'FIXED_PEG_MARKET_BREAK')!.message).toMatch(/another stablecoin/);
+  });
+});

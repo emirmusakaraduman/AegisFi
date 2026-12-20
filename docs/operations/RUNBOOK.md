@@ -23,6 +23,14 @@ fresh source record newer than the stored one, and the keeper skips an asset
 whose stored price is younger than `--refresh`. Run at least two, on different
 machines and different keys.
 
+**Local keeper (Windows).** `scripts/ops/windows-keeper-task.ps1` registers the task
+"AegisFi Keeper": `keeper.ts --once` every 5 minutes while the user is logged on
+(no elevation, no password; `-Remove` uninstalls), key `KEEPER_SECRET` from `.env`,
+output in `scripts/testnet/deployments/keeper-task.local.log`, heartbeat in
+`keeper-heartbeat.local.json` for the monitor. It runs only while the PC is on: a
+workstation keeper, not a server. For a real one use the systemd unit below on
+an always-on host.
+
 **Backup keeper (GitHub Actions).** `.github/workflows/backup-keeper.yml` runs
 `keeper.ts --once` on a 10-minute cron. Setup, once:
 
