@@ -38,10 +38,13 @@ jobs:
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Build the workspace packages the keeper imports (analyzer)
+        run: pnpm --filter './packages/*' --if-present run build
       - name: One keeper round (poke what is due, extend the guard's TTL)
         env:
           KEEPER_SECRET: ${{ secrets.BACKUP_KEEPER_SECRET }}
         run: |
+          set -o pipefail # a failed keeper must fail the job, not hide behind tee
           if [ -z "$KEEPER_SECRET" ]; then
             echo "::error::BACKUP_KEEPER_SECRET is not set (docs/operations/RUNBOOK.md, 'Backup keeper')"
             exit 1
