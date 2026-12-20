@@ -45,6 +45,16 @@ output in `scripts/testnet/deployments/keeper-task.local.log`, heartbeat in
 workstation keeper, not a server. For a real one use the systemd unit below on
 an always-on host.
 
+**Local monitor (Windows).** `scripts/ops/windows-monitor-task.ps1` registers
+"AegisFi Monitor": `monitor.ts --once` every 5 minutes while the user is logged
+on (`-Remove` uninstalls). It reads `.env` (`node --env-file`), watches the local
+keeper's heartbeat file (`KEEPER_SILENT`), appends findings to
+`scripts/testnet/deployments/monitor.local.jsonl` and its own output to
+`monitor-task.local.log`, and pops up a Windows notification when an alert is
+open. A webhook, Telegram or PagerDuty channel (§2) is not set: put its variable
+in `.env` and the next poll uses it. It stops when the PC sleeps, like the local
+keeper, and nothing watches the monitor itself (dead man's switch, §3).
+
 **Backup keeper (GitHub Actions).** `.github/workflows/backup-keeper.yml` runs
 `keeper.ts --once` on a 10-minute cron. Setup, once:
 
