@@ -70,6 +70,25 @@ export function parseMarkets(raw: string | undefined): Map<string, MarketSpec> {
   return out;
 }
 
+/**
+ * Volume-weighted price of a trade-aggregation window (Σ counter volume / Σ base
+ * volume), the trade count and the counter volume. Price 0 when nothing traded (always under the trade minimum).
+ */
+export function marketPegPrice(
+  aggs: { trade_count: string | number; base_volume: string; counter_volume: string }[],
+  windowSecs: number,
+): { price: number; trades: number; volumeUsd: number; windowSecs: number } {
+  let base = 0;
+  let counter = 0;
+  let trades = 0;
+  for (const a of aggs) {
+    base += Number(a.base_volume) || 0;
+    counter += Number(a.counter_volume) || 0;
+    trades += Number(a.trade_count) || 0;
+  }
+  return { price: base > 0 ? counter / base : 0, trades, volumeUsd: counter, windowSecs };
+}
+
 /** Thin-market window (g): volume of the last 30 minutes. */
 export const RECENT_WINDOW_SECS = 1_800;
 
@@ -121,6 +140,8 @@ export interface SnapshotOptions {
   guardId?: string | null | undefined;
   /** Markets to read volume from (by label), and the Horizon to read them on. */
   markets?: Map<string, MarketSpec> | undefined;
+  /** Fixed assets (USDC) priced on an independent market in another USD stablecoin, by label (AEGIS_MONITOR_PEG_MARKETS). */
+  pegMarkets?: Map<string, MarketSpec> | undefined;
   horizon?: HorizonClient | undefined;
   /** An independent NAV feed to cross-check Guarded sources against (D17 groundwork). */
   navFeed?: NavFeedSpec | undefined;
@@ -132,6 +153,7 @@ const USAGE = `Usage: node scripts/testnet/src/status.ts [options]
   --backstop <C...>  backstop holding the pool's LP (default: from the deployment state, if it is this pool's)
   --guard <C...>     the pool guard (default: AEGIS_POOL_GUARD_ID or the deployment state)
 Market volume (D12): AEGIS_MONITOR_MARKETS=LABEL=CODE:ISSUER/CODE:ISSUER,... read on HORIZON_URL.
+Independent peg price (D2): AEGIS_MONITOR_PEG_MARKETS=USDC=CODE:ISSUER/CODE:ISSUER,... (the counter is another USD stablecoin).
 NAV cross-check (D17 groundwork): AEGIS_NAV_ORACLE=C... (SEP-40 on this network), AEGIS_NAV_ASSETS=LABEL=C...,...
   --out <file>       write the JSON report (schema aegisfi.status-report 1.0.0)
   --json             print the JSON report instead of the summary
@@ -318,6 +340,17 @@ export async function readSnapshot(soroban: Soroban, adapterId: string, poolId: 
             () => null,
           );
       }
+      let pegMarket: AssetStatusInput['pegMarket'];
+      const pegSpec = cfg?.mode === 'Fixed' ? opts.pegMarkets?.get(labels.get(token) ?? token) : undefined;
+      if (pegSpec && opts.horizon) {
+        const end = Date.now();
+        pegMarket = await opts.horizon
+          .getTradeAggregations({ base: pegSpec.base, counter: pegSpec.counter, startTimeMs: end - MARKET_WINDOW_SECS * 1000, endTimeMs: end, resolutionMs: 300_000 })
+          .then(
+            (aggs) => marketPegPrice(aggs, MARKET_WINDOW_SECS),
+            () => null,
+          );
+      }
       const q = queued && typeof queued === 'object' ? (queued as Raw) : null;
       return {
         asset: token,
@@ -330,6 +363,7 @@ export async function readSnapshot(soroban: Soroban, adapterId: string, poolId: 
         sourceError,
         sourceHistory,
         market,
+        pegMarket,
         nav,
         configLiveUntil: cfg ? configLive : null,
         lastGood: lastGood === undefined ? undefined : asPrice(lastGood),
@@ -435,11 +469,13 @@ async function readGuardLimits(soroban: Soroban, guardId: string, assets: string
 /** Snapshot options from the environment: AEGIS_MONITOR_MARKETS on HORIZON_URL. */
 export function snapshotOptionsFromEnv(env: Record<string, string | undefined>, guardId: string | null): SnapshotOptions {
   const markets = parseMarkets(env['AEGIS_MONITOR_MARKETS']);
+  const pegMarkets = parseMarkets(env['AEGIS_MONITOR_PEG_MARKETS']);
   const horizonUrl = env['HORIZON_URL'];
   return {
     guardId,
     markets,
-    horizon: markets.size > 0 && horizonUrl ? new HorizonClient(horizonUrl) : undefined,
+    pegMarkets,
+    horizon: (markets.size > 0 || pegMarkets.size > 0) && horizonUrl ? new HorizonClient(horizonUrl) : undefined,
     navFeed: parseNavFeed(env['AEGIS_NAV_ORACLE'], env['AEGIS_NAV_ASSETS']),
   };
 }

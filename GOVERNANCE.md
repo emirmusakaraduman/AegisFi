@@ -205,7 +205,8 @@ through the 7-day queue (D16).
 3. If USDC trades below peg for days: queue a config with the new fixed price
    (7 days) or wind the pool down. Lenders bear the de-peg either way; the
    pool's B_max in dollars moves with it.
-4. `FIXED_PEG_UNMONITORED`: the source has no fresh USDC quote, so the peg is
+4. `FIXED_PEG_MARKET_BREAK` (alert): the independent market, not the source oracle, says USDC is outside 0.99–1.01. The counter is another USD stablecoin, so first check which of the two moved, then treat it like step 2. `FIXED_PEG_SOURCE_DISAGREE` (warning) means the source and the market differ by over 100 bps inside the band: fix the source or the market read before relying on either.
+5. `FIXED_PEG_UNMONITORED`: the source has no fresh USDC quote, so the peg is
    not watched. Fix the monitoring before relying on the alerts above.
 
 ### 3.8 Incident: a sudden drop (D12)
@@ -329,6 +330,9 @@ could not read. It keeps no history and sends nothing; the monitor above does.
 | `FIXED_PEG_BREAK` | alert | The source prices a Fixed asset (USDC) outside 0.99–1.01 × its fixed price; the adapter still answers the fixed price (D2). If it lasts: stop new borrowing (pool guard) and review the fixed price (§3.3) |
 | `BORROWABLE_NOT_FIXED` | warning | A borrowable reserve is not priced Fixed: B_max is exact only on Fixed debt (D2) |
 | `FIXED_PEG_UNMONITORED` | info | No source price for a Fixed asset, so its peg is not watched |
+| `FIXED_PEG_MARKET_BREAK` | alert | An independent market (`AEGIS_MONITOR_PEG_MARKETS`) prices a Fixed asset outside 0.99–1.01 × its fixed price, whatever the source says (§3.7) |
+| `FIXED_PEG_SOURCE_DISAGREE` | warning | The source and the independent market differ by more than 100 bps: the source-only peg alarms cannot be trusted until they agree (§3.7) |
+| `FIXED_PEG_MARKET_UNREAD` | warning | The independent peg market has fewer than 5 trades in an hour or could not be read: only the source watches the peg |
 | `QUEUED_CONFIG`, `QUEUED_SOURCE_ORACLE`, `QUEUED_GUARDIAN`, `PENDING_ADMIN` | warning | A governance change is pending: confirm it was intended, cancel it if not (§3.2, §3.4) |
 | `REF_NOT_UPDATED` | warning | No `set_ref_price` for 7 days (§3.1) |
 | `TTL_LOW`, `TTL_CRITICAL` | warning, alert | Call `extend_ttl` (anyone can) |

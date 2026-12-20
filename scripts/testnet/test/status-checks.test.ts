@@ -307,3 +307,61 @@ describe('NAV cross-check (D17 groundwork)', () => {
   });
 
 });
+
+describe('the USDC peg against an independent market (D2)', () => {
+  const withPeg = (pegMarket: AssetStatusInput['pegMarket'], sourcePrice?: bigint | null) => {
+    const s = snapshot();
+    Object.assign(s.adapter.assets[1]!, { pegMarket });
+    if (sourcePrice !== undefined) s.adapter.assets[1]!.sourcePrice = sourcePrice === null ? null : { price: sourcePrice, timestamp: NOW - 60 };
+    return evaluateStatus(s);
+  };
+  const mkt = (price: number, trades = 20) => ({ price, trades, volumeUsd: 50_000, windowSecs: 3_600 });
+  const has = (r: ReturnType<typeof evaluateStatus>, code: string) => r.findings.some((f) => f.code === code);
+
+  it('is silent when nothing is configured or the market agrees', () => {
+    for (const r of [withPeg(undefined), withPeg(mkt(1.0), p(1))]) {
+      for (const c of ['FIXED_PEG_MARKET_BREAK', 'FIXED_PEG_MARKET_UNREAD', 'FIXED_PEG_SOURCE_DISAGREE']) expect(has(r, c)).toBe(false);
+    }
+  });
+
+  it('alerts when the market leaves the break band even though the source still says 1', () => {
+    for (const off of [0.98, 1.03]) {
+      const r = withPeg(mkt(off), p(1));
+      const f = r.findings.find((x) => x.code === 'FIXED_PEG_MARKET_BREAK')!;
+      expect(f).toMatchObject({ severity: 'alert', subject: 'USDC' });
+      expect(f.message).toMatch(/The source oracle says 1\./);
+      expect(r.verdict).toBe('alert');
+      expect(r.assets[1]).toMatchObject({ state: 'fixed', adapterPrice: 1 });
+    }
+    expect(has(withPeg(mkt(0.98), null), 'FIXED_PEG_MARKET_BREAK')).toBe(true);
+  });
+
+  it('warns when the source and the market disagree inside the band', () => {
+    const r = withPeg(mkt(0.99), p(1.0));
+    expect(r.findings.find((x) => x.code === 'FIXED_PEG_SOURCE_DISAGREE')).toMatchObject({ severity: 'warning' });
+    expect(has(withPeg(mkt(0.9995), p(1.0)), 'FIXED_PEG_SOURCE_DISAGREE')).toBe(false);
+    expect(has(withPeg(mkt(0.99), null), 'FIXED_PEG_SOURCE_DISAGREE')).toBe(false);
+  });
+
+  it('does not judge a thin or unreadable market', () => {
+    const thin = withPeg(mkt(0.5, 2), p(1));
+    expect(thin.findings.find((x) => x.code === 'FIXED_PEG_MARKET_UNREAD')).toMatchObject({ severity: 'warning' });
+    expect(has(thin, 'FIXED_PEG_MARKET_BREAK')).toBe(false);
+    expect(has(withPeg(null, p(1)), 'FIXED_PEG_MARKET_UNREAD')).toBe(true);
+  });
+});
+
+describe('marketPegPrice and the env option', () => {
+  it('weights the price by volume and parses AEGIS_MONITOR_PEG_MARKETS', async () => {
+    const { marketPegPrice, snapshotOptionsFromEnv } = await import('../src/status.ts');
+    const r = marketPegPrice([{ trade_count: '3', base_volume: '100', counter_volume: '99' }, { trade_count: 2, base_volume: '300', counter_volume: '301' }], 3_600);
+    expect(r.price).toBeCloseTo(400 / 400, 12);
+    expect(r).toMatchObject({ trades: 5, volumeUsd: 400, windowSecs: 3_600 });
+    expect(marketPegPrice([], 3_600)).toMatchObject({ price: 0, trades: 0 });
+    const ISSUER = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+    const o = snapshotOptionsFromEnv({ AEGIS_MONITOR_PEG_MARKETS: `USDC=USDC:${ISSUER}/EURC:${ISSUER}`, HORIZON_URL: 'https://horizon-testnet.stellar.org' }, null);
+    expect((o.pegMarkets!.get('USDC')!.counter as { code: string }).code).toBe('EURC');
+    expect(o.horizon).toBeDefined();
+    expect(snapshotOptionsFromEnv({}, null).pegMarkets!.size).toBe(0);
+  });
+});

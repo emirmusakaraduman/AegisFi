@@ -190,7 +190,7 @@ interface Options {
   /** The pool guard (the pool's admin), whose events are read with the adapter's. */
   guardId?: string | null;
   /** Market volume (D12): which markets to read and the Horizon to read them on. */
-  markets?: Pick<SnapshotOptions, 'markets' | 'horizon' | 'navFeed'>;
+  markets?: Pick<SnapshotOptions, 'markets' | 'pegMarkets' | 'horizon' | 'navFeed'>;
 }
 
 /** Most notifications kept for a webhook that is down. */

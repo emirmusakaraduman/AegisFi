@@ -88,6 +88,12 @@ export interface AssetStatusInput {
    */
   market?: { volumeUsd: number; trades: number; windowSecs: number; recentVolumeUsd?: number | undefined; recentSecs?: number | undefined } | null | undefined;
   /**
+   * A Fixed asset's price on an independent market (Horizon trade aggregations,
+   * `AEGIS_MONITOR_PEG_MARKETS`): the volume-weighted price over `windowSecs`, in the
+   * counter stablecoin. Undefined when none is configured, null when the read failed.
+   */
+  pegMarket?: { price: number; trades: number; volumeUsd: number; windowSecs: number } | null | undefined;
+  /**
    * An independent NAV feed's price in USD (`AEGIS_NAV_ORACLE`, D17 groundwork);
    * undefined when no NAV feed is watched, null when it has no price.
    */
@@ -183,6 +189,10 @@ export interface StatusThresholds {
   /** Peg drift warning band (inside pegLow-pegHigh), D2. */
   pegWarnLow: number;
   pegWarnHigh: number;
+  /** An independent peg market with fewer trades than this in its window is not judged (FIXED_PEG_MARKET_UNREAD). */
+  pegMarketMinTrades: number;
+  /** The source and the independent market differ by more than this many bps: FIXED_PEG_SOURCE_DISAGREE. */
+  pegDisagreeBps: number;
   /** A Guarded price above ref x (1 + nearCapShare x cap) is close to the cap (D15). */
   nearCapShare: number;
   /** One source record this far below the previous one is a sudden drop (D12). */
@@ -210,6 +220,8 @@ export const DEFAULT_STATUS_THRESHOLDS: StatusThresholds = {
   pegMaxAgeSecs: 3_600,
   pegWarnLow: 0.995,
   pegWarnHigh: 1.005,
+  pegMarketMinTrades: 5,
+  pegDisagreeBps: 100,
   nearCapShare: 0.8,
   suddenDropBps: 500,
   thinVolumeUsd: 10_000,
@@ -356,6 +368,19 @@ export function evaluateStatus(s: StatusSnapshot, t: StatusThresholds = DEFAULT_
         }
       } else {
         add('info', 'FIXED_PEG_UNMONITORED', x.label, `The source oracle has no price for ${x.label}${x.sourceError ? ` (${x.sourceError})` : ''}: its peg cannot be watched.`);
+      }
+      // An independent market (not the source oracle): the source can be wrong or fed by the pool's own admin (testnet mock).
+      if (x.pegMarket !== undefined) {
+        const pm = x.pegMarket;
+        if (!pm || pm.trades < t.pegMarketMinTrades) {
+          add('warning', 'FIXED_PEG_MARKET_UNREAD', x.label, pm ? `The independent ${x.label} market had ${pm.trades} trades in ${Math.round(pm.windowSecs / 60)} min (under ${t.pegMarketMinTrades}): its price is not judged. The source oracle is then the only peg signal.` : `The independent ${x.label} market could not be read (Horizon): the source oracle is the only peg signal.`);
+        } else if (pm.price < ref * t.pegLow || pm.price > ref * t.pegHigh) {
+          const src = x.sourcePrice ? `The source oracle says ${toNum(x.sourcePrice.price)}${s.ledger.timestamp - x.sourcePrice.timestamp > t.pegMaxAgeSecs ? ' (old)' : ''}. ` : 'The source oracle has no price. ';
+          add('alert', 'FIXED_PEG_MARKET_BREAK', x.label, `The independent market prices ${x.label} at ${pm.price.toFixed(4)} (${pm.trades} trades, $${pm.volumeUsd.toFixed(0)} in ${Math.round(pm.windowSecs / 60)} min), outside ${ref * t.pegLow}–${ref * t.pegHigh}. ${src}The adapter still answers the fixed ${ref} (D2). The counter is another stablecoin, so one of the two may be off: check both. If the de-peg holds, stop new borrowing (pool guard) and review the fixed price (GOVERNANCE.md §3.7).`);
+        } else if (x.sourcePrice && s.ledger.timestamp - x.sourcePrice.timestamp <= t.pegMaxAgeSecs) {
+          const bps = Math.abs(toNum(x.sourcePrice.price) - pm.price) / pm.price * 10_000;
+          if (bps > t.pegDisagreeBps) add('warning', 'FIXED_PEG_SOURCE_DISAGREE', x.label, `The source oracle prices ${x.label} at ${toNum(x.sourcePrice.price)} but the independent market at ${pm.price.toFixed(4)} (${Math.round(bps)} bps apart, limit ${t.pegDisagreeBps}). One of them is wrong: the peg alarms that rest on the source alone cannot be trusted until they agree.`);
+        }
       }
       return { ...base, state: x.adapterPrice ? 'fixed' : 'no_price' };
     }

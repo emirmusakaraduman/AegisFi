@@ -61,6 +61,7 @@ teknik gerçekler") differs from the source, §1 lists it.
 - [31. Thin markets, Precept, pool table, audit (2026-12-07)](#31-thin-markets-precept-pool-table-audit-2026-12-07)
 - [32. Hardening round (2026-12-14)](#32-hardening-round-2026-12-14)
 - [33. Reflector on testnet (checked 2026-12-17)](#33-reflector-on-testnet-checked-2026-12-17)
+- [34. USDC peg against an independent market (2026-12-20)](#34-usdc-peg-against-an-independent-market-2026-12-20)
 <!-- index:end -->
 
 ## 0. Sources
@@ -2664,3 +2665,27 @@ Why it cannot be the adapter's source for XLM today:
 3. So `apply_source_oracle` would be refused with #22, and a pool whose reserve is the XLM SAC would answer `None` and freeze (D3).
 
 What would work, each a separate decision: a per-asset source key in `AssetConfig` (contract change, new wasm, redeploy of adapter, guard and pool per CLAUDE.md), or an `oracle-aggregator`-style wrapper that maps `Stellar(XLM SAC)` to `Other(XLM)` in front of the External feed (as Blend's mainnet aggregators do, §14.2). Mainnet's pool table already reads those aggregators. The current testnet pool keeps its mock source (a Reflector price for the mock RWA `AEGRWA` does not exist anyway).
+
+## 34. USDC peg against an independent market (2026-12-20)
+
+The peg alarms (`FIXED_PEG_DRIFT`, `FIXED_PEG_BREAK`) read the **source oracle**.
+On testnet that is the mock the feeder writes, so it can never show a de-peg;
+on mainnet it is one source. `AEGIS_MONITOR_PEG_MARKETS=USDC=CODE:ISSUER/CODE:ISSUER`
+adds a second reading of the Fixed asset: Horizon `/trade_aggregations`
+(5 min buckets, last hour, SDEX and classic AMM), the volume-weighted price
+Σ counter volume / Σ base volume (`marketPegPrice`, `status.ts`). Same syntax as
+`AEGIS_MONITOR_MARKETS`, read on `HORIZON_URL`. Monitor, `pnpm status` and the
+snapshot all take it; no contract change.
+
+| Code | Severity | Fires when |
+| --- | --- | --- |
+| `FIXED_PEG_MARKET_BREAK` | alert | the market price is outside 0.99–1.01 × `ref_price` with at least `pegMarketMinTrades` (5) trades |
+| `FIXED_PEG_SOURCE_DISAGREE` | warning | the market is inside the band, the source quote is under 1 h old and the two differ by more than `pegDisagreeBps` (100) |
+| `FIXED_PEG_MARKET_UNREAD` | warning | the market has fewer than 5 trades in the hour, or Horizon could not be read |
+
+Limits: the counter is another stablecoin, so the market price is a **ratio**.
+A move says one of the two is off, not which one. Testnet has no real USDC
+market: the check is tested on synthetic aggregations only
+(`scripts/testnet/test/status-checks.test.ts`), and stays off until the
+variable is set. Thresholds are starting values like D17's.
+
