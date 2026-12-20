@@ -49,6 +49,7 @@ jobs:
             echo "::error::BACKUP_KEEPER_SECRET is not set (docs/operations/RUNBOOK.md, 'Backup keeper')"
             exit 1
           fi
+          cp -n .env.example .env # the keeper wants the file to exist; KEEPER_SECRET from the environment wins over it
           export AEGIS_ADAPTER_ID="$(jq -r '.contracts.aegisAdapter.id' artifacts/deployment.json)"
           export AEGIS_POOL_GUARD_ID="$(jq -r '.contracts.poolGuard.id' artifacts/deployment.json)"
           # A fixed lock and heartbeat file per run: the runner is fresh, there is no other keeper on it.
