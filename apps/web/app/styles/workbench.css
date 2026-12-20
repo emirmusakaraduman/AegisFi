@@ -55,7 +55,7 @@
 @media (prefers-reduced-motion: reduce) { .sk-line, .sk-tile { animation: none; } }
 .empty-state { padding: 18px 4px; text-align: left; }
 .empty-state h3 { margin: 0 0 6px; font-size: 17px; text-transform: none; letter-spacing: -0.01em; color: #fff; }
-.error-state { margin: 12px 0; padding: 14px 16px; border: 1px solid rgba(255, 133, 119, 0.4); border-left: 3px solid var(--bad); background: var(--bad-bg); }
+.error-state { margin: 12px 0; padding: 14px 16px; border: 1px solid rgba(255, 133, 119, 0.4); background: var(--bad-bg); }
 .error-state h3 { margin: 0 0 4px; font-size: 16px; text-transform: none; letter-spacing: -0.01em; color: #fff; }
 .error-state p { margin: 4px 0; }
 .error-state details { margin-top: 8px; }
@@ -139,7 +139,7 @@
   .wb-step { border: 1px solid var(--wb-line); }
   .wb-step.active { border-color: rgba(253, 218, 36, 0.5); }
 }
-.missing-inputs { margin: 10px 0 14px; padding: 12px 14px; border: 1px solid rgba(253, 218, 36, 0.4); border-left: 3px solid var(--warn); border-radius: var(--r-md); background: rgba(253, 218, 36, 0.06); font-size: var(--fs-base); }
+.missing-inputs { margin: 10px 0 14px; padding: 12px 14px; border: 1px solid rgba(253, 218, 36, 0.4); border-radius: var(--r-md); background: rgba(253, 218, 36, 0.06); font-size: var(--fs-base); }
 .missing-inputs ul { margin: 6px 0 0; padding-left: 18px; }
 .missing-inputs li { margin: 4px 0; }
 
@@ -191,7 +191,7 @@
 .scenario-toggle:hover:not(:disabled) { background: none; border: 0; color: var(--gold); }
 .wb .scenario { padding: 14px 18px; }
 .wb .scenario > div[hidden], .stress-group > div[hidden] { display: none; }
-.same-by-design { padding: 8px 12px; border-left: 3px solid rgba(255,255,255,.35); background: rgba(255,255,255,.04); border-radius: var(--r-sm); font-size: var(--fs-base); }
+.same-by-design { padding: 8px 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.04); border-radius: var(--r-sm); font-size: var(--fs-base); }
 .scenario:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 @media (max-width: 700px) {
   .summary-table { min-width: 0; }

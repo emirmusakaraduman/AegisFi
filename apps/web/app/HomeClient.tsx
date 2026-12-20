@@ -55,11 +55,6 @@ export default function Home({ landing }: { landing: LandingData }) {
       <header className="hero" id="top">
         <div className="hero-grid">
           <div className="hero-copy">
-            <p className="hero-eyebrow">
-              <span className="hero-name">AegisFi</span>
-              <span aria-hidden="true">·</span> {s.hero.eyebrow}
-              <span className="hero-badge">{s.hero.badge}</span>
-            </p>
             <h1 className="hero-title">
               {s.hero.title1}
               <br />
