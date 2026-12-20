@@ -11,13 +11,13 @@ a { color: var(--gold); text-underline-offset: 3px; }
 .error { color: var(--bad); }
 
 /* ---------- Workbench: console frame ---------- */
-.modes { display: inline-flex; gap: 4px; margin-bottom: 18px; padding: 4px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: var(--r-pill); background: rgba(8, 9, 13, 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.modes { display: inline-flex; gap: 4px; margin-bottom: 18px; padding: 4px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: var(--r-pill); background: rgba(8, 9, 13, 0.72); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .mode { background: none; border: none; border-radius: var(--r-pill); color: #fff; padding: 9px 20px; font-weight: 500; }
 .mode:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); border: none; }
 .mode.active { background: #fff; color: #0b0b0b; }
 
 /* Stepper: four numbered cells with a status line; the current one gets the gold edge. */
-.step { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: 0; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font-weight: 500; text-align: left; text-shadow: none; }
+.step { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: 0; background: var(--glass); backdrop-filter: none; -webkit-backdrop-filter: none; color: #fff; font-weight: 500; text-align: left; text-shadow: none; }
 .step::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; background: transparent; }
 .step:hover:not(:disabled) { border-color: rgba(253, 218, 36, 0.45); }
 .step.active { border-color: rgba(253, 218, 36, 0.55); }

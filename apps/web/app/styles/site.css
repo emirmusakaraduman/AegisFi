@@ -13,7 +13,7 @@
 .sky-frame .sky-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- Site chrome (catalogue layout: black bar, giant wordmark, square cards) ---------- */
-.site-nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px clamp(20px, 2.2vw, 32px); background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.site-nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px clamp(20px, 2.2vw, 32px); background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-family: var(--font-sans); font-weight: 800; font-size: 22px; letter-spacing: -0.01em; }
 .brand img { flex: none; object-fit: contain; }
 .site-links { display: flex; align-items: center; gap: 24px; }
@@ -55,7 +55,7 @@
 @media (max-width: 760px) { .hero { padding-top: 40px; padding-bottom: 56px; } }
 
 /* Outline pill with a trailing yellow arrow bubble, after stellar.org's calls to action. */
-.cta { display: inline-flex; align-items: center; gap: 16px; padding: 6px 6px 6px 22px; background: rgba(8, 9, 13, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.55); border-radius: var(--r-pill); color: #fff; font-family: var(--font-sans); font-weight: 600; font-size: 16px; letter-spacing: 0; text-transform: none; text-shadow: none; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s; }
+.cta { display: inline-flex; align-items: center; gap: 16px; padding: 6px 6px 6px 22px; background: rgba(8, 9, 13, 0.72); backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: var(--r-pill); color: #fff; font-family: var(--font-sans); font-weight: 600; font-size: 16px; letter-spacing: 0; text-transform: none; text-shadow: none; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s; }
 .cta:hover:not(:disabled) { background: rgba(20, 21, 28, 0.88); border-color: #fff; transform: translateY(-1px); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); }
 /* Primary: solid Stellar yellow with a dark arrow bubble. */
 .cta.solid { background: var(--gold); border-color: var(--gold); color: #0f0f0f; box-shadow: 0 10px 30px rgba(253, 218, 36, 0.25); }
@@ -77,10 +77,8 @@
 /* Small pill tag, shared by every section. */
 span.chip { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-family: var(--font-mono); font-size: 12.5px; color: #fff; padding: 3px 10px; border: 1px solid rgba(255, 255, 255, 0.24); border-radius: var(--r-pill); background: rgba(0, 0, 0, 0.25); text-shadow: none; white-space: nowrap; }
 /* Shared card surface: dark glass, hairline border, gold edge on hover. */
-.card { position: relative; border-radius: var(--r-surface); margin: 0; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--hairline); text-shadow: none; transition: border-color 0.25s, transform 0.25s; }
-.card::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; background: linear-gradient(90deg, var(--gold), rgba(253, 218, 36, 0)); opacity: 0; transition: opacity 0.25s; }
-.card:hover { border-color: rgba(253, 218, 36, 0.45); transform: translateY(-3px); }
-.card:hover::before { opacity: 1; }
+.card { position: relative; border-radius: var(--r-surface); margin: 0; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--hairline); text-shadow: none; transition: border-color 0.2s; }
+.card:hover { border-color: rgba(253, 218, 36, 0.45); }
 @media (prefers-reduced-motion: reduce) { .card, .card:hover { transition: none; transform: none; } }
 .card h3 { font-family: var(--font-sans); font-size: 20px; font-weight: 500; line-height: 1.2; letter-spacing: -0.025em; text-transform: none; color: #fff; margin: 0; }
 .card p { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--text-2); }
@@ -93,11 +91,9 @@ span.chip { display: inline-flex; align-items: center; gap: 6px; align-self: fle
 .big em { font-family: var(--font-accent); font-style: normal; font-weight: 400; color: var(--gold); letter-spacing: -0.02em; }
 
 /* 4-column service catalogue: index + module, title, text, output line; picture cards between them. */
-.tile-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.svc { position: relative; border-radius: var(--r-surface); min-height: 300px; margin: 0; display: flex; flex-direction: column; padding: 20px; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--hairline); text-shadow: none; transition: border-color 0.25s, transform 0.25s, background 0.25s; }
-.svc::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; background: linear-gradient(90deg, var(--gold), rgba(253, 218, 36, 0)); opacity: 0; transition: opacity 0.25s; }
-.svc:hover { border-color: rgba(253, 218, 36, 0.45); transform: translateY(-3px); }
-.svc:hover::before { opacity: 1; }
+.tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(28px, 5vw, 72px); }
+.svc { position: relative; margin: 0; display: flex; flex-direction: column; padding: 22px 0 24px; border: 0; border-top: 1px solid var(--hairline); background: none; text-shadow: none; }
+
 @media (prefers-reduced-motion: reduce) { .svc, .svc:hover { transition: none; transform: none; } }
 .svc-top { display: flex; justify-content: flex-start; align-items: center; gap: 12px; margin-bottom: 18px; }
 .svc-n { font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.1em; color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -116,8 +112,7 @@ span.chip { display: inline-flex; align-items: center; gap: 6px; align-self: fle
 .grade-info-tip::after { content: ''; position: absolute; top: 100%; right: 12px; border: 6px solid transparent; border-top-color: rgba(12, 13, 18, 0.96); }
 .grade-info:hover .grade-info-tip, .grade-info:focus-within .grade-info-tip { opacity: 1; visibility: visible; transform: none; }
 .grade-info-tip a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
-@media (max-width: 1100px) { .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .tile-grid { grid-template-columns: 1fr; } .svc { min-height: 0; } .svc p { padding-top: 16px; } }
+@media (max-width: 760px) { .tile-grid { grid-template-columns: 1fr; } }
 
 /* Split band: black copy panel left, framed chart and figures right. */
 .formula { margin: 0 0 22px; padding: 10px 14px; font-family: var(--font-mono); font-size: var(--fs-base); color: #fff; border: 1px solid rgba(253, 218, 36, 0.4); background: rgba(253, 218, 36, 0.06); }
