@@ -38,7 +38,7 @@ export function explain(raw: string, lang: 'en' | 'tr' = 'en'): { title: string;
   const m = raw.toLowerCase();
   const e = DICTS[lang].states.errors;
   if (/429|rate limit|too many/.test(m)) return e.rate;
-  if (/testnet/.test(m) && /switch|network/.test(m)) return e.wrongNetwork;
+  if (/freighter is on|switch (it|freighter) to testnet/.test(m)) return e.wrongNetwork;
   if (/failed to fetch|network|fetch failed|econn|enotfound|timeout|timed out|504|502|503|unreachable|abort/.test(m)) return e.unreachable;
   if (/not installed|freighter/.test(m)) return e.freighter;
   if (/unknown host|421/.test(m)) return e.host;

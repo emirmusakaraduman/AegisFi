@@ -327,7 +327,10 @@ function Workbench() {
   const analysisEndpoints = health?.endpoints.filter((e) => e.id.endsWith(form.network)) ?? [];
   const offline = health !== null && (health.endpoints.length === 0 || analysisEndpoints.some((e) => !e.ok));
 
+  const [connecting, setConnecting] = useState(false);
   const connectWalletFromBar = async () => {
+    if (connecting) return;
+    setConnecting(true);
     setWalletProblem(null);
     try {
       const w = await connectFreighter();
@@ -336,7 +339,14 @@ function Workbench() {
     } catch (e) {
       setWalletProblem(e instanceof Error ? e.message : String(e));
       announce(L('The wallet could not be connected', 'Cüzdan bağlanamadı'));
+    } finally {
+      setConnecting(false);
     }
+  };
+  const disconnectWallet = () => {
+    setWallet(null);
+    setWalletProblem(null);
+    setWalletNetworkOk(null);
   };
 
   /* ------------------------------------------------ demo */
@@ -467,7 +477,7 @@ function Workbench() {
         </button>
       </header>
 
-      <StatusBar network={form.network} wallet={wallet} onConnect={connectWalletFromBar} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={loadSavedCard} adapter={adapterLive} adapterSlow={adapterSlow} />
+      <StatusBar network={form.network} wallet={wallet} onConnect={connectWalletFromBar} onDisconnect={disconnectWallet} connecting={connecting} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={loadSavedCard} adapter={adapterLive} adapterSlow={adapterSlow} />
 
       <div className="modes wb-tabs" role="tablist" aria-label={L('What to do', 'Ne yapmak istiyorsun')}>
         <button type="button" role="tab" id="wb-tab-setup" aria-selected={tab === 'setup'} aria-controls="wb-panel" tabIndex={tab === 'setup' ? 0 : -1} className={`mode ${tab === 'setup' ? 'active' : ''}`} onClick={() => selectTab('setup')} onKeyDown={onTabKey}>
@@ -580,7 +590,7 @@ function Workbench() {
 
 /* ---------------------------------------------------------------- Status bar */
 
-function StatusBar({ network, wallet, onConnect, walletProblem, walletNetworkOk, health, offline, onUseSaved, adapter, adapterSlow }: { network: string; wallet: Wallet | null; onConnect: () => void; walletProblem: string | null; walletNetworkOk: boolean | null; health: Health | null; offline: boolean; onUseSaved: () => void; adapter: AdapterLive | 'error' | null; adapterSlow: boolean }) {
+function StatusBar({ network, wallet, onConnect, onDisconnect, connecting, walletProblem, walletNetworkOk, health, offline, onUseSaved, adapter, adapterSlow }: { network: string; wallet: Wallet | null; onConnect: () => void; onDisconnect: () => void; connecting: boolean; walletProblem: string | null; walletNetworkOk: boolean | null; health: Health | null; offline: boolean; onUseSaved: () => void; adapter: AdapterLive | 'error' | null; adapterSlow: boolean }) {
   const L = useL();
   const guarded = adapter && adapter !== 'error' ? adapter.assets.filter((a) => a.mode === 'Guarded') : [];
   const wrong = walletNetworkOk === false || (walletProblem !== null && /switch it to testnet/i.test(walletProblem));
@@ -593,11 +603,18 @@ function StatusBar({ network, wallet, onConnect, walletProblem, walletNetworkOk,
       </span>
       <span role="status" className={wrong ? 'warn-text' : wallet ? 'is-on' : ''}>
         <b>{L('Wallet', 'Cüzdan')}</b> {wallet && !wrong ? L(`connected ${short(wallet.address)}`, `bağlı ${short(wallet.address)}`) : wrong ? L('wrong network: switch Freighter to Testnet', 'yanlış ağ: Freighter\'ı Testnet\'e al') : L('not connected', 'bağlı değil')}
-        {!wallet && (
+        {!wallet ? (
           <>
             {' '}
-            <button type="button" className="link" onClick={onConnect}>
-              {L('Connect wallet', 'Cüzdanı bağla')}
+            <button type="button" className="primary" disabled={connecting} onClick={onConnect}>
+              {connecting ? L('Connecting…', 'Bağlanıyor…') : L('Connect wallet', 'Cüzdanı bağla')}
+            </button>
+          </>
+        ) : (
+          <>
+            {' '}
+            <button type="button" className="link" onClick={onDisconnect}>
+              {L('Disconnect', 'Bağlantıyı kes')}
             </button>
           </>
         )}
@@ -752,15 +769,22 @@ function Summary({ card, cardSource, classOk, report, applied, edits, sim }: { c
 
 /* ---------------------------------------------------------------- Report download */
 
-function download(name: string, mime: string, text: string) {
+let lastDownload = 0;
+/** Saves one file. A second call within 1.5 s (a double click, a repeated event) is ignored, so the same report is never saved twice. */
+function download(name: string, mime: string, text: string): boolean {
+  const now = Date.now();
+  if (now - lastDownload < 1500) return false;
+  lastDownload = now;
   const url = URL.createObjectURL(new Blob([text], { type: mime }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return true;
 }
 
 function ReportPanel(props: { card: RiskCard; cardSource: 'live' | 'saved'; report: RiskReport; applied: Applied; edits: EditStrings; assumptions: Assumptions; sim: Sim }) {
@@ -778,8 +802,7 @@ function ReportPanel(props: { card: RiskCard; cardSource: 'live' | 'saved'; repo
           className="primary"
           onClick={() => {
             const r = make();
-            download(reportFileName(r, 'json'), 'application/json', JSON.stringify(r, null, 2));
-            announce(L('JSON report downloaded', 'JSON rapor indirildi'));
+            if (download(reportFileName(r, 'json'), 'application/json', JSON.stringify(r, null, 2))) announce(L('JSON report downloaded', 'JSON rapor indirildi'));
           }}
         >
           {L('Download report (JSON)', 'Raporu indir (JSON)')}
@@ -788,8 +811,7 @@ function ReportPanel(props: { card: RiskCard; cardSource: 'live' | 'saved'; repo
           type="button"
           onClick={() => {
             const r = make();
-            download(reportFileName(r, 'html'), 'text/html', reportHtml(r));
-            announce(L('Printable report downloaded', 'Yazdırılabilir rapor indirildi'));
+            if (download(reportFileName(r, 'html'), 'text/html', reportHtml(r))) announce(L('Printable report downloaded', 'Yazdırılabilir rapor indirildi'));
           }}
         >
           {L('Download printable report (HTML)', 'Yazdırılabilir raporu indir (HTML)')}

@@ -21,18 +21,36 @@ export interface Wallet {
 
 const freighter = () => import('@stellar/varial-sdk');
 
+/** Testnet by passphrase; some Freighter builds leave the passphrase empty and only name the network. */
+export function isTestnetDetails(net: { network?: string; networkPassphrase?: string }): boolean {
+  if (net.networkPassphrase) return net.networkPassphrase === TESTNET_PASSPHRASE;
+  return /^testnet$/i.test(net.network ?? '');
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export async function connectFreighter(): Promise<Wallet> {
-  const { getNetworkDetails, isConnected, requestAccess, signTransaction } = await freighter();
-  const conn = await isConnected();
+  const { getAddress, getNetworkDetails, isConnected, requestAccess, signTransaction } = await freighter();
+  // The extension's first answer after a disconnect can be late or missing: ask twice before giving up.
+  let conn = await isConnected();
+  if (conn.error || !conn.isConnected) {
+    await wait(400);
+    conn = await isConnected();
+  }
   // freighter-api gets no answer within 2 s: no extension, or the extension may not run on this site.
   if (conn.error || !conn.isConnected) {
     throw new Error("Freighter is not installed in this browser (or it isn't allowed on this site). Install it from freighter.app (Chrome Web Store), set its site access to all sites, then reload this page.");
   }
-  const access = await requestAccess();
-  if (access.error || !access.address) throw new Error(access.error?.message ?? 'Freighter did not share an address.');
+  let access = await requestAccess();
+  // Connecting again after a disconnect: the site is already allowed, so the address can be read directly.
+  if (access.error || !access.address) {
+    const known = await getAddress();
+    if (!known.error && known.address) access = { ...access, address: known.address, error: undefined } as typeof access;
+  }
+  if (access.error || !access.address) throw new Error(access.error?.message ?? 'Freighter did not share an address. Open the extension, unlock it, and try again.');
   const net = await getNetworkDetails();
   if (net.error) throw new Error(net.error.message);
-  if (net.networkPassphrase !== TESTNET_PASSPHRASE) throw new WrongNetworkError(`Freighter is on ${net.network}. Switch it to Testnet: AegisFi deploys on testnet only.`);
+  if (!isTestnetDetails(net)) throw new WrongNetworkError(`Freighter is on ${net.network}. Switch it to Testnet: AegisFi deploys on testnet only.`);
   const address = access.address;
   return {
     kind: 'freighter',
@@ -56,7 +74,7 @@ export async function freighterOnTestnet(): Promise<boolean | null> {
   try {
     const { getNetworkDetails } = await freighter();
     const net = await getNetworkDetails();
-    return net.error ? null : net.networkPassphrase === TESTNET_PASSPHRASE;
+    return net.error ? null : isTestnetDetails(net);
   } catch {
     return null;
   }

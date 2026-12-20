@@ -148,6 +148,12 @@ export function StressScreen({
         <p className="muted">
           {L(`${sim.portfolio.positions} synthetic positions (health factor ${sim.portfolio.minHealthFactor}–${sim.portfolio.maxHealthFactor}, ${usd(sim.portfolio.debtUsd)} borrowed) in a pool with your parameters. Every price goes through a line-for-line copy of the adapter contract, pinned to it by vectors the contract itself generates. Backstop: ${usd(sim.backstop.usd)}.`, `Senin parametrelerinle bir havuzda ${sim.portfolio.positions} sentetik pozisyon (sağlık faktörü ${sim.portfolio.minHealthFactor}–${sim.portfolio.maxHealthFactor}, ${usd(sim.portfolio.debtUsd)} borçlanılmış). Her fiyat, adaptör kontratının satır satır kopyasından geçer; kopya, kontratın kendi ürettiği vektörlerle ona bağlanmıştır. Backstop: ${usd(sim.backstop.usd)}.`)}
         </p>
+        <p className="note-line">
+          {L(
+            `This run is for ${request.card.token.code ?? request.card.token.symbol ?? 'your token'} on ${request.card.network}, with the parameters from step 2. The ${SCENARIO_COUNT} scenarios are the same fixed set of price attacks for every token (YieldBlox is the real mainnet incident, replayed); the numbers come from your token and parameters.`,
+            `Bu çalıştırma ${request.card.network} üzerindeki ${request.card.token.code ?? request.card.token.symbol ?? 'tokenin'} için, 2. adımdaki parametrelerle yapıldı. ${SCENARIO_COUNT} senaryo her token için aynı sabit fiyat saldırısı kümesidir (YieldBlox gerçek mainnet olayıdır, yeniden oynatılır); sayılar senin tokenından ve parametrelerinden gelir.`,
+          )}
+        </p>
         {sim.portfolioNote && <p className="muted small">{sim.portfolioNote}</p>}
         <SummaryTable rows={rows} onShow={show} />
       </div>

@@ -27,3 +27,11 @@ describe('explain: raw errors become what happened and what to do', () => {
     expect(r.title + r.hint).not.toContain(raw);
   });
 });
+
+describe('wrong-network detection', () => {
+  it('only a real Freighter network message counts, not any error that mentions testnet or network', () => {
+    expect(explain('Freighter is on PUBLIC. Switch it to Testnet: AegisFi deploys on testnet only.').title).toMatch(/wrong network/i);
+    expect(explain('Stellar testnet transaction failed: tx_bad_seq').title).not.toMatch(/wrong network/i);
+    expect(explain('testnet account not funded').title).not.toMatch(/wrong network/i);
+  });
+});
