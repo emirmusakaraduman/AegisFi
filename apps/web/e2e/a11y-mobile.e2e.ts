@@ -54,6 +54,21 @@ interface Violation {
 }
 
 async function audit(page: Page): Promise<Violation[]> {
+  // Settle the page before measuring. Axe scrolls each element into view to find what is behind it; on the landing page that
+  // scroll starts the lazy data fetches and renders the .sect sections (content-visibility: auto), the layout shifts under the
+  // measurement and axe reads the text colour as black (a false colour-contrast failure on about half the runs). So scroll the
+  // whole page first, wait for the requests it starts, render every section, and come back to the top. The page's CSP forbids
+  // an injected <style>, hence the CSSOM.
+  await page.evaluate(async () => {
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('.sect'))) el.style.setProperty('content-visibility', 'visible', 'important');
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 500) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
   await page.addScriptTag({ path: AXE_PATH });
   return page.evaluate(async (tags) => {
     // biome-ignore lint/suspicious/noExplicitAny: axe is injected into the page as a global
