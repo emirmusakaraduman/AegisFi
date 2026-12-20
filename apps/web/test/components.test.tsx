@@ -7,7 +7,7 @@ import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing
 configure({ asyncUtilTimeout: 5000 });
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BarChart } from '../components/BarChart.tsx';
-import { calmScreen } from '../components/Starfield.tsx';
+import { calmScreen, dustDensity } from '../components/Starfield.tsx';
 import { ErrorState, Skeleton } from '../components/states.tsx';
 import { LangProvider } from '../lib/i18n.tsx';
 
@@ -58,6 +58,16 @@ describe('calmScreen', () => {
     expect(calmScreen(win({ 'prefers-reduced-motion': true }))).toBe(true);
     expect(calmScreen(win({ 'max-width': true }))).toBe(true);
     expect(calmScreen(win({}))).toBe(false);
+  });
+});
+
+describe('dustDensity', () => {
+  const win = (calm: boolean) => ({ matchMedia: () => ({ matches: calm }) }) as unknown as Window;
+  it('draws fewer specks on calm screens and on weak devices, all of them otherwise', () => {
+    expect(dustDensity(win(true), { hardwareConcurrency: 16 })).toBe(0.3);
+    expect(dustDensity(win(false), { hardwareConcurrency: 4 })).toBe(0.5);
+    expect(dustDensity(win(false), { hardwareConcurrency: 8, deviceMemory: 2 })).toBe(0.5);
+    expect(dustDensity(win(false), { hardwareConcurrency: 8, deviceMemory: 8 })).toBe(1);
   });
 });
 

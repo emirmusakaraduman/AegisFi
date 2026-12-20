@@ -139,7 +139,7 @@ function place(kind: Kind): [number, number] {
   }
 }
 
-function makeMotes(): Mote[] {
+function makeMotes(density = 1): Mote[] {
   const plan: [Kind, number][] = [
     ['field', 9500],
     ['haze', 2200],
@@ -147,7 +147,8 @@ function makeMotes(): Mote[] {
     ['ring', 2300],
   ];
   const motes: Mote[] = [];
-  for (const [kind, count] of plan) {
+  for (const [kind, full] of plan) {
+    const count = Math.round(full * density);
     let made = 0;
     while (made < count) {
       const [x, y] = place(kind);
@@ -205,10 +206,11 @@ function makeSprites(scale: number): Map<string, HTMLCanvasElement> {
 }
 
 // Paint the sky once into its canvas, plus a faint grain like a video.
-function renderSky(target: HTMLCanvasElement) {
+function renderSky(target: HTMLCanvasElement, grain = true) {
   const ctx = target.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
   paintSky(ctx);
+  if (!grain) return;
   const img = ctx.getImageData(0, 0, SKY_W, SKY_H);
   const d = img.data;
   for (let k = 0; k < d.length; k += 4) {
@@ -226,6 +228,13 @@ function renderSky(target: HTMLCanvasElement) {
 /** No animation: the visitor asked for less motion, or this is a small / touch screen where a full-screen canvas loop costs battery. */
 export function calmScreen(w: Pick<Window, 'matchMedia'> = window): boolean {
   return w.matchMedia('(prefers-reduced-motion: reduce)').matches || w.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+}
+
+/** Share of the dust to draw: fewer specks on phones and on devices that report little CPU or memory. */
+export function dustDensity(w: Pick<Window, 'matchMedia'> = window, nav: { hardwareConcurrency?: number; deviceMemory?: number } = navigator): number {
+  if (calmScreen(w)) return 0.3;
+  if ((nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4) return 0.5;
+  return 1;
 }
 
 export function Starfield({ video }: { video?: string | null }) {
@@ -247,11 +256,11 @@ export function Starfield({ video }: { video?: string | null }) {
     const sctx = still?.getContext('2d');
     const ctx = canvas?.getContext('2d');
     if (!skyCanvas || !still || !canvas || !sctx || !ctx) return;
-    renderSky(skyCanvas);
 
     // Calm screens get the painted sky and the still dust, with no animation loop at all.
     const reduce = calmScreen();
-    const motes = makeMotes();
+    const density = dustDensity();
+    const motes = makeMotes(density);
     // Faint specks are drawn once; only the bright ones move and twinkle.
     const live = reduce ? [] : motes.filter((m) => m.base >= TWINKLE_FROM);
     // Moving specks drift faster the larger (nearer) they look: a little parallax.
@@ -311,6 +320,8 @@ export function Starfield({ video }: { video?: string | null }) {
       ctx.globalAlpha = 1;
     };
 
+    // The painted sky is the heaviest step; on weaker devices it skips the grain pass.
+    renderSky(skyCanvas, density === 1);
     fit();
     // Resizing rebuilds the sprites: once per burst, not per event.
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;

@@ -71,6 +71,8 @@
 .sect, .workbench { padding: 72px clamp(20px, 2.2vw, 32px); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); }
 .label { display: inline-flex; align-items: baseline; gap: 18px; font-family: var(--font-sans); font-size: clamp(22px, 2.2vw, 30px); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin: 0; color: #fff; }
 .label-n { color: var(--gold); font-variant-numeric: tabular-nums; }
+/* Sections below the first screen are laid out and painted only when they near the viewport (less work on weak devices). */
+.sect { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 .sect-head { display: flex; justify-content: space-between; gap: 16px 48px; flex-wrap: wrap; margin-bottom: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.18); align-items: center; }
 .label-note { margin: 0; font-size: var(--fs-md); color: #fff; }
 .wide-note { max-width: 460px; }

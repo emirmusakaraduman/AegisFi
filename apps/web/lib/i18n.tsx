@@ -9,7 +9,7 @@ import { localize, switchLang, type Lang } from './lang-path.ts';
 export type { Lang };
 
 const en = {
-  nav: { how: 'How it works', yieldblox: 'YieldBlox', forWho: "Who it's for", inside: "What's inside", trust: 'Trust', limits: 'Limits', workbench: 'Workbench', testnet: 'Testnet', menuLabel: 'Open the site menu', replayLogo: 'Replay the logo animation', menu: 'Menu', site: 'Site', language: 'Language', openWorkbench: 'Open workbench' },
+  nav: { how: 'How it works', yieldblox: 'YieldBlox', forWho: "Who it's for", inside: "What's inside", trust: 'Trust', limits: 'Limits', workbench: 'Workbench', testnet: 'Testnet', menuLabel: 'Open the site menu', replayLogo: 'Replay the logo animation', menu: 'Menu', site: 'Site', language: 'Language', openWorkbench: 'Launch App' },
   hero: {
     eyebrow: 'The safety layer for RWA lending on Stellar',
     title1: 'The price can lie.',
@@ -205,7 +205,7 @@ const en = {
 export type Dict = typeof en;
 
 const tr: Dict = {
-  nav: { how: 'Nasıl çalışır', yieldblox: 'YieldBlox', forWho: 'Kimin için', inside: 'İçinde ne var', trust: 'Güven', limits: 'Sınırlar', workbench: 'Workbench', testnet: 'Testnet', menuLabel: 'Site menüsünü aç', replayLogo: 'Logo animasyonunu tekrar oynat', menu: 'Menü', site: 'Site', language: 'Dil', openWorkbench: 'Workbench’i aç' },
+  nav: { how: 'Nasıl çalışır', yieldblox: 'YieldBlox', forWho: 'Kimin için', inside: 'İçinde ne var', trust: 'Güven', limits: 'Sınırlar', workbench: 'Workbench', testnet: 'Testnet', menuLabel: 'Site menüsünü aç', replayLogo: 'Logo animasyonunu tekrar oynat', menu: 'Menü', site: 'Site', language: 'Dil', openWorkbench: 'Uygulamayı Başlat' },
   hero: {
     eyebrow: "Stellar'da RWA borç verme için güvenlik katmanı",
     title1: 'Fiyat yalan söyleyebilir.',

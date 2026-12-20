@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RiskCard } from '@aegisfi/analyzer';
 import type { RiskReport } from '@aegisfi/risk-engine';
 import { get, post } from '../components/api.ts';
@@ -18,7 +18,18 @@ export default function Home({ landing }: { landing: LandingData }) {
   const s = useT();
   // Who it's for: the analyzer's USTRY mainnet card and the risk engine's proposal for it.
   const [demo, setDemo] = useState<{ card: RiskCard | null; report: RiskReport | null; card_: PanelData; report_: PanelData }>({ card: null, report: null, card_: 'loading', report_: 'loading' });
+  // The two API calls start only when the "who it's for" section is near the screen, not on first paint.
+  const forRef = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
   useEffect(() => {
+    const el = forRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return setNear(true);
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && (setNear(true), io.disconnect()), { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!near) return;
     let live = true;
     get<RiskCard>('/api/example-card')
       .then(async (c) => {
@@ -35,7 +46,7 @@ export default function Home({ landing }: { landing: LandingData }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [near]);
 
 
   return (
@@ -147,7 +158,7 @@ export default function Home({ landing }: { landing: LandingData }) {
         <HowItWorks scenarioCount={landing.scenarioCount} />
       </section>
 
-      <section className="sect" id="for" aria-labelledby="for-title">
+      <section className="sect" id="for" aria-labelledby="for-title" ref={forRef}>
         <SectHead id="for-title" label={s.forWho.label} note={s.forWho.note} />
         <div className="audience">
           {s.forWho.cards.map((a, i) => {
