@@ -38,11 +38,11 @@ The image has not been built in CI: the first build on the server is the test.
 Creating the server needs an account and a card: it is the operator's step.
 
 **Local keeper (Windows).** `scripts/ops/windows-keeper-task.ps1` registers the task
-"AegisFi Keeper": `keeper.ts --once` every 5 minutes while the user is logged on
+"AegisFi Keeper": `keeper.ts --once --mock-feed` every 5 minutes while the user is logged on
 (no elevation, no password; `-Remove` uninstalls), key `KEEPER_SECRET` from `.env`,
 output in `scripts/testnet/deployments/keeper-task.local.log`, heartbeat in
 `keeper-heartbeat.local.json` for the monitor. It runs only while the PC is on: a
-workstation keeper, not a server. For a real one use the systemd unit below on
+workstation keeper, not a server. `--mock-feed` (testnet) keeps the mock oracles' price fresh, because GitHub's feeder cron runs hours apart; the mock admin is the `FEEDER_SECRET` key, which the task reads from `.env` at run time and never stores (`-NoMockFeed` turns it off). For a real one use the systemd unit below on
 an always-on host.
 
 **Local monitor (Windows).** `scripts/ops/windows-monitor-task.ps1` registers
