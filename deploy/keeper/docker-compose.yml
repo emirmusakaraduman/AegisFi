@@ -1,0 +1,24 @@
+# docker compose -f deploy/keeper/docker-compose.yml --env-file deploy/keeper/keeper.env up -d --build
+# keeper.env (never committed): KEEPER_SECRET=S..., optional AEGIS_KEEPER_HEARTBEAT_URL=https://...
+services:
+  keeper:
+    build:
+      context: ../..
+      dockerfile: deploy/keeper/Dockerfile
+    image: aegisfi-keeper
+    restart: always
+    env_file: keeper.env
+    environment:
+      AEGIS_KEEPER_INTERVAL_SECS: "300"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/scripts/testnet/deployments
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 60s
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }

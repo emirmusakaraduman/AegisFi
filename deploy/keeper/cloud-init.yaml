@@ -1,0 +1,11 @@
+#cloud-config
+# A fresh Ubuntu 24.04 VPS (1 vCPU / 1 GB is plenty). Paste this as "user data" when
+# creating the server, after replacing REPO_URL if you fork. Then, once:
+#   ssh root@<server>; nano /opt/aegisfi/deploy/keeper/keeper.env   # KEEPER_SECRET=S...
+#   cd /opt/aegisfi && docker compose -f deploy/keeper/docker-compose.yml --env-file deploy/keeper/keeper.env up -d --build
+package_update: true
+packages: [docker.io, docker-compose-v2, git, unattended-upgrades]
+runcmd:
+  - systemctl enable --now docker
+  - git clone --depth 1 https://github.com/emirmusakaraduman/AegisFi.git /opt/aegisfi
+  - install -m 600 /dev/null /opt/aegisfi/deploy/keeper/keeper.env

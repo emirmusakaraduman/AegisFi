@@ -23,6 +23,20 @@ fresh source record newer than the stored one, and the keeper skips an asset
 whose stored price is younger than `--refresh`. Run at least two, on different
 machines and different keys.
 
+**Server keeper (Docker).** `deploy/keeper/` runs the keeper as one container on any
+always-on host (a 1 vCPU / 1 GB VPS is plenty): `Dockerfile` (only the keeper's
+packages), `docker-compose.yml` (restart always, read-only filesystem, no
+capabilities, 15-minute heartbeat healthcheck) and `cloud-init.yaml` (paste as
+user data on a fresh Ubuntu 24.04). Setup, once: create the server, ssh in, put
+`KEEPER_SECRET=S...` (a fee-only testnet key of its own, not the backup's or the
+workstation's) and optionally `AEGIS_KEEPER_HEARTBEAT_URL=https://...` (its own
+check, period 10 min, grace 20 min) in `/opt/aegisfi/deploy/keeper/keeper.env`
+(mode 600, git-ignored), then `docker compose -f deploy/keeper/docker-compose.yml
+--env-file deploy/keeper/keeper.env up -d --build`. Contract ids come from
+`artifacts/deployment.json`; `git pull` and the same command after a redeploy.
+The image has not been built in CI: the first build on the server is the test.
+Creating the server needs an account and a card: it is the operator's step.
+
 **Local keeper (Windows).** `scripts/ops/windows-keeper-task.ps1` registers the task
 "AegisFi Keeper": `keeper.ts --once` every 5 minutes while the user is logged on
 (no elevation, no password; `-Remove` uninstalls), key `KEEPER_SECRET` from `.env`,

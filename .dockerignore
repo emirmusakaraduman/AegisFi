@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+**/node_modules
+target
+apps/web/.next
+apps/web/out
+**/dist
+scripts/testnet/deployments/*.local.*

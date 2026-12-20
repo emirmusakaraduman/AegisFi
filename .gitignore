@@ -47,3 +47,4 @@ nul
 .vercel
 
 scripts/testnet/deployments/*.local.log
+deploy/keeper/keeper.env
