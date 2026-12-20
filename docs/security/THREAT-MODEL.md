@@ -187,8 +187,9 @@ CI runs the same, split into jobs (`.github/workflows/ci.yml`): `contracts`,
   number of operators can run one, a stolen keeper key can only pay fees, and
   a backup runs from GitHub Actions (`.github/workflows/backup-keeper.yml`,
   `docs/operations/RUNBOOK.md` §1). Nothing pays a keeper to run: liveness
-  still depends on at least one operator choosing to, and on GitHub not
-  dropping scheduled runs.
+  still depends on at least one operator choosing to. GitHub's cron ran the
+  5-minute feeder only every few hours on 2026-12-20, so the Actions backup
+  alone cannot hold the stored price fresh (RUNBOOK §1).
 - The testnet mock oracle has no keeper of its own: its admin key writes every
   price (`pnpm keeper --mock-feed` rewrites them), so it proves nothing about a
   real source's freshness or depth.

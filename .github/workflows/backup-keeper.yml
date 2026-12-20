@@ -12,7 +12,7 @@ name: backup-keeper
 
 on:
   schedule:
-    - cron: '4-59/10 * * * *' # every 10 min, off the :00/:05 peaks; the primary keeper pokes every 300 s
+    - cron: '4-59/10 * * * *' # asks for every 10 min, but GitHub runs scheduled workflows hours apart (see RUNBOOK §1); a last-resort backup, not a keeper
   workflow_dispatch:
 
 permissions:

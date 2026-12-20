@@ -24,7 +24,7 @@ whose stored price is younger than `--refresh`. Run at least two, on different
 machines and different keys.
 
 **Backup keeper (GitHub Actions).** `.github/workflows/backup-keeper.yml` runs
-`keeper.ts --once` every 10 minutes. Setup, once:
+`keeper.ts --once` on a 10-minute cron. Setup, once:
 
 1. Make a testnet key and fund it (`stellar keys generate`, then friendbot). It
    gets no role anywhere; it only pays fees.
@@ -33,10 +33,14 @@ machines and different keys.
 3. Run the workflow once with "Run workflow" and read the job summary: it lists
    what was poked or skipped.
 
-GitHub may delay or drop scheduled runs, so this is a backup, not a
-replacement. The stored price is allowed to age for `refresh` plus the delay
-and the D19 standby window (`fallback_secs`); a backup that runs every 10
-minutes is far inside it. The monitor's `KEEPER_SILENT` watches the primary
+**GitHub's cron is not a 10-minute clock.** Observed 2026-12-20: the
+5-minute `testnet-feeder` cron ran at 05:28, 11:00 and 15:57 UTC, hours
+apart, and the backup's cron had not fired once in the first hour (only manual
+runs). Plan on a run every few hours at worst, so this workflow is a
+last-resort backup, not a keeper: it cannot hold the stored price fresh by
+itself, and the D19 standby window (`fallback_secs`, 6 h on testnet) is the
+most the price may age. A keeper you run yourself on an always-on host is the
+real one. `testnet-feeder` also pokes the adapter on each of its runs. The monitor's `KEEPER_SILENT` watches the primary
 keeper's heartbeat file only, so a dead primary still alerts while the backup
 covers the gap: treat the alert as "restart the primary", not as an outage.
 
@@ -44,7 +48,9 @@ covers the gap: treat the alert as "restart the primary", not as an outage.
 is no file for the monitor to read. The backup uses the keeper's own dead man's
 switch ping instead: set the optional repository secret
 `BACKUP_KEEPER_HEARTBEAT_URL` to an https check URL (Healthchecks, Uptime Kuma
-or Better Stack, period 10 min, grace 20 min). The workflow passes it as
+or Better Stack). Set the check's period and grace to the cadence you actually
+see in the Actions tab (period 6 h, grace 6 h while GitHub runs the cron every
+few hours); a 10-minute check would be red all day. The workflow passes it as
 `AEGIS_KEEPER_HEARTBEAT_URL`; the keeper pings it after every round and
 `<url>/fail` after a failed one, so the switch pages when the backup stops or
 fails. Unset, nothing is pinged and the only signal is GitHub's own failed-run
