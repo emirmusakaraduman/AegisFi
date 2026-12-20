@@ -49,8 +49,10 @@ is no file for the monitor to read. The backup uses the keeper's own dead man's
 switch ping instead: set the optional repository secret
 `BACKUP_KEEPER_HEARTBEAT_URL` to an https check URL (Healthchecks, Uptime Kuma
 or Better Stack). Set the check's period and grace to the cadence you actually
-see in the Actions tab (period 6 h, grace 6 h while GitHub runs the cron every
-few hours); a 10-minute check would be red all day. The workflow passes it as
+see in the Actions tab (period 1 day, grace 6 h while GitHub runs the cron every
+few hours: the check turns red after about 30 h without a ping, so a dead
+backup is found within two days, not within the hour); a 10-minute check would
+be red all day. Tighten it only after the Actions tab shows a steadier cadence. The workflow passes it as
 `AEGIS_KEEPER_HEARTBEAT_URL`; the keeper pings it after every round and
 `<url>/fail` after a failed one, so the switch pages when the backup stops or
 fails. Unset, nothing is pinged and the only signal is GitHub's own failed-run
