@@ -37,10 +37,8 @@ const PAGES: { name: string; path: string; ready: string }[] = [
   { name: 'proof', path: '/proof', ready: 'main' },
 ];
 const VIEWPORTS = [
-  { name: 'desktop', width: 1280, height: 800, lang: 'en' },
-  { name: 'phone', width: 375, height: 812, lang: 'en' },
-  // Turkish strings are longer: check the workbench again at phone width.
-  { name: 'phone-tr', width: 375, height: 812, lang: 'tr' },
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'phone', width: 375, height: 812 },
 ];
 // AEGIS_E2E_SHOTS=<dir> also saves a full-page screenshot per page at 375, 768 and 1440 px
 // (CI uploads them as an artifact: a reviewer can look at what a change did, with no baseline to maintain).
@@ -93,7 +91,6 @@ async function main(): Promise<number> {
   try {
     for (const vp of VIEWPORTS) {
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.width < 500, isMobile: vp.width < 500, reducedMotion: 'reduce' });
-      await context.addInitScript((lang) => window.localStorage.setItem('aegisfi-lang', lang), vp.lang);
       for (const p of PAGES) {
         const page = await context.newPage();
         const label = `${p.name} @ ${vp.name}`;

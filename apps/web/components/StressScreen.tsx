@@ -9,10 +9,8 @@ import type { Request } from './ParamsScreen.tsx';
 import { ErrorState, Skeleton, useAnnounce } from './states.tsx';
 import { Plain } from './Plain.tsx';
 import { plainText } from '../lib/plain.ts';
-import { DICTS, useI18n, useL } from '../lib/i18n.tsx';
-import { LABEL_TR, rowInTurkish, tr as trText } from '../lib/stress-summary-tr.ts';
+import { en } from '../lib/i18n.tsx';
 import { GROUPS_ORDER, holdCostText, SAME_BY_DESIGN_SENTENCE, inGroup, summarize, type GroupId, type Label, type SummaryRow } from '../lib/stress-summary.ts';
-import { A } from './A.tsx';
 
 export type Sim = SimulationReport & { portfolioNote: string | null };
 
@@ -74,9 +72,6 @@ export function StressScreen({
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ attacks: true });
   const [openScenarios, setOpenScenarios] = useState<Record<string, boolean>>({ yieldblox: true });
   const announce = useAnnounce();
-  const L = useL();
-  const { lang } = useI18n();
-  const turkish = lang === 'tr';
 
   useEffect(() => {
     if (!focusReplay) return;
@@ -91,13 +86,13 @@ export function StressScreen({
     setSim(null);
     onResult?.(null);
     setError(null);
-    announce(L('Running the stress tests', 'Stres testleri çalışıyor'));
+    announce('Running the stress tests');
     post<Sim>('/api/simulate', request)
       .then((s) => {
         if (!live) return;
         setSim(s);
         onResult?.(s);
-        announce(L(`Stress test finished: ${SCENARIO_COUNT} scenarios`, `Stres testi bitti: ${SCENARIO_COUNT} senaryo`));
+        announce(`Stress test finished: ${SCENARIO_COUNT} scenarios`);
       })
       .catch((e) => live && setError(errorText(e)));
     return () => {
@@ -115,7 +110,7 @@ export function StressScreen({
   if (!sim)
     return (
       <div className="panel" id="stress-top">
-        <Skeleton label={L("Running the stress tests through the adapter's logic", 'Stres testleri adaptörün mantığından geçirilerek çalışıyor')} lines={4} />
+        <Skeleton label={"Running the stress tests through the adapter's logic"} lines={4} />
       </div>
     );
 
@@ -124,7 +119,7 @@ export function StressScreen({
   const raw = byId('yieldblox-raw');
   const typical = byId('yieldblox-aegis-typical-band');
   const wide = byId('yieldblox-aegis-wide-band');
-  const rows = summarize(sim.scenarios).map((r) => (turkish ? rowInTurkish(r) : r));
+  const rows = summarize(sim.scenarios).map((r) => (r));
   const rowOf = (id: string) => rows.find((r) => r.id === id)!;
 
   const toggleGroup = (g: GroupId) => setOpenGroups((o) => ({ ...o, [g]: !o[g] }));
@@ -133,7 +128,7 @@ export function StressScreen({
   const show = (r: SummaryRow) => {
     setOpenGroups((o) => ({ ...o, [r.group]: true }));
     setOpenScenarios((o) => ({ ...o, [r.id]: true }));
-    announce(L(`Opened ${r.name}`, `${r.name} açıldı`));
+    announce(`Opened ${r.name}`);
     setTimeout(() => {
       const el = document.getElementById(r.id === 'yieldblox' ? 'yieldblox-replay' : `scenario-${r.id}`);
       el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -144,15 +139,12 @@ export function StressScreen({
   return (
     <section>
       <div className="panel" id="stress-top">
-        <h2>{L('3 · Stress test', '3 · Stres testi')}</h2>
+        <h2>3 · Stress test</h2>
         <p className="muted">
-          {L(`${sim.portfolio.positions} synthetic positions (health factor ${sim.portfolio.minHealthFactor}–${sim.portfolio.maxHealthFactor}, ${usd(sim.portfolio.debtUsd)} borrowed) in a pool with your parameters. Every price goes through a line-for-line copy of the adapter contract, pinned to it by vectors the contract itself generates. Backstop: ${usd(sim.backstop.usd)}.`, `Senin parametrelerinle bir havuzda ${sim.portfolio.positions} sentetik pozisyon (sağlık faktörü ${sim.portfolio.minHealthFactor}–${sim.portfolio.maxHealthFactor}, ${usd(sim.portfolio.debtUsd)} borçlanılmış). Her fiyat, adaptör kontratının satır satır kopyasından geçer; kopya, kontratın kendi ürettiği vektörlerle ona bağlanmıştır. Backstop: ${usd(sim.backstop.usd)}.`)}
+          {`${sim.portfolio.positions} synthetic positions (health factor ${sim.portfolio.minHealthFactor}–${sim.portfolio.maxHealthFactor}, ${usd(sim.portfolio.debtUsd)} borrowed) in a pool with your parameters. Every price goes through a line-for-line copy of the adapter contract, pinned to it by vectors the contract itself generates. Backstop: ${usd(sim.backstop.usd)}.`}
         </p>
         <p className="note-line">
-          {L(
-            `This run is for ${request.card.token.code ?? request.card.token.symbol ?? 'your token'} on ${request.card.network}, with the parameters from step 2. The ${SCENARIO_COUNT} scenarios are the same fixed set of price attacks for every token (YieldBlox is the real mainnet incident, replayed); the numbers come from your token and parameters.`,
-            `Bu çalıştırma ${request.card.network} üzerindeki ${request.card.token.code ?? request.card.token.symbol ?? 'tokenin'} için, 2. adımdaki parametrelerle yapıldı. ${SCENARIO_COUNT} senaryo her token için aynı sabit fiyat saldırısı kümesidir (YieldBlox gerçek mainnet olayıdır, yeniden oynatılır); sayılar senin tokenından ve parametrelerinden gelir.`,
-          )}
+          {`This run is for ${request.card.token.code ?? request.card.token.symbol ?? 'your token'} on ${request.card.network}, with the parameters from step 2. The ${SCENARIO_COUNT} scenarios are the same fixed set of price attacks for every token (YieldBlox is the real mainnet incident, replayed); the numbers come from your token and parameters.`}
         </p>
         {sim.portfolioNote && <p className="muted small">{sim.portfolioNote}</p>}
         <SummaryTable rows={rows} onShow={show} />
@@ -165,7 +157,7 @@ export function StressScreen({
           <div className="stress-group" key={g.id}>
             <h3 className="group-head">
               <button type="button" className="group-toggle" aria-expanded={open} aria-controls={`group-${g.id}`} onClick={() => toggleGroup(g.id)}>
-                <span aria-hidden="true">{open ? '▾' : '▸'}</span> {turkish ? trText(g.title) : g.title} <span className="muted small">{L(`${list.length} scenarios`, `${list.length} senaryo`)} · {turkish ? trText(g.blurb) : g.blurb}</span>
+                <span aria-hidden="true">{open ? '▾' : '▸'}</span> {g.title} <span className="muted small">{`${list.length} scenarios`} · {g.blurb}</span>
               </button>
             </h3>
             <div id={`group-${g.id}`} hidden={!open}>
@@ -174,28 +166,28 @@ export function StressScreen({
                 if (r.id === 'yieldblox')
                   return (
                     <div className={`panel scenario ${highlightReplay ? 'demo-focus' : ''}`} id="yieldblox-replay" key={r.id} tabIndex={-1}>
-                      <ScenarioHead row={r} open={openScenarios[r.id] === true} onToggle={() => toggleScenario(r.id)} title={L('YieldBlox, replayed', 'YieldBlox, yeniden oynatıldı')} />
+                      <ScenarioHead row={r} open={openScenarios[r.id] === true} onToggle={() => toggleScenario(r.id)} title={'YieldBlox, replayed'} />
                       <div hidden={openScenarios[r.id] !== true}>
                         <p><Plain text={yb.description} /></p>
                         <div className="tiles">
                           <div className="tile bad-edge">
-                            <div className="tile-label">{L('Without the adapter', 'Adaptörsüz')}</div>
+                            <div className="tile-label">Without the adapter</div>
                             <div className="tile-value">{usd(Number(raw.extra?.['borrowUsd']), 2)}</div>
-                            <div className="tile-sub">{L(`borrowed at a 100× source price · bad debt ${usd(raw.badDebtUsd)}`, `100× kaynak fiyatla borçlanıldı · kötü borç ${usd(raw.badDebtUsd)}`)}</div>
+                            <div className="tile-sub">{`borrowed at a 100× source price · bad debt ${usd(raw.badDebtUsd)}`}</div>
                           </div>
                           <div className="tile good-edge">
-                            <div className="tile-label">{L('AegisFi, upper limit 50%', 'AegisFi, üst limit %50')}</div>
+                            <div className="tile-label">AegisFi, upper limit 50%</div>
                             <div className="tile-value">{usd(Number(typical.extra?.['borrowUsd']), 2)}</div>
-                            <div className="tile-sub"><Plain text={L('100× is above the limit: the adapter answers the last good price, here the cap, never None (D15)', '100× limitin üstünde: adaptör son iyi fiyatı, burada tavanı, yanıtlar; asla None değil (D15)')} /></div>
+                            <div className="tile-sub"><Plain text={'100× is above the limit: the adapter answers the last good price, here the cap, never None (D15)'} /></div>
                           </div>
                           <div className="tile good-edge">
-                            <div className="tile-label">{L('AegisFi, cap only', 'AegisFi, yalnızca tavan')}</div>
+                            <div className="tile-label">AegisFi, cap only</div>
                             <div className="tile-value">{usd(Number(wide.extra?.['borrowUsd']), 2)}</div>
-                            <div className="tile-sub">{L(`price clamped to the cap ${price(wide.oraclePriceUsd)} · bad debt ${usd(wide.badDebtUsd)}`, `fiyat tavana kırpıldı ${price(wide.oraclePriceUsd)} · kötü borç ${usd(wide.badDebtUsd)}`)}</div>
+                            <div className="tile-sub">{`price clamped to the cap ${price(wide.oraclePriceUsd)} · bad debt ${usd(wide.badDebtUsd)}`}</div>
                           </div>
                         </div>
                         <Legend series={['aegis', 'raw']} />
-                        <BarChart title={L('USDC borrowed by the attacker', 'Saldırganın borçlandığı USDC')} rows={yb.variants.map((v) => ({ label: plainText(v.label), values: { [v.oracle]: Number(v.extra?.['borrowUsd'] ?? 0) } }))} format={(x) => usd(x, 2)} />
+                        <BarChart title={'USDC borrowed by the attacker'} rows={yb.variants.map((v) => ({ label: plainText(v.label), values: { [v.oracle]: Number(v.extra?.['borrowUsd'] ?? 0) } }))} format={(x) => usd(x, 2)} />
                       </div>
                     </div>
                   );
@@ -208,7 +200,7 @@ export function StressScreen({
 
       <div className="panel row actions">
         <button type="button" className="primary" onClick={onNext}>
-          {L('Next: deploy on testnet →', 'Sonraki: testnet\'e kur →')}
+          Next: deploy on testnet →
         </button>
       </div>
     </section>
@@ -218,16 +210,14 @@ export function StressScreen({
 const LABEL_CLASS: Record<Label, string> = { Protected: 'good', 'Same by design': 'neutral', 'Known limit': 'warn', 'Model check': 'neutral' };
 
 function LabelBadge({ row }: { row: SummaryRow }) {
-  const L = useL();
-  const { lang } = useI18n();
-  const limit = row.limit !== null ? DICTS[lang].trust.limit_cards[row.limit] : null;
+  const limit = row.limit !== null ? en.trust.limit_cards[row.limit] : null;
   return (
     <span className="label-cell">
-      <span className={`badge ${LABEL_CLASS[row.label]}`}>{lang === 'tr' ? LABEL_TR[row.label] : row.label}</span>
+      <span className={`badge ${LABEL_CLASS[row.label]}`}>{row.label}</span>
       {row.label === 'Known limit' && limit && (
-        <A className="limit-link" href="/#trust-limits" target="_blank" rel="noopener" title={limit.text}>
-          {limit.title} <span className="sr-only">{L('(opens What AegisFi does not protect)', '(AegisFi\'nin korumadıkları bölümünü açar)')}</span>
-        </A>
+        <a className="limit-link" href="/#trust-limits" target="_blank" rel="noopener" title={limit.text}>
+          {limit.title} <span className="sr-only">(opens What AegisFi does not protect)</span>
+        </a>
       )}
     </span>
   );
@@ -235,9 +225,8 @@ function LabelBadge({ row }: { row: SummaryRow }) {
 
 /** "Without AegisFi" is the pool with no adapter. A row compared with an earlier AegisFi version has its own column. */
 function WithoutCell({ row }: { row: SummaryRow }) {
-  const L = useL();
   if (row.baseline === 'before-safeguard') return <span className="muted">–</span>;
-  if (row.without === null) return <span className="muted">{L('Not compared', 'Karşılaştırılmadı')}</span>;
+  if (row.without === null) return <span className="muted">Not compared</span>;
   return <>{row.without.text}</>;
 }
 
@@ -252,32 +241,29 @@ function EarlierCell({ row }: { row: SummaryRow }) {
 }
 
 function SummaryTable({ rows, onShow }: { rows: SummaryRow[]; onShow: (r: SummaryRow) => void }) {
-  const L = useL();
-  const { lang } = useI18n();
-  const turkish = lang === 'tr';
   const counts = (['Protected', 'Same by design', 'Known limit', 'Model check'] as Label[]).map((l) => [l, rows.filter((r) => r.label === l).length] as const).filter(([, c]) => c > 0);
   return (
     <div className="stress-summary">
       <p className="small muted" role="note">
-        {counts.map(([l, c]) => `${c} ${(turkish ? LABEL_TR[l] : l).toLowerCase()}`).join(' · ')}. {turkish ? (<>Etiketler aşağıdaki sonuçlardan hesaplanır: AegisFi, onsuzdan iyiyse <b>Korunuyor</b>; senaryo AegisFi’nin korumadıklarına aitse <b>Bilinen sınır</b>; iki sonuç bilerek eşitse <b>Tasarım gereği aynı</b>. Senaryoyu açmak için bir satır seç.</>) : (<>Labels are computed from the results below: <b>Protected</b> when AegisFi does better than without it; <b>Known limit</b> when the scenario belongs to what AegisFi does not protect; <b>Same by design</b> when both
+        {counts.map(([l, c]) => `${c} ${(l).toLowerCase()}`).join(' · ')}. {(<>Labels are computed from the results below: <b>Protected</b> when AegisFi does better than without it; <b>Known limit</b> when the scenario belongs to what AegisFi does not protect; <b>Same by design</b> when both
         results are equal on purpose. Select a row to open the scenario.</>)}
       </p>
       <div className="table-scroll">
         <table className="table summary-table">
           <thead>
             <tr>
-              <th scope="col">{L('Scenario', 'Senaryo')}</th>
-              <th scope="col">{L('With AegisFi', 'AegisFi ile')}</th>
-              <th scope="col">{L('Without AegisFi', 'AegisFi olmadan')}</th>
-              <th scope="col">{L('Earlier AegisFi version', 'AegisFi\'nin önceki sürümü')}</th>
-              <th scope="col">{L('Result', 'Sonuç')}</th>
+              <th scope="col">Scenario</th>
+              <th scope="col">With AegisFi</th>
+              <th scope="col">Without AegisFi</th>
+              <th scope="col">Earlier AegisFi version</th>
+              <th scope="col">Result</th>
             </tr>
           </thead>
           <tbody>
             {GROUPS_ORDER.flatMap((g) => [
               <tr key={g.id} className="group-row">
                 <th colSpan={5} scope="colgroup">
-                  {turkish ? trText(g.title) : g.title}
+                  {g.title}
                 </th>
               </tr>,
               ...inGroup(rows, g.id).map((r) => (
@@ -287,14 +273,14 @@ function SummaryTable({ rows, onShow }: { rows: SummaryRow[]; onShow: (r: Summar
                       {r.name}
                     </button>
                   </th>
-                  <td data-label={L('With AegisFi', 'AegisFi ile')}>{r.with.text}</td>
-                  <td data-label={L('Without AegisFi', 'AegisFi olmadan')}>
+                  <td data-label={'With AegisFi'}>{r.with.text}</td>
+                  <td data-label={'Without AegisFi'}>
                     <WithoutCell row={r} />
                   </td>
-                  <td data-label={L('Earlier AegisFi version', 'AegisFi\'nin önceki sürümü')} className={r.baseline === 'before-safeguard' ? undefined : 'earlier-empty'}>
+                  <td data-label={'Earlier AegisFi version'} className={r.baseline === 'before-safeguard' ? undefined : 'earlier-empty'}>
                     <EarlierCell row={r} />
                   </td>
-                  <td data-label={L('Result', 'Sonuç')}>
+                  <td data-label={'Result'}>
                     <LabelBadge row={r} />
                   </td>
                 </tr>
@@ -319,27 +305,26 @@ function ScenarioHead({ row, open, onToggle, title }: { row: SummaryRow; open: b
 }
 
 function Scenario({ s, row, open, onToggle }: { s: ScenarioResult; row: SummaryRow; open: boolean; onToggle: () => void }) {
-  const L = useL();
   const [table, setTable] = useState(false);
   const series = (['aegis', 'aegis-d1', 'raw'] as const).filter((k) => s.variants.some((v) => seriesOf(v) === k));
-  const halted = (v: VariantResult) => (v.oraclePriceUsd === null ? L('None: Blend halts', 'None: Blend durur') : undefined);
+  const halted = (v: VariantResult) => (v.oraclePriceUsd === null ? 'None: Blend halts' : undefined);
   const hasBorrow = s.variants.some((v) => v.extra?.['attackerBorrowUsd'] !== undefined);
   const hasHalt = s.variants.some((v) => v.extra?.['liquidationsStoppedSecs'] !== undefined);
   const holdSecs = Number(s.variants.find((v) => v.extra?.['holdSecs'] !== undefined)?.extra?.['holdSecs'] ?? 0);
   // Where the adapter refused the attack, the borrowing shown is the pool's own bound B_max, not an attacker's gain.
   const refused = s.variants.some((v) => typeof v.extra?.['bMaxUsd'] === 'number' && v.extra['refMove'] !== 'ok');
-  const borrowTitle = refused ? L('Borrowing (USDC); where the key is refused it stays within B_max', 'Borçlanma (USDC); anahtarın reddedildiği yerde B_max içinde kalır') : L('Attacker borrows (USDC)', 'Saldırgan borçlanır (USDC)');
-  const refusedNote = (v: VariantResult): string | undefined => (typeof v.extra?.['bMaxUsd'] === 'number' && v.extra['refMove'] !== 'ok' ? L(`Borrowing stays within B_max (${usd(Number(v.extra['bMaxUsd']))})`, `Borçlanma B_max içinde kalır (${usd(Number(v.extra['bMaxUsd']))})`) : undefined);
+  const borrowTitle = refused ? 'Borrowing (USDC); where the key is refused it stays within B_max' : 'Attacker borrows (USDC)';
+  const refusedNote = (v: VariantResult): string | undefined => (typeof v.extra?.['bMaxUsd'] === 'number' && v.extra['refMove'] !== 'ok' ? `Borrowing stays within B_max (${usd(Number(v.extra['bMaxUsd']))})` : undefined);
   return (
     <div className="panel scenario" id={`scenario-${s.id}`} tabIndex={-1}>
       <ScenarioHead row={row} open={open} onToggle={onToggle} title={s.title} />
       <div hidden={!open}>
-        {row.label === 'Same by design' && <p className="same-by-design">{L(SAME_BY_DESIGN_SENTENCE, trText(SAME_BY_DESIGN_SENTENCE))}</p>}
+        {row.label === 'Same by design' && <p className="same-by-design">{SAME_BY_DESIGN_SENTENCE}</p>}
         <p><Plain text={s.description} /></p>
         <div className="card-head">
           <span />
           <button type="button" className="link" onClick={() => setTable(!table)} aria-pressed={table}>
-            {table ? L('Show charts', 'Grafikleri göster') : L('Show table', 'Tabloyu göster')}
+            {table ? 'Show charts' : 'Show table'}
           </button>
         </div>
         {!table ? (
@@ -347,12 +332,12 @@ function Scenario({ s, row, open, onToggle }: { s: ScenarioResult; row: SummaryR
             <Legend series={series} />
             <div className="chart-grid">
               {hasBorrow && <BarChart title={borrowTitle} rows={rowsOf(s, (v) => (v.oraclePriceUsd === null || refusedNote(v) !== undefined ? null : Number(v.extra?.['attackerBorrowUsd'] ?? 0)), (v) => refusedNote(v) ?? halted(v))} format={(x) => usd(x)} />}
-              <BarChart title={L('Positions liquidated', 'Likide edilen pozisyonlar')} rows={rowsOf(s, (v) => v.liquidatedPositions)} format={(x) => num(x)} />
-              <BarChart title={L('Bad debt (USD)', 'Kötü borç (USD)')} rows={rowsOf(s, (v) => v.badDebtUsd)} format={(x) => usd(x)} />
-              <BarChart title={L('Backstop covers', 'Backstop karşılar')} rows={rowsOf(s, (v) => v.backstopCoverage)} format={(x) => pct(x, 0)} max={1} />
+              <BarChart title={'Positions liquidated'} rows={rowsOf(s, (v) => v.liquidatedPositions)} format={(x) => num(x)} />
+              <BarChart title={'Bad debt (USD)'} rows={rowsOf(s, (v) => v.badDebtUsd)} format={(x) => usd(x)} />
+              <BarChart title={'Backstop covers'} rows={rowsOf(s, (v) => v.backstopCoverage)} format={(x) => pct(x, 0)} max={1} />
               {hasHalt && (
                 <BarChart
-                  title={L(`Liquidations stopped while the push is held ${duration(holdSecs)}`, `İtiş ${duration(holdSecs)} tutulurken durdurulan likidasyonlar`)}
+                  title={`Liquidations stopped while the push is held ${duration(holdSecs)}`}
                   rows={rowsOf(s, (v) => (v.extra?.['liquidationsStoppedSecs'] === undefined ? null : Number(v.extra['liquidationsStoppedSecs'])))}
                   format={(x) => duration(x)}
                 />
@@ -368,15 +353,15 @@ function Scenario({ s, row, open, onToggle }: { s: ScenarioResult; row: SummaryR
                     // A cost of $0 means the model found no cost worth showing (the net push cost is clamped at zero when
                     // the pushed tokens can be sold back higher): the row is left out rather than shown as "free".
                     const cost = v.extra?.['holdCostPerHourUsd'];
-                    const costText = L(holdCostText(cost), trText(holdCostText(cost)));
+                    const costText = holdCostText(cost);
                     return (
                       <li key={v.id}>
                         <Plain text={v.label} />:{' '}
                         {after === null || after === undefined
-                          ? L('liquidations never stop', 'likidasyonlar hiç durmaz')
+                          ? 'liquidations never stop'
                           : Number(after) > 0
-                            ? L(`liquidations go on for ${duration(Number(after))}, then stop for ${duration(stopped)}`, `likidasyonlar ${duration(Number(after))} sürer, sonra ${duration(stopped)} durur`)
-                            : L(`liquidations stop at once, for ${duration(stopped)}`, `likidasyonlar hemen durur, ${duration(stopped)} boyunca`)}
+                            ? `liquidations go on for ${duration(Number(after))}, then stop for ${duration(stopped)}`
+                            : `liquidations stop at once, for ${duration(stopped)}`}
                         {costText}
                       </li>
                     );
@@ -389,19 +374,19 @@ function Scenario({ s, row, open, onToggle }: { s: ScenarioResult; row: SummaryR
             <table className="table">
               <thead>
                 <tr>
-                  <th>{L('Case', 'Durum')}</th>
-                  <th>{L('Oracle price', 'Oracle fiyatı')}</th>
-                  <th>{L('Liquidated', 'Likide edilen')}</th>
-                  <th>{L('Blocked', 'Engellenen')}</th>
-                  <th>{L('Bad debt', 'Kötü borç')}</th>
-                  <th>{L('Backstop covers', 'Backstop karşılar')}</th>
+                  <th>Case</th>
+                  <th>Oracle price</th>
+                  <th>Liquidated</th>
+                  <th>Blocked</th>
+                  <th>Bad debt</th>
+                  <th>Backstop covers</th>
                 </tr>
               </thead>
               <tbody>
                 {s.variants.map((v) => (
                   <tr key={v.id}>
                     <td><Plain text={v.label} /></td>
-                    <td>{v.oraclePriceUsd === null ? L('No price (halt)', 'Fiyat yok (durma)') : price(v.oraclePriceUsd)}</td>
+                    <td>{v.oraclePriceUsd === null ? 'No price (halt)' : price(v.oraclePriceUsd)}</td>
                     <td>
                       {v.liquidatedPositions} / {v.liquidatablePositions}
                     </td>
@@ -416,7 +401,7 @@ function Scenario({ s, row, open, onToggle }: { s: ScenarioResult; row: SummaryR
         )}
         {s.series && s.series.length > 0 && (
           <details>
-            <summary>{s.id === 'stale-oracle' ? L('Hour by hour', 'Saat saat') : L('Step by step', 'Adım adım')}</summary>
+            <summary>{s.id === 'stale-oracle' ? 'Hour by hour' : 'Step by step'}</summary>
             <div className="table-scroll">
               <table className="table">
                 <thead>
@@ -430,7 +415,7 @@ function Scenario({ s, row, open, onToggle }: { s: ScenarioResult; row: SummaryR
                   {s.series.map((r, i) => (
                     <tr key={i}>
                       {Object.keys(s.series![0]!).map((k) => (
-                        <td key={k}>{cell((r as Record<string, unknown>)[k], L('None (halt)', 'None (durma)'))}</td>
+                        <td key={k}>{cell((r as Record<string, unknown>)[k], 'None (halt)')}</td>
                       ))}
                     </tr>
                   ))}
@@ -440,7 +425,7 @@ function Scenario({ s, row, open, onToggle }: { s: ScenarioResult; row: SummaryR
           </details>
         )}
         <details>
-          <summary>{L('Assumptions', 'Varsayımlar')}</summary>
+          <summary>Assumptions</summary>
           <ul className="small">
             {s.assumptions.map((a) => (
               <li key={a}>

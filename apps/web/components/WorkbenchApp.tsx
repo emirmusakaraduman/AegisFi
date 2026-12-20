@@ -7,7 +7,6 @@ import { buildReport, reportFileName, reportHtml, REPORT_DISCLAIMER } from '../l
 import {
   DEFAULT_STATE,
   DEMO_STEPS,
-  DEMO_STEPS_TR,
   EXAMPLE_ASSUMPTIONS,
   clearSaved,
   demoNextStep,
@@ -25,20 +24,18 @@ import { errorText, get, post } from './api.ts';
 import { usd } from './format.ts';
 import { SCENARIO_COUNT } from '../lib/scenarios.ts';
 import { DeployScreen } from './DeployScreen.tsx';
-import { GROUPS, ParamsScreen, rawText, rowLabel, rowValue, type Assumptions, type EditStrings } from './ParamsScreen.tsx';
+import { GROUPS, ParamsScreen, rawText, rowValue, type Assumptions, type EditStrings } from './ParamsScreen.tsx';
 import { ScanScreen, type ScanPrefill } from './ScanScreen.tsx';
 import dynamic from 'next/dynamic';
 import type { Sim } from './StressScreen.tsx';
 
 // The stress-test screen carries the charts; it is fetched when step 3 is first opened.
 const StressScreen = dynamic(() => import('./StressScreen.tsx').then((m) => m.StressScreen), { loading: () => <LoadingLine /> });
-import { useI18n, useL } from '../lib/i18n.tsx';
 import { AnnouncerProvider, EmptyState, ErrorState, Skeleton, useAnnounce } from './states.tsx';
 import { TokenScreen, analyzeBody, classConfirmed, type TokenForm } from './TokenScreen.tsx';
 import { connectFreighter, freighterOnTestnet, type Wallet } from './wallet.ts';
 
 const STEPS = ['Token & risk card', 'Parameters', 'Stress test', 'Deploy'] as const;
-const STEPS_TR = ['Token ve risk kartı', 'Parametreler', 'Stres testi', 'Deploy'] as const;
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 interface Health {
@@ -53,19 +50,19 @@ interface AdapterLive {
   worst: 'fixed' | 'fresh' | 'aging' | 'stale' | 'none';
 }
 
-function ageText(s: number | null, L: (en: string, tr: string) => string): string {
+function ageText(s: number | null): string {
   if (s === null) return '';
-  if (s < 90) return L('just now', 'az önce');
-  if (s < 5_400) return L(`${Math.round(s / 60)} min ago`, `${Math.round(s / 60)} dk önce`);
-  return L(`${Math.round(s / 3_600)} h ago`, `${Math.round(s / 3_600)} sa önce`);
+  if (s < 90) return 'just now';
+  if (s < 5_400) return `${Math.round(s / 60)} min ago`;
+  return `${Math.round(s / 3_600)} h ago`;
 }
 
 /** " Last price written 2 days ago (2026-12-15 10:04 UTC)." for the paused-feed message; empty when unknown. */
-function writtenText(at: number | null, L: (en: string, tr: string) => string, tr = false): string {
+function writtenText(at: number | null): string {
   if (at === null) return '';
   const when = new Date(at * 1000).toISOString().slice(0, 16).replace('T', ' ');
-  const age = ageText(Math.max(0, Math.floor(Date.now() / 1000) - at), L);
-  return tr ? ` Son fiyat ${age} yazıldı (${when} UTC).` : ` Last price written ${age} (${when} UTC).`;
+  const age = ageText(Math.max(0, Math.floor(Date.now() / 1000) - at));
+  return ` Last price written ${age} (${when} UTC).`;
 }
 
 export function WorkbenchApp() {
@@ -78,19 +75,16 @@ export function WorkbenchApp() {
 
 /** The stress-test screen's loading line, in the chosen language. */
 function LoadingLine() {
-  const L = useL();
   return (
     <p className="muted" role="status">
-      {L('Loading the stress test…', 'Stres testi yükleniyor…')}
+      Loading the stress test…
     </p>
   );
 }
 
 function Workbench() {
   const announce = useAnnounce();
-  const L = useL();
-  const { lang } = useI18n();
-  const stepNames = lang === 'tr' ? STEPS_TR : STEPS;
+  const stepNames = STEPS;
   const [tab, setTab] = useState<'setup' | 'scan'>('setup');
   const [pool, setPool] = useState('');
   const [step, setStepState] = useState(0);
@@ -181,7 +175,7 @@ function Workbench() {
       return;
     }
     setBusyRestore(true);
-    announce(L('Restoring your setup', 'Kurulumun geri yükleniyor'));
+    announce('Restoring your setup');
     restoreCard<RiskCard>(s, { analyze: () => post<RiskCard>('/api/analyze', analyzeBody(f)), saved: s.demo ? demoCard : savedCard })
       .then(({ card: c, source, note }) => {
         const confirmedValue = s.demo ? (c.assetClass.value as string) : s.assetClass;
@@ -202,7 +196,7 @@ function Workbench() {
           if (confirmedValue && s.step > 0) setWantStep(s.step);
           if (confirmedValue) setForm((x) => ({ ...x, assetClass: confirmedValue }));
         }
-        announce(L('Setup restored', 'Kurulum geri yüklendi'));
+        announce('Setup restored');
       })
       .catch((e) => setRestoreError(errorText(e)))
       .finally(() => {
@@ -273,7 +267,7 @@ function Workbench() {
     setDemo(false);
     setRestoreNote(null);
     setRestoreError(null);
-    announce(L('Started over', 'Baştan başlandı'));
+    announce('Started over');
   };
 
   /* ------------------------------------------------ announcements, focus, services, wallet */
@@ -284,7 +278,7 @@ function Workbench() {
       return;
     }
     if (tab !== 'setup') return;
-    announce(L(`Step ${shownStep + 1} of 4: ${STEPS[shownStep]}`, `Adım ${shownStep + 1} / 4: ${STEPS_TR[shownStep]}`));
+    announce(`Step ${shownStep + 1} of 4: ${STEPS[shownStep]}`);
     document.getElementById('wb-screen')?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownStep]);
@@ -335,10 +329,10 @@ function Workbench() {
     try {
       const w = await connectFreighter();
       setWallet(w);
-      announce(L('Wallet connected', 'Cüzdan bağlandı'));
+      announce('Wallet connected');
     } catch (e) {
       setWalletProblem(e instanceof Error ? e.message : String(e));
-      announce(L('The wallet could not be connected', 'Cüzdan bağlanamadı'));
+      announce('The wallet could not be connected');
     } finally {
       setConnecting(false);
     }
@@ -353,7 +347,7 @@ function Workbench() {
   const startDemo = async () => {
     setBusyRestore(true);
     setRestoreError(null);
-    announce(L('Starting the YieldBlox demo', 'YieldBlox demosu başlıyor'));
+    announce('Starting the YieldBlox demo');
     try {
       const c = await demoCard();
       setForm((f) => ({ ...f, network: 'mainnet', asset: c.input, assetClass: c.assetClass.value as string, usesAegisAdapter: true, liquidatorAuthorizationPlanned: true }));
@@ -418,7 +412,7 @@ function Workbench() {
       setCard(c, 'saved');
       setTab('setup');
       setStepState(0);
-      announce(L('Saved USTRY card loaded', 'Kayıtlı USTRY kartı yüklendi'));
+      announce('Saved USTRY card loaded');
     } catch (e) {
       setRestoreError(errorText(e));
     }
@@ -426,7 +420,7 @@ function Workbench() {
 
   const selectTab = (t: 'setup' | 'scan') => {
     setTab(t);
-    announce(t === 'scan' ? L('Scan pools', 'Havuz tara') : L('Set up a guarded pool', 'Korumalı havuz kur'));
+    announce(t === 'scan' ? 'Scan pools' : 'Set up a guarded pool');
   };
 
   /** Arrow keys, Home and End move between the two tabs (WAI-ARIA tabs pattern). */
@@ -453,7 +447,7 @@ function Workbench() {
     setWantStep(null);
     selectTab('setup');
     const code = asset.split(':')[0] || '';
-    announce(code ? L(`Set up a guarded pool for ${code}: run the analysis in step 1`, `${code} için korumalı havuz: 1. adımda analizi çalıştır`) : L('Set up a guarded pool: enter a token in step 1', 'Korumalı havuz: 1. adımda bir token gir'));
+    announce(code ? `Set up a guarded pool for ${code}: run the analysis in step 1` : 'Set up a guarded pool: enter a token in step 1');
   };
 
   /** Setup → scan: open the scan tab with the new pool filled in. */
@@ -462,7 +456,7 @@ function Workbench() {
     selectTab('scan');
   };
 
-  const needsHint = (i: number) => lockReason(i, { card: card !== null, classConfirmed: classOk, params: paramsOk }, lang);
+  const needsHint = (i: number) => lockReason(i, { card: card !== null, classConfirmed: classOk, params: paramsOk });
   const done = [ready, paramsOk, sim !== null, false];
 
   return (
@@ -470,21 +464,21 @@ function Workbench() {
       <header className="wb-head">
         <div>
           <h1>Workbench</h1>
-          <p className="muted">{L('Analyze a token, tune the Blend parameters, stress-test them and deploy on testnet, or grade a pool that already exists.', 'Bir token analiz et, Blend parametrelerini ayarla, stres testine sok ve testnet\'e kur; ya da var olan bir havuzu notlandır.')}</p>
+          <p className="muted">Analyze a token, tune the Blend parameters, stress-test them and deploy on testnet, or grade a pool that already exists.</p>
         </div>
         <button type="button" onClick={startOver}>
-          {L('Start over', 'Baştan başla')}
+          Start over
         </button>
       </header>
 
       <StatusBar network={form.network} wallet={wallet} onConnect={connectWalletFromBar} onDisconnect={disconnectWallet} connecting={connecting} walletProblem={walletProblem} walletNetworkOk={walletNetworkOk} health={health} offline={offline} onUseSaved={loadSavedCard} adapter={adapterLive} adapterSlow={adapterSlow} />
 
-      <div className="modes wb-tabs" role="tablist" aria-label={L('What to do', 'Ne yapmak istiyorsun')}>
+      <div className="modes wb-tabs" role="tablist" aria-label={'What to do'}>
         <button type="button" role="tab" id="wb-tab-setup" aria-selected={tab === 'setup'} aria-controls="wb-panel" tabIndex={tab === 'setup' ? 0 : -1} className={`mode ${tab === 'setup' ? 'active' : ''}`} onClick={() => selectTab('setup')} onKeyDown={onTabKey}>
-          {L('Set up a guarded pool', 'Korumalı havuz kur')}
+          Set up a guarded pool
         </button>
         <button type="button" role="tab" id="wb-tab-scan" aria-selected={tab === 'scan'} aria-controls="wb-panel" tabIndex={tab === 'scan' ? 0 : -1} className={`mode ${tab === 'scan' ? 'active' : ''}`} onClick={() => selectTab('scan')} onKeyDown={onTabKey}>
-          {L('Scan pools', 'Havuz tara')}
+          Scan pools
         </button>
       </div>
 
@@ -492,7 +486,7 @@ function Workbench() {
         {tab === 'scan' && <ScanScreen pool={pool} onPool={openPool} onProtect={protectAsset} prefill={scanPrefill} />}
         {tab === 'setup' && (
           <div className="wb-grid">
-            <nav className="wb-steps" aria-label={L('Steps', 'Adımlar')}>
+            <nav className="wb-steps" aria-label={'Steps'}>
               <ol>
                 {stepNames.map((label, i) => {
                   const why = reachable[i] ? '' : needsHint(i);
@@ -504,7 +498,7 @@ function Workbench() {
                         <span className="wb-step-t">
                           <span className="wb-step-label">{label}</span>
                           <span className="wb-step-state" id={id}>
-                            {i === shownStep ? L('Current', 'Şu an') : why || (done[i] ? L('Done', 'Tamam') : L('Ready', 'Hazır'))}
+                            {i === shownStep ? 'Current' : why || (done[i] ? 'Done' : 'Ready')}
                           </span>
                         </span>
                       </button>
@@ -514,26 +508,26 @@ function Workbench() {
               </ol>
             </nav>
 
-            <div className="wb-screen" id="wb-screen" tabIndex={-1} role="region" aria-label={L(`Step ${shownStep + 1}: ${STEPS[shownStep]}`, `Adım ${shownStep + 1}: ${STEPS_TR[shownStep]}`)}>
+            <div className="wb-screen" id="wb-screen" tabIndex={-1} role="region" aria-label={`Step ${shownStep + 1}: ${STEPS[shownStep]}`}>
               {demo && <DemoBanner step={shownStep} savedCardAt={savedCardAt ?? card?.generatedAt ?? null} done={done} onStop={() => setDemo(false)} onDeploy={() => setStep(3)} canDeploy={!!reachable[3] && shownStep === 2} />}
               {!demo && shownStep === 0 && !card && (
                 <div className="panel demo-intro">
-                  <h2>{L('Try it in one click', 'Tek tıkla dene')}</h2>
-                  <p className="muted">{L('The YieldBlox demo loads the saved USTRY card (offline), fills steps 1–3 and shows the 22 Feb 2026 attack with and without the adapter. It never signs anything.', 'YieldBlox demosu kayıtlı USTRY kartını (çevrimdışı) yükler, 1–3. adımları doldurur ve 22 Şubat 2026 saldırısını adaptörle ve adaptörsüz gösterir. Hiçbir şey imzalamaz.')}</p>
+                  <h2>Try it in one click</h2>
+                  <p className="muted">The YieldBlox demo loads the saved USTRY card (offline), fills steps 1–3 and shows the 22 Feb 2026 attack with and without the adapter. It never signs anything.</p>
                   <div className="row">
                     <button type="button" className="primary" onClick={startDemo} disabled={busyRestore}>
-                      {L('Run the YieldBlox demo', 'YieldBlox demosunu çalıştır')}
+                      Run the YieldBlox demo
                     </button>
                   </div>
                 </div>
               )}
-              {restoreError && <ErrorState error={restoreError} onRetry={() => { setRestoreError(null); void startDemo(); }} retryLabel={L('Load the saved card', 'Kayıtlı kartı yükle')} />}
+              {restoreError && <ErrorState error={restoreError} onRetry={() => { setRestoreError(null); void startDemo(); }} retryLabel={'Load the saved card'} />}
               {restoreNote && (
                 <p className="warning-box" role="status">
                   {restoreNote}
                 </p>
               )}
-              {busyRestore && <Skeleton label={L('Restoring your setup', 'Kurulumun geri yükleniyor')} lines={3} />}
+              {busyRestore && <Skeleton label={'Restoring your setup'} lines={3} />}
 
               {shownStep === 0 && !busyRestore && (
                 <TokenScreen
@@ -553,7 +547,7 @@ function Workbench() {
                   <ParamsScreen request={request} assumptions={assumptions} setAssumptions={setAssumptions} report={report} setReport={setReport} edits={edits} setEdits={setEdits} setValid={setParamsOk} onApplied={setApplied} onNext={() => setStep(2)} />
                 </div>
               )}
-              {shownStep === 1 && !ready && <EmptyState title={L('Analyze a token first', 'Önce bir token analiz et')}>{L('The parameters are built from the risk card. Go back to step 1.', 'Parametreler risk kartından üretilir. 1. adıma dön.')}</EmptyState>}
+              {shownStep === 1 && !ready && <EmptyState title={'Analyze a token first'}>The parameters are built from the risk card. Go back to step 1.</EmptyState>}
 
               {shownStep === 2 && request && (
                 <>
@@ -565,7 +559,7 @@ function Workbench() {
                 <>
                   {demo && (
                     <p className="warning-box" role="status">
-                      {L('Deploy is signed in your wallet. The demo stops here and never signs for you.', 'Deploy cüzdanında imzalanır. Demo burada durur ve senin yerine asla imzalamaz.')}
+                      Deploy is signed in your wallet. The demo stops here and never signs for you.
                     </p>
                   )}
                   <DeployScreen request={request} wallet={wallet} setWallet={setWallet} onWalletProblem={setWalletProblem} onScanPool={scanNewPool} />
@@ -573,9 +567,9 @@ function Workbench() {
               )}
             </div>
 
-            <aside className="wb-summary" aria-label={L('Your setup', 'Kurulumun')} tabIndex={0}>
+            <aside className="wb-summary" aria-label={'Your setup'} tabIndex={0}>
               <button type="button" className="wb-summary-toggle" aria-expanded={summaryOpen} aria-controls="wb-summary-body" onClick={() => setSummaryOpen((o) => !o)}>
-                {L('Your setup', 'Kurulumun')} {applied ? `· B_max ${usd(applied.derived.maxBorrowUsd, 0)}` : ''} <span aria-hidden="true">{summaryOpen ? '−' : '+'}</span>
+                Your setup {applied ? `· B_max ${usd(applied.derived.maxBorrowUsd, 0)}` : ''} <span aria-hidden="true">{summaryOpen ? '−' : '+'}</span>
               </button>
               <div id="wb-summary-body" className={`wb-summary-body ${summaryOpen ? 'open' : ''}`}>
                 <Summary card={card} cardSource={cardSource} classOk={classOk} report={report} applied={applied} edits={edits} sim={sim} />
@@ -591,63 +585,62 @@ function Workbench() {
 /* ---------------------------------------------------------------- Status bar */
 
 function StatusBar({ network, wallet, onConnect, onDisconnect, connecting, walletProblem, walletNetworkOk, health, offline, onUseSaved, adapter, adapterSlow }: { network: string; wallet: Wallet | null; onConnect: () => void; onDisconnect: () => void; connecting: boolean; walletProblem: string | null; walletNetworkOk: boolean | null; health: Health | null; offline: boolean; onUseSaved: () => void; adapter: AdapterLive | 'error' | null; adapterSlow: boolean }) {
-  const L = useL();
   const guarded = adapter && adapter !== 'error' ? adapter.assets.filter((a) => a.mode === 'Guarded') : [];
   const wrong = walletNetworkOk === false || (walletProblem !== null && /switch it to testnet/i.test(walletProblem));
   const down = health?.endpoints.filter((e) => !e.ok) ?? [];
   return (
-    <div className="wb-status" role="region" aria-label={L('Status', 'Durum')}>
+    <div className="wb-status" role="region" aria-label={'Status'}>
       <span>
-        <b>{L('Network', 'Ağ')}</b> {L('Analysis', 'Analiz')}: {network}
-        {network === 'mainnet' ? L(' (read only)', ' (salt okunur)') : ''} · Deploy: testnet
+        <b>Network</b> Analysis: {network}
+        {network === 'mainnet' ? ' (read only)' : ''} · Deploy: testnet
       </span>
       <span role="status" className={wrong ? 'warn-text' : wallet ? 'is-on' : ''}>
-        <b>{L('Wallet', 'Cüzdan')}</b> {wallet && !wrong ? L(`connected ${short(wallet.address)}`, `bağlı ${short(wallet.address)}`) : wrong ? L('wrong network: switch Freighter to Testnet', 'yanlış ağ: Freighter\'ı Testnet\'e al') : L('not connected', 'bağlı değil')}
+        <b>Wallet</b> {wallet && !wrong ? `connected ${short(wallet.address)}` : wrong ? 'wrong network: switch Freighter to Testnet' : 'not connected'}
         {!wallet ? (
           <>
             {' '}
             <button type="button" className="primary" disabled={connecting} onClick={onConnect}>
-              {connecting ? L('Connecting…', 'Bağlanıyor…') : L('Connect wallet', 'Cüzdanı bağla')}
+              {connecting ? 'Connecting…' : 'Connect wallet'}
             </button>
           </>
         ) : (
           <>
             {' '}
             <button type="button" className="link" onClick={onDisconnect}>
-              {L('Disconnect', 'Bağlantıyı kes')}
+              Disconnect
             </button>
           </>
         )}
         {walletProblem && !wrong && <span className="warn-text"> · {walletProblem}</span>}
       </span>
       <span role="status" className={offline ? 'warn-text' : ''}>
-        <b>{L('Services', 'Servisler')}</b>{' '}
-        {health === null ? L('checking…', 'kontrol ediliyor…') : health.endpoints.length === 0 ? L('unknown', 'bilinmiyor') : down.length === 0 ? L('Horizon and Soroban RPC reachable', 'Horizon ve Soroban RPC erişilebilir') : L(`unreachable: ${down.map((d) => d.label).join(', ')}`, `erişilemiyor: ${down.map((d) => d.label).join(', ')}`)}
+        <b>Services</b>{' '}
+        {health === null ? 'checking…' : health.endpoints.length === 0 ? 'unknown' : down.length === 0 ? 'Horizon and Soroban RPC reachable' : `unreachable: ${down.map((d) => d.label).join(', ')}`}
         {offline && (
           <>
             {' '}
             <button type="button" className="link" onClick={onUseSaved}>
-              {L('Use offline data', 'Çevrimdışı veriyi kullan')}
+              Use offline data
             </button>
           </>
         )}
       </span>
       <span role="status" className={adapter === 'error' ? 'warn-text' : ''}>
-        <b>{L('Adapter', 'Adapter')}</b>{' '}
+        <b>Adapter</b>{' '}
         {adapter === null
           ? adapterSlow
-            ? L('Refreshing the testnet price…', 'Testnet fiyatı yenileniyor…')
-            : L('checking…', 'kontrol ediliyor…')
+            ? 'Refreshing the testnet price…'
+            : 'checking…'
           : adapter === 'error'
-            ? L('live adapter not readable here', 'canlı adapter burada okunamadı')
+            ? 'live adapter not readable here'
             : guarded.length === 0
-              ? L('no guarded asset yet', 'henüz korunan varlık yok')
+              ? 'no guarded asset yet'
               : guarded.map((a, i) => (
                   <span key={a.label} className="wb-adapter-asset">
                     {i > 0 ? ' · ' : ''}
                     {a.priceUsd === null
-                      ? L(`${a.label}: testnet mock feed paused. The deployed pool waits for a fresh price.${writtenText(a.sourceWrittenAt, L)}`, `${a.label}: testnet mock beslemesi durdu. Yayındaki havuz taze bir fiyat bekliyor.${writtenText(a.sourceWrittenAt, L, true)}`)
-                      : L(`${a.label} $${a.priceUsd.toFixed(3)}, ${ageText(a.ageSecs, L)}${a.state === 'stale' ? ', STALE' : ''}${a.ceilingUsd ? `, ceiling $${a.ceilingUsd.toFixed(3)}` : ''}`, `${a.label} $${a.priceUsd.toFixed(3)}, ${ageText(a.ageSecs, L)}${a.state === 'stale' ? ', BAYAT' : ''}${a.ceilingUsd ? `, tavan $${a.ceilingUsd.toFixed(3)}` : ''}`)}
+                      ? `${a.label}: testnet mock feed paused. The deployed pool waits for a fresh price.${writtenText(a.sourceWrittenAt)}`
+                      : `${a.label} $${a.priceUsd.toFixed(3)}, ${ageText(a.ageSecs)}${a.state === 'stale' ? ', STALE' : ''}${a.ceilingUsd ? `, ceiling $${a.ceilingUsd.toFixed(3)}` : ''}`}
                   </span>
                 ))}
       </span>
@@ -658,18 +651,16 @@ function StatusBar({ network, wallet, onConnect, onDisconnect, connecting, walle
 /* ---------------------------------------------------------------- Demo banner */
 
 function DemoBanner({ step, savedCardAt, done, onStop, onDeploy, canDeploy }: { step: number; savedCardAt: string | null; done: boolean[]; onStop: () => void; onDeploy: () => void; canDeploy: boolean }) {
-  const L = useL();
-  const { lang } = useI18n();
-  const steps = lang === 'tr' ? DEMO_STEPS_TR : DEMO_STEPS;
+  const steps = DEMO_STEPS;
   return (
-    <div className="panel demo-banner" role="region" aria-label={L('YieldBlox demo', 'YieldBlox demosu')}>
+    <div className="panel demo-banner" role="region" aria-label={'YieldBlox demo'}>
       <div className="card-head">
-        <h2>{L('YieldBlox demo', 'YieldBlox demosu')}</h2>
+        <h2>YieldBlox demo</h2>
         <button type="button" className="link" onClick={onStop}>
-          {L('Stop the demo', 'Demoyu durdur')}
+          Stop the demo
         </button>
       </div>
-      <p className="note-line">{L(`Demo uses the saved USTRY card from ${savedCardAt ? savedCardAt.slice(0, 10) : 'the repository'}. No live data is read and nothing is signed.`, `Demo, ${savedCardAt ? savedCardAt.slice(0, 10) : 'depodaki'} tarihli kayıtlı USTRY kartını kullanır. Canlı veri okunmaz ve hiçbir şey imzalanmaz.`)}</p>
+      <p className="note-line">{`Demo uses the saved USTRY card from ${savedCardAt ? savedCardAt.slice(0, 10) : 'the repository'}. No live data is read and nothing is signed.`}</p>
       <ol className="demo-steps">
         {steps.map((d, i) => (
           <li key={d.title} className={i === step ? 'current' : done[i] ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
@@ -680,7 +671,7 @@ function DemoBanner({ step, savedCardAt, done, onStop, onDeploy, canDeploy }: { 
       </ol>
       {canDeploy && (
         <button type="button" onClick={onDeploy}>
-          {L('Continue to deploy (you sign in your wallet)', 'Deploy\'a geç (cüzdanında sen imzalarsın)')}
+          Continue to deploy (you sign in your wallet)
         </button>
       )}
     </div>
@@ -690,10 +681,9 @@ function DemoBanner({ step, savedCardAt, done, onStop, onDeploy, canDeploy }: { 
 /* ---------------------------------------------------------------- Summary ("Your setup") */
 
 function Summary({ card, cardSource, classOk, report, applied, edits, sim }: { card: RiskCard | null; cardSource: 'live' | 'saved'; classOk: boolean; report: RiskReport | null; applied: Applied | null; edits: EditStrings; sim: Sim | null }) {
-  const L = useL();
   if (!card)
     return (
-      <EmptyState title={L('Nothing chosen yet', 'Henüz bir şey seçilmedi')}>{L('Analyze a token, or run the demo. Your choices appear here as you go.', 'Bir token analiz et ya da demoyu çalıştır. Seçimlerin ilerledikçe burada görünür.')}</EmptyState>
+      <EmptyState title={'Nothing chosen yet'}>Analyze a token, or run the demo. Your choices appear here as you go.</EmptyState>
     );
   const rec = report?.recommendations ?? null;
   const changed = new Set<string>(applied?.changed ?? []);
@@ -704,7 +694,7 @@ function Summary({ card, cardSource, classOk, report, applied, edits, sim }: { c
   };
   return (
     <div className="wb-summary-inner">
-      <h2>{L('Your setup', 'Kurulumun')}</h2>
+      <h2>Your setup</h2>
       <h3>Token</h3>
       <p>
         <b>{card.token.code ?? card.token.symbol ?? 'Token'}</b> <span className="muted small">{card.network}</span>
@@ -712,54 +702,54 @@ function Summary({ card, cardSource, classOk, report, applied, edits, sim }: { c
         <span className={`badge ${card.verdict.status === 'NOT_ELIGIBLE' ? 'bad' : card.verdict.status === 'NEEDS_INPUT' ? 'warn' : 'good'}`}>{card.verdict.status.replaceAll('_', ' ')}</span>
       </p>
       <p className="muted small">
-        {cardSource === 'saved' ? L(`Saved card from ${card.generatedAt.slice(0, 10)}`, `${card.generatedAt.slice(0, 10)} tarihli kayıtlı kart`) : L(`Read ${card.generatedAt.slice(0, 10)}`, `${card.generatedAt.slice(0, 10)} tarihinde okundu`)} · {L('class', 'sınıf')} {card.assetClass.value.replaceAll('_', ' ')}
-        {classOk ? L(' (confirmed)', ' (onaylandı)') : L(' (not confirmed)', ' (onaylanmadı)')}
+        {cardSource === 'saved' ? `Saved card from ${card.generatedAt.slice(0, 10)}` : `Read ${card.generatedAt.slice(0, 10)}`} · class {card.assetClass.value.replaceAll('_', ' ')}
+        {classOk ? ' (confirmed)' : ' (not confirmed)'}
       </p>
       {report && (
         <p className="small">
-          {L('Risk engine', 'Risk motoru')}: <b>{report.verdict.status.replaceAll('_', ' ')}</b>
+          Risk engine: <b>{report.verdict.status.replaceAll('_', ' ')}</b>
         </p>
       )}
       {rec && report && (
         <>
-          <h3>{L('Parameters', 'Parametreler')}</h3>
-          <dl className="wb-params" aria-label={L('Recommended and your parameter values', 'Önerilen ve senin parametre değerlerin')}>
+          <h3>Parameters</h3>
+          <dl className="wb-params" aria-label={'Recommended and your parameter values'}>
             {GROUPS.flatMap((g) => g.rows).map((row) => {
               const r = row.recommended(rec, report);
               const mine = edits[row.key as EditKey];
               const isChanged = changed.has(row.key);
               return (
                 <div key={row.key} className={isChanged ? 'changed' : ''}>
-                  <dt>{rowLabel(row, L('en', 'tr') === 'tr')}</dt>
+                  <dt>{row.label}</dt>
                   <dd className="rec mono" title={rawText(row, r)}>
-                    <span className="k">{L('Recommended', 'Önerilen')}</span> {rowValue(row, r)}
+                    <span className="k">Recommended</span> {rowValue(row, r)}
                   </dd>
                   {isChanged && (
                     <dd className="mine mono" title={rawText(row, Number(mine))}>
-                      <span className="k">{L('Yours', 'Seninki')}</span> {Number.isFinite(Number(mine)) ? rowValue(row, Number(mine)) : mine}
-                      <span className="sr-only"> {L('(changed)', '(değişti)')}</span> ★
+                      <span className="k">Yours</span> {Number.isFinite(Number(mine)) ? rowValue(row, Number(mine)) : mine}
+                      <span className="sr-only"> (changed)</span> ★
                     </dd>
                   )}
                 </div>
               );
             })}
           </dl>
-          <p className="muted small">{L('★ = changed from the recommendation.', '★ = öneriden değiştirildi.')}</p>
+          <p className="muted small">★ = changed from the recommendation.</p>
         </>
       )}
       {applied && (
         <>
           <h3>B_max</h3>
           <p className="wb-big">{usd(applied.derived.maxBorrowUsd)}</p>
-          <p className="muted small">{L('the most anyone can borrow against this token', 'bu token karşılığında herkesin alabileceği en yüksek borç')}</p>
-          {applied.errors.length > 0 && <p className="error small">{L(`${applied.errors.length} parameter error${applied.errors.length === 1 ? '' : 's'}: fix them in step 2.`, `${applied.errors.length} parametre hatası: 2. adımda düzelt.`)}</p>}
+          <p className="muted small">the most anyone can borrow against this token</p>
+          {applied.errors.length > 0 && <p className="error small">{`${applied.errors.length} parameter error${applied.errors.length === 1 ? '' : 's'}: fix them in step 2.`}</p>}
         </>
       )}
       {sim && (
         <>
-          <h3>{L('Stress test', 'Stres testi')}</h3>
+          <h3>Stress test</h3>
           <p className="small">
-            {L(`${SCENARIO_COUNT} scenarios run. YieldBlox replay: ${borrow('yieldblox-raw') !== null ? usd(borrow('yieldblox-raw')!) : '–'} borrowed without the adapter, ${borrow('yieldblox-aegis-typical-band') !== null ? usd(borrow('yieldblox-aegis-typical-band')!) : '–'} with it.`, `${SCENARIO_COUNT} senaryo çalıştı. YieldBlox yeniden oynatımı: adaptörsüz ${borrow('yieldblox-raw') !== null ? usd(borrow('yieldblox-raw')!) : '–'}, adaptörle ${borrow('yieldblox-aegis-typical-band') !== null ? usd(borrow('yieldblox-aegis-typical-band')!) : '–'} borçlanıldı.`)}
+            {`${SCENARIO_COUNT} scenarios run. YieldBlox replay: ${borrow('yieldblox-raw') !== null ? usd(borrow('yieldblox-raw')!) : '–'} borrowed without the adapter, ${borrow('yieldblox-aegis-typical-band') !== null ? usd(borrow('yieldblox-aegis-typical-band')!) : '–'} with it.`}
           </p>
         </>
       )}
@@ -789,35 +779,34 @@ function download(name: string, mime: string, text: string): boolean {
 
 function ReportPanel(props: { card: RiskCard; cardSource: 'live' | 'saved'; report: RiskReport; applied: Applied; edits: EditStrings; assumptions: Assumptions; sim: Sim }) {
   const announce = useAnnounce();
-  const L = useL();
   const make = () =>
     buildReport({ card: props.card, cardSource: props.cardSource, recommended: props.report, applied: props.applied, edits: props.edits, assumptions: props.assumptions, sim: props.sim, generatedAt: new Date().toISOString() });
   return (
     <div className="panel">
-      <h2>{L('Report', 'Rapor')}</h2>
-      <p className="muted">{L('The risk card, every recommended parameter with its reason, your changes, B_max, the stress-test results, the date and the data sources.', 'Risk kartı, gerekçesiyle her önerilen parametre, değişikliklerin, B_max, stres testi sonuçları, tarih ve veri kaynakları.')}</p>
+      <h2>Report</h2>
+      <p className="muted">The risk card, every recommended parameter with its reason, your changes, B_max, the stress-test results, the date and the data sources.</p>
       <div className="row">
         <button
           type="button"
           className="primary"
           onClick={() => {
             const r = make();
-            if (download(reportFileName(r, 'json'), 'application/json', JSON.stringify(r, null, 2))) announce(L('JSON report downloaded', 'JSON rapor indirildi'));
+            if (download(reportFileName(r, 'json'), 'application/json', JSON.stringify(r, null, 2))) announce('JSON report downloaded');
           }}
         >
-          {L('Download report (JSON)', 'Raporu indir (JSON)')}
+          Download report (JSON)
         </button>
         <button
           type="button"
           onClick={() => {
             const r = make();
-            if (download(reportFileName(r, 'html'), 'text/html', reportHtml(r))) announce(L('Printable report downloaded', 'Yazdırılabilir rapor indirildi'));
+            if (download(reportFileName(r, 'html'), 'text/html', reportHtml(r))) announce('Printable report downloaded');
           }}
         >
-          {L('Download printable report (HTML)', 'Yazdırılabilir raporu indir (HTML)')}
+          Download printable report (HTML)
         </button>
       </div>
-      <p className="muted small">{L('Open the HTML file and use your browser\'s Print → Save as PDF.', 'HTML dosyasını aç ve tarayıcının Yazdır → PDF olarak kaydet seçeneğini kullan.')}</p>
+      <p className="muted small">Open the HTML file and use your browser's Print → Save as PDF.</p>
       <p className="grade-note">{REPORT_DISCLAIMER}</p>
     </div>
   );

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { readDoc, render } from '../../lib/markdown';
-import { A } from '../../components/A.tsx';
 
 export const metadata: Metadata = { title: 'Design decisions · AegisFi' };
 
@@ -8,7 +7,7 @@ export const metadata: Metadata = { title: 'Design decisions · AegisFi' };
 export default function DecisionsPage() {
   return (
     <main id="main" tabIndex={-1} className="method">
-      <A className="method-back" href="/">← AegisFi</A>
+      <a className="method-back" href="/">← AegisFi</a>
       {render(readDoc('decisions', 'README.md'))}
     </main>
   );

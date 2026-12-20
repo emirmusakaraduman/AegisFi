@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { readDoc, render } from '../../lib/markdown';
-import { A } from '../../components/A.tsx';
 
 export const metadata: Metadata = { title: 'How the pool grade is computed · AegisFi' };
 
@@ -8,7 +7,7 @@ export const metadata: Metadata = { title: 'How the pool grade is computed · Ae
 export default function MethodologyPage() {
   return (
     <main id="main" tabIndex={-1} className="method">
-      <A className="method-back" href="/">← AegisFi</A>
+      <a className="method-back" href="/">← AegisFi</a>
       {render(readDoc('architecture', 'METHODOLOGY.md'))}
     </main>
   );

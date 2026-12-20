@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { PROOF, STATUS_LABEL, proofDate, testHref } from '../../lib/proof';
-import { A } from '../../components/A.tsx';
 
 export const metadata: Metadata = { title: 'What the tests show · AegisFi' };
 
@@ -10,7 +9,7 @@ export default function ProofPage() {
   const r = PROOF;
   return (
     <main id="main" tabIndex={-1} className="method proof-page">
-      <A className="method-back" href="/#proof-title">← AegisFi</A>
+      <a className="method-back" href="/#proof-title">← AegisFi</a>
       <h1>What the tests show</h1>
       <p>
         Each statement on the home page is asserted by the tests listed under it. The badges come from the last run of{' '}

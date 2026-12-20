@@ -2,11 +2,10 @@
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BrandReplay, BrandVideo } from './BrandVideo.tsx';
 import { PROOF, proofDate } from '../lib/proof.ts';
-import { fmt, useI18n, useT, type Lang } from '../lib/i18n.tsx';
+import { fmt, useT } from '../lib/i18n.tsx';
 import { REPO_URL, usd } from '../lib/site.ts';
 import type { LandingData } from '../lib/landing-data.ts';
 import { GradeInfo } from './ScanScreen.tsx';
-import { A } from './A.tsx';
 
 /** Yellow bubble with an arrow, the trailing mark of every call-to-action pill. */
 export function CtaArrow() {
@@ -42,20 +41,6 @@ function Disclosure({ label, children, className = '' }: { label: string; childr
       <div id={id} hidden={!open} className="disc-body">
         {children}
       </div>
-    </div>
-  );
-}
-
-/** EN / TR switch; the choice is kept in localStorage by the provider. */
-export function LangSwitch() {
-  const { lang, setLang, s } = useI18n();
-  return (
-    <div className="lang-switch" role="group" aria-label={s.nav.language}>
-      {(['en', 'tr'] as Lang[]).map((l) => (
-        <button key={l} type="button" aria-pressed={lang === l} className={lang === l ? 'on' : ''} lang={l} onClick={() => setLang(l)}>
-          {l.toUpperCase()}
-        </button>
-      ))}
     </div>
   );
 }
@@ -141,7 +126,7 @@ export function ProofBar({ data }: { data: LandingData }) {
       </dl>
       <p>
         {fmt(s.proofBar.last, { date: proofDate(PROOF), env: PROOF.environment === 'ci' ? s.trust.ci : s.trust.local })} ·{' '}
-        <A href="/proof">{s.proofBar.see} →</A>
+        <a href="/proof">{s.proofBar.see} →</a>
       </p>
     </section>
   );
@@ -243,7 +228,7 @@ export function HowItWorks({ scenarioCount }: { scenarioCount: number }) {
             <div id={`how-panel-${i}`} role="region" aria-labelledby={`how-btn-${i}`} hidden={!isOpen} className="how-body">
               <p>{s.more}</p>
               {i < 4 ? (
-                <A href={`/workbench?step=${i + 1}`}>{h.tryIt}</A>
+                <a href={`/workbench?step=${i + 1}`}>{h.tryIt}</a>
               ) : monitorDoc ? (
                 <a href={monitorDoc} target="_blank" rel="noopener noreferrer">
                   {h.monitorDocs}
@@ -329,9 +314,9 @@ function DecisionTag({ tag }: { tag: string }) {
         <span key={p}>
           {i > 0 ? ' · ' : ''}
           {/^D\d+$/.test(p) ? (
-            <A className="decision-link" href={`/decisions/${p.toLowerCase()}`} title={`Design decision ${p}`}>
+            <a className="decision-link" href={`/decisions/${p.toLowerCase()}`} title={`Design decision ${p}`}>
               {p}
-            </A>
+            </a>
           ) : (
             p
           )}
@@ -412,7 +397,7 @@ export function Trust() {
           ))}
         </div>
         <p className="diff-more">
-          <A href="/decisions">{s.allDecisions}</A> · <A href="/pools">{s.poolTable}</A> · <A href="/guard">{s.adminHandover}</A>
+          <a href="/decisions">{s.allDecisions}</a> · <a href="/pools">{s.poolTable}</a> · <a href="/guard">{s.adminHandover}</a>
         </p>
       </div>
 
@@ -444,9 +429,9 @@ export function Trust() {
                 </span>
                 <span className="svc-mod">{c.suite}</span>
                 <cite>{c.source}</cite>
-                <A className="proof-link" href={`/proof#${c.id}`}>
+                <a className="proof-link" href={`/proof#${c.id}`}>
                   {c.tests.length === 1 ? s.seeTest : fmt(s.seeTests, { n: c.tests.length })}
-                </A>
+                </a>
               </figcaption>
             </figure>
           ))}
@@ -466,14 +451,14 @@ export function Closing() {
         {s.title1} <span className="hero-title-em">{s.em}</span>
       </h2>
       <div className="hero-cta">
-        <A className="cta solid" href="/workbench">
+        <a className="cta solid" href="/workbench">
           {s.open}
           <CtaArrow />
-        </A>
-        <A className="cta" href="/workbench?tab=scan">
+        </a>
+        <a className="cta" href="/workbench?tab=scan">
           {s.scan}
           <CtaArrow />
-        </A>
+        </a>
       </div>
     </section>
   );
@@ -509,14 +494,14 @@ export function SiteFooter() {
               GitHub
             </a>
           )}
-          <A href="/decisions">{s.decisions}</A>
-          <A href="/methodology">{s.methodology}</A>
+          <a href="/decisions">{s.decisions}</a>
+          <a href="/methodology">{s.methodology}</a>
           {REPO_URL && (
             <a href={`${REPO_URL}/blob/main/docs/security/THREAT-MODEL.md`} target="_blank" rel="noopener noreferrer">
               {s.threat}
             </a>
           )}
-          <A href="/proof">{s.proof}</A>
+          <a href="/proof">{s.proof}</a>
         </div>
       </div>
       <p className="foot-base">{s.base1}</p>

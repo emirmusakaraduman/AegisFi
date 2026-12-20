@@ -16,7 +16,6 @@ export interface DeploymentItem {
   key: string;
   /** Readable name for the row heading (the key is a code name from the deployment file). */
   name: string;
-  nameTr: string;
   kind: 'contract' | 'account';
   id: string;
   /** What it is, from the deployment file. */
@@ -39,16 +38,16 @@ export interface DeploymentView {
 type Raw = { design?: string; contracts?: Record<string, { id?: string; source?: string; createTx?: string }>; accounts?: Record<string, { id?: string; role?: string }> };
 
 /** Row headings for the keys of artifacts/deployment.json; an unknown key shows as it is. */
-export const NAMES: Record<string, [string, string]> = {
-  guardedPool: ['Guarded Blend pool', 'Korumalı Blend havuzu'],
-  aegisAdapter: ['AegisFi adapter', 'AegisFi adaptörü'],
-  poolGuard: ['Pool guard', 'Havuz bekçisi (pool guard)'],
-  mockSourceOracle: ['Mock price oracle', 'Mock fiyat oracle\'ı'],
-  mockNavOracle: ['Mock NAV oracle', 'Mock NAV oracle\'ı'],
-  adapterAdminMultisig: ['Admin multisig', 'Admin multisig'],
-  guardian: ['Guardian', 'Guardian'],
+export const NAMES: Record<string, string> = {
+  guardedPool: 'Guarded Blend pool',
+  aegisAdapter: 'AegisFi adapter',
+  poolGuard: 'Pool guard',
+  mockSourceOracle: 'Mock price oracle',
+  mockNavOracle: 'Mock NAV oracle',
+  adapterAdminMultisig: 'Admin multisig',
+  guardian: 'Guardian',
 };
-const nameOf = (key: string): [string, string] => NAMES[key] ?? [key, key];
+const nameOf = (key: string): string => NAMES[key] ?? key;
 
 const ORDER = ['guardedPool', 'aegisAdapter', 'poolGuard', 'mockSourceOracle', 'mockNavOracle'];
 
@@ -66,10 +65,10 @@ export function deploymentItems(raw: Raw): DeploymentItem[] {
     const id = contracts[key]?.id;
     const tx = contracts[key]?.createTx;
     const createTx = typeof tx === 'string' && /^[0-9a-f]{64}$/.test(tx) ? { hash: tx, url: `${EXPLORER}/tx/${tx}` } : null;
-    if (typeof id === 'string' && StrKey.isValidContract(id)) items.push({ key, name: nameOf(key)[0], nameTr: nameOf(key)[1], kind: 'contract', id, role: brief(contracts[key]?.source), url: `${EXPLORER}/contract/${id}`, createTx });
+    if (typeof id === 'string' && StrKey.isValidContract(id)) items.push({ key, name: nameOf(key), kind: 'contract', id, role: brief(contracts[key]?.source), url: `${EXPLORER}/contract/${id}`, createTx });
   }
   for (const [key, a] of Object.entries(raw.accounts ?? {})) {
-    if (typeof a?.id === 'string' && StrKey.isValidEd25519PublicKey(a.id)) items.push({ key, name: nameOf(key)[0], nameTr: nameOf(key)[1], kind: 'account', id: a.id, role: a.role ?? '', url: `${EXPLORER}/account/${a.id}`, createTx: null });
+    if (typeof a?.id === 'string' && StrKey.isValidEd25519PublicKey(a.id)) items.push({ key, name: nameOf(key), kind: 'account', id: a.id, role: a.role ?? '', url: `${EXPLORER}/account/${a.id}`, createTx: null });
   }
   return items;
 }

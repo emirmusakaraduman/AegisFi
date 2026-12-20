@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { decisionIds, readDoc, render } from '../../../lib/markdown';
-import { A } from '../../../components/A.tsx';
 
 export const dynamicParams = false;
 
@@ -24,7 +23,7 @@ export default async function DecisionPage({ params }: Props) {
   if (!id) notFound();
   return (
     <main id="main" tabIndex={-1} className="method">
-      <A className="method-back" href="/decisions">← All decisions</A>
+      <a className="method-back" href="/decisions">← All decisions</a>
       {render(readDoc('decisions', `${id}.md`))}
     </main>
   );

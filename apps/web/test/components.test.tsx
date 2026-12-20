@@ -9,12 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BarChart } from '../components/BarChart.tsx';
 import { calmScreen, dustDensity } from '../components/Starfield.tsx';
 import { ErrorState, Skeleton } from '../components/states.tsx';
-import { LangProvider } from '../lib/i18n.tsx';
 
 afterEach(() => cleanup());
 
-const en = (ui: React.ReactElement) => render(<LangProvider initialLang="en">{ui}</LangProvider>);
-const tr = (ui: React.ReactElement) => render(<LangProvider initialLang="tr">{ui}</LangProvider>);
+const en = (ui: React.ReactElement) => render(ui);
 
 describe('BarChart', () => {
   const fmt = (v: number) => `$${v}`;
@@ -31,10 +29,10 @@ describe('BarChart', () => {
     en(<BarChart title="t" rows={[{ label: 'a', values: { aegis: 1, raw: 50 } }]} format={fmt} max={10} />);
     expect(screen.getByText(/clipped/)).toBeTruthy();
   });
-  it('shows a note instead of a missing value, in Turkish too', () => {
-    tr(<BarChart title="t" rows={[{ label: 'a', values: { aegis: null }, notes: { aegis: 'None: borrowing halted' } }]} format={fmt} />);
+  it('shows a note instead of a missing value', () => {
+    en(<BarChart title="t" rows={[{ label: 'a', values: { aegis: null }, notes: { aegis: 'None: borrowing halted' } }]} format={fmt} />);
     expect(screen.getByText('None: borrowing halted')).toBeTruthy();
-    expect(screen.getAllByText(/AegisFi adaptörü/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/AegisFi adapter/).length).toBeGreaterThan(0);
   });
 });
 
@@ -46,9 +44,9 @@ describe('states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledOnce();
   });
-  it('Skeleton is announced as loading, in the page language', () => {
-    tr(<Skeleton />);
-    expect(screen.getByRole('status').textContent).toContain('Yükleniyor');
+  it('Skeleton is announced as loading', () => {
+    en(<Skeleton />);
+    expect(screen.getByRole('status').textContent).toContain('Loading');
   });
 });
 

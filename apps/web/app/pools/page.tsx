@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { HISTORY_WEEKS, POOL_TABLE, TABLE_STALE_DAYS, shortId, tableDate, usd } from '../../lib/pool-table';
-import { A } from '../../components/A.tsx';
 
 export const metadata: Metadata = { title: 'Blend pool safety table · AegisFi' };
 
@@ -10,7 +9,7 @@ export default function PoolsPage() {
   const staleDays = TABLE_STALE_DAYS;
   return (
     <main id="main" tabIndex={-1} className="method pools-page">
-      <A className="method-back" href="/">← AegisFi</A>
+      <a className="method-back" href="/">← AegisFi</a>
       <h1>Blend pool safety table</h1>
       <blockquote className="pools-disclaimer">
         <strong>Disclaimer.</strong> {t.disclaimer}

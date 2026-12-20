@@ -8,7 +8,6 @@ import { AttackStory, Closing, CtaArrow, HeroCard, HowItWorks, LessonNumbers, Pr
 import type { LandingData } from '../lib/landing-data.ts';
 import { EXAMPLE_ASSUMPTIONS } from '../lib/workbench-state.ts';
 import { fmt, useT } from '../lib/i18n.tsx';
-import { A } from '../components/A.tsx';
 
 
 
@@ -62,18 +61,18 @@ export default function Home({ landing }: { landing: LandingData }) {
             </h1>
             <p className="hero-sub">{s.hero.sub}</p>
             <div className="hero-cta">
-              <A className="cta solid" href="/workbench">
+              <a className="cta solid" href="/workbench">
                 {s.hero.start}
                 <CtaArrow />
-              </A>
-              <A className="cta" href="/workbench?tab=scan">
+              </a>
+              <a className="cta" href="/workbench?tab=scan">
                 {s.hero.scan}
                 <CtaArrow />
-              </A>
+              </a>
             </div>
             <p className="hero-honest">{s.hero.honest}</p>
             <p className="hero-demo">
-              <A href="/workbench?demo=1">{s.hero.demo} →</A>
+              <a href="/workbench?demo=1">{s.hero.demo} →</a>
             </p>
           </div>
           <HeroCard data={landing} />
@@ -106,10 +105,10 @@ export default function Home({ landing }: { landing: LandingData }) {
             <div className="formula">
               <span>B_max</span> = supply_cap × price_ceiling × c_factor
             </div>
-            <A className="cta" href="/workbench?demo=1">
+            <a className="cta" href="/workbench?demo=1">
               {s.lesson.replay}
               <CtaArrow />
-            </A>
+            </a>
           </article>
           <figure className="lesson-art">
             <div className="chart-bar">

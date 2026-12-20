@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { BACKSTOP_DEPOSIT_LP, expectedGuardTx, expectedSetupTx, type SetupContext } from '../lib/tx-expect.ts';
 import { MAX_FEE_STROOPS, verifyPreparedTx } from '../lib/verify-tx.ts';
 import { refusalMessage } from '../components/sign-verified.ts';
-import { DICTS } from '../lib/i18n.tsx';
+import { en } from '../lib/i18n.tsx';
 
 const USER = Keypair.random().publicKey();
 const OTHER_ACCOUNT = Keypair.random().publicKey();
@@ -135,9 +135,8 @@ describe('verifyPreparedTx: the guard page', () => {
 });
 
 describe('the refusal message', () => {
-  it('names the problem in English and Turkish', () => {
+  it('names the problem', () => {
     const r = { ok: false as const, code: 'contract' as const, detail: 'x' };
-    expect(refusalMessage(DICTS.en.txCheck, r)).toMatch(/Not signed.*another contract/);
-    expect(refusalMessage(DICTS.tr.txCheck, r)).toMatch(/İmzalanmadı.*başka bir kontratı/);
+    expect(refusalMessage(en.txCheck, r)).toMatch(/Not signed.*another contract/);
   });
 });

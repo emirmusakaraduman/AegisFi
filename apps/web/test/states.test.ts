@@ -3,27 +3,25 @@ import { explain } from '../components/states.tsx';
 
 describe('explain: raw errors become what happened and what to do', () => {
   const cases: [string, string][] = [
-    ['HTTP 429 Too Many Requests', 'sınırlıyor'],
-    ['TypeError: Failed to fetch', 'Ağa ulaşılamadı'],
-    ['Freighter is not installed', 'Freighter kullanılamıyor'],
-    ['Switch Freighter to testnet network', 'yanlış ağda'],
-    ['421 unknown host', 'izin verilmiyor'],
-    ['400 asset not found', 'kabul edilmedi'],
-    ['kaboom', 'ters gitti'],
+    ['HTTP 429 Too Many Requests', 'rate'],
+    ['TypeError: Failed to fetch', 'reach'],
+    ['Freighter is not installed', 'Freighter'],
+    ['Freighter is on PUBLIC. Switch it to testnet', 'wrong network'],
+    ['421 unknown host', 'not allowed'],
+    ['400 asset not found', 'input'],
+    ['kaboom', 'wrong'],
   ];
-  for (const [raw, tr] of cases) {
-    it(`"${raw}" has Turkish and English wording`, () => {
-      const t = explain(raw, 'tr');
-      const e = explain(raw, 'en');
-      expect(t.title).toContain(tr);
-      expect(t.hint.length).toBeGreaterThan(10);
-      expect(e.title).not.toBe(t.title);
+  for (const [raw, word] of cases) {
+    it(`"${raw}" gets a plain title and a hint`, () => {
+      const e = explain(raw);
+      expect(e.title.toLowerCase()).toContain(word.toLowerCase());
+      expect(e.hint.length).toBeGreaterThan(10);
     });
   }
 
   it('never echoes the raw message into the title or hint', () => {
     const raw = 'secret-looking-token-SABCDEF';
-    const r = explain(raw, 'tr');
+    const r = explain(raw);
     expect(r.title + r.hint).not.toContain(raw);
   });
 });

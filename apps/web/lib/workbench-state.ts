@@ -206,13 +206,6 @@ export async function restoreCard<C extends { input: string }>(
 
 /* ---------------------------------------------------------------- Demo */
 
-export const DEMO_STEPS_TR = [
-  { title: 'Kayıtlı USTRY kartı yüklendi', text: 'Analyzer\'ın USTRY için mainnet kartı: ihraççı yetkileri, piyasalar ve oracle fiyatı.' },
-  { title: 'Parametreler önerildi', text: 'Risk motoru kartı, her biri gerekçeli Blend ve adaptör parametrelerine çevirir.' },
-  { title: 'Stres testi çalıştı, önce YieldBlox', text: '22 Şubat 2026 saldırısı adaptörle ve adaptörsüz yeniden oynatılır.' },
-  { title: 'Deploy cüzdanını bekliyor', text: 'Deploy cüzdanında imzalanır. Demo burada durur: AegisFi senin yerine asla imzalamaz.' },
-] as const;
-
 export const DEMO_STEPS = [
   { title: 'Saved USTRY card loaded', text: 'The analyzer’s mainnet card for USTRY: issuer powers, markets and the oracle price.' },
   { title: 'Parameters proposed', text: 'The risk engine turns the card into Blend and adapter parameters, each with its reason.' },
@@ -232,11 +225,10 @@ export function demoNextStep(current: number, ready: { card: boolean; params: bo
 }
 
 /** Why a step is locked, for the stepper ("" = open). */
-export function lockReason(step: number, ready: { card: boolean; classConfirmed: boolean; params: boolean }, lang: 'en' | 'tr' = 'en'): string {
-  const L = (en: string, tr: string) => (lang === 'tr' ? tr : en);
+export function lockReason(step: number, ready: { card: boolean; classConfirmed: boolean; params: boolean }): string {
   if (step === 0) return '';
-  if (!ready.card) return L('Analyze a token first', 'Önce bir token analiz et');
-  if (!ready.classConfirmed) return L('Confirm the asset class first', 'Önce varlık sınıfını onayla');
-  if (step >= 2 && !ready.params) return L('Review the parameters first', 'Önce parametreleri gözden geçir');
+  if (!ready.card) return 'Analyze a token first';
+  if (!ready.classConfirmed) return 'Confirm the asset class first';
+  if (step >= 2 && !ready.params) return 'Review the parameters first';
   return '';
 }

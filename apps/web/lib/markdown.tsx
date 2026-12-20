@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReactNode } from 'react';
-import { A } from '../components/A.tsx';
+
 
 /** A file under the repository's docs/ folder (the dev server runs in apps/web, a standalone build may copy docs/ next to it). */
 export function readDoc(...parts: string[]): string {
@@ -33,7 +33,7 @@ function withDecisionLinks(text: string, key: number): ReactNode {
   const known = new Set(decisionIds());
   const parts = text.split(/\b(D\d{1,2})\b/g);
   if (parts.length === 1) return text;
-  return parts.map((p, j) => (j % 2 === 1 && known.has(p) ? <A key={`${key}-${j}`} href={decisionHref(p)}>{p}</A> : p));
+  return parts.map((p, j) => (j % 2 === 1 && known.has(p) ? <a key={`${key}-${j}`} href={decisionHref(p)}>{p}</a> : p));
 }
 
 /** Inline markdown: `code`, **bold**, *italic*; decision ids become links. */

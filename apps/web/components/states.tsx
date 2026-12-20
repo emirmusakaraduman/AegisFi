@@ -1,11 +1,11 @@
 'use client';
 // The three states every workbench screen has besides "data": nothing yet, loading, failed.
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import { DICTS, useI18n } from '../lib/i18n.tsx';
+import { en, useT } from '../lib/i18n.tsx';
 
 /** Placeholder blocks in the shape of the content that is coming (not a spinner). */
 export function Skeleton({ lines = 3, label }: { lines?: number; label?: string }) {
-  const s = useI18n().s.states;
+  const s = useT().states;
   return (
     <div className="skeleton" role="status" aria-busy="true" aria-live="polite">
       <span className="sr-only">{label ?? s.loading}…</span>
@@ -34,9 +34,9 @@ export function EmptyState({ title, children, action }: { title: string; childre
 }
 
 /** A raw error message turned into what happened and what to do; the raw text stays under Details. */
-export function explain(raw: string, lang: 'en' | 'tr' = 'en'): { title: string; hint: string } {
+export function explain(raw: string): { title: string; hint: string } {
   const m = raw.toLowerCase();
-  const e = DICTS[lang].states.errors;
+  const e = en.states.errors;
   if (/429|rate limit|too many/.test(m)) return e.rate;
   if (/freighter is on|switch (it|freighter) to testnet/.test(m)) return e.wrongNetwork;
   if (/failed to fetch|network|fetch failed|econn|enotfound|timeout|timed out|504|502|503|unreachable|abort/.test(m)) return e.unreachable;
@@ -47,9 +47,8 @@ export function explain(raw: string, lang: 'en' | 'tr' = 'en'): { title: string;
 }
 
 export function ErrorState({ error, onRetry, retryLabel, extra }: { error: string; onRetry?: () => void; retryLabel?: string; extra?: ReactNode }) {
-  const { lang, s: dict } = useI18n();
-  const s = dict.states;
-  const e = explain(error, lang);
+  const s = useT().states;
+  const e = explain(error);
   return (
     <div className="error-state" role="alert">
       <h3>{e.title}</h3>

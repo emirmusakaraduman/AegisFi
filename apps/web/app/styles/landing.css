@@ -123,11 +123,6 @@
 .foot-cols { display: grid; gap: 24px 32px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.18); font-size: var(--fs-base); grid-template-columns: 2fr 1fr 1fr; }
 @media (max-width: 760px) { .foot-cols { grid-template-columns: 1fr 1fr; } .foot-cols > div:first-child { grid-column: 1 / -1; } }
 
-/* EN / TR switch */
-.lang-switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-pill); overflow: hidden; }
-.lang-switch button { border: 0; border-radius: 0; padding: 3px 10px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.08em; color: var(--text-2); }
-.lang-switch button.on { background: var(--gold); color: var(--on-accent); }
-.lang-switch button:hover:not(:disabled):not(.on) { background: rgba(255, 255, 255, 0.08); }
 @media (max-width: 760px) { .site-nav { gap: 8px; padding-left: 14px; padding-right: 14px; } .site-links { gap: 8px; } .site-links .net-pill { padding: 2px 8px; font-size: 10.5px; letter-spacing: 0.06em; } .brand { font-size: 19px; gap: 8px; } .brand img { width: 119px; height: 30px; } }
 .lesson-grid > * { min-width: 0; }
 .chart-bar .svc-mod { white-space: normal; }

@@ -16,23 +16,9 @@ export interface SigningSummary {
   headline: string;
 }
 
-/** Turkish step titles by step id; a step without one keeps its English title. */
-export const STEP_TITLES_TR: Record<string, string> = {
-  fund: 'Hesabını test ağı XLM\'i ile doldur',
-  deploy: 'Havuzu kur: oracle = AegisFi adaptörü, admin sensin',
-  'queue-usdc': 'USDC rezervini kuyruğa al',
-  'set-usdc': 'USDC rezervini ayarla',
-  'queue-rwa': 'RWA rezervini kuyruğa al',
-  'set-rwa': 'RWA rezervini ayarla',
-  'fund-lp': 'Backstop için BLND:USDC LP tokenleri al',
-  deposit: 'LP\'yi backstop\'a yatır (etkinleşme eşiği)',
-  authorize: 'İhraççı havuzun RWA tutmasına izin verir',
-  activate: 'Havuzu etkinleştir',
-};
-
-export function signingSummary(steps: readonly SigningStep[], done: ReadonlySet<string> = new Set(), lang: 'en' | 'tr' = 'en'): SigningSummary {
+export function signingSummary(steps: readonly SigningStep[], done: ReadonlySet<string> = new Set()): SigningSummary {
   const open = steps.filter((s) => !done.has(s.id));
-  const title = (s: SigningStep) => (lang === 'tr' ? (STEP_TITLES_TR[s.id] ?? s.title) : s.title);
+  const title = (s: SigningStep) => s.title;
   const pick = (by: SigningStep['by']) => open.filter((s) => s.by === by).map(title);
   const wallet = pick('wallet');
   const n = wallet.length;
@@ -40,13 +26,6 @@ export function signingSummary(steps: readonly SigningStep[], done: ReadonlySet<
     wallet,
     service: pick('service'),
     friendbot: pick('friendbot'),
-    headline:
-      lang === 'tr'
-        ? n === 0
-          ? 'Cüzdanının imzalayacağı bir şey kalmadı.'
-          : `Cüzdanından ${n} işlemi tek tek imzalaması istenecek.`
-        : n === 0
-          ? 'Nothing is left for your wallet to sign.'
-          : `Your wallet will be asked to sign ${n} transaction${n === 1 ? '' : 's'}, one at a time.`,
+    headline: n === 0 ? 'Nothing is left for your wallet to sign.' : `Your wallet will be asked to sign ${n} transaction${n === 1 ? '' : 's'}, one at a time.`,
   };
 }

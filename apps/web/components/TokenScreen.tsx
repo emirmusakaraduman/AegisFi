@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import type { RiskCard } from '@aegisfi/analyzer';
-import { useL } from '../lib/i18n.tsx';
 import { errorText, get, post } from './api.ts';
 import { num, pct, price, short, usd } from './format.ts';
 import { Plain } from './Plain.tsx';
@@ -23,12 +22,8 @@ export function analyzeBody(form: TokenForm) {
 }
 
 const CLASS_HINT = 'Sets how the price band is built: NAV-priced or market-priced.';
-const CLASS_HINT_TR = 'Fiyat bandının nasıl kurulacağını belirler: NAV\'a göre mi, piyasaya göre mi.';
 const LIQUIDATOR_NOTE = "Without this, liquidators can't receive the collateral and bad debt can build up.";
-const LIQUIDATOR_NOTE_TR = 'Bu olmadan likidatörler teminatı alamaz ve kötü borç birikebilir.';
 const NETWORK_NOTE = 'Analysis uses live mainnet data; the pool is deployed on testnet with a mock copy of the token.';
-const NETWORK_NOTE_TR = 'Analiz canlı mainnet verisini kullanır; havuz testnet\'e tokenin sahte bir kopyasıyla kurulur.';
-
 /**
  * The asset class is the user's: a stellar.toml suggestion or the default must
  * be confirmed (or changed, which confirms it) before the parameters step.
@@ -50,13 +45,12 @@ function verifiedBySep1(card: RiskCard | null, asset: string | undefined): boole
 }
 
 function Verified({ card }: { card: RiskCard }) {
-  const L = useL();
   return (
     <span
       className="verified"
-      title={L(`${card.sep1?.homeDomain ?? 'The issuer'}'s stellar.toml lists ${card.token.code ?? 'this token'} with this issuer. The issuer publishes that file itself: it ties the token to a web domain, it is not an independent check.`, `${card.sep1?.homeDomain ?? 'İhraççı'} stellar.toml dosyası ${card.token.code ?? 'bu token'} için bu ihraççıyı listeler. Dosyayı ihraççının kendisi yayımlar: tokeni bir web alan adına bağlar, bağımsız bir doğrulama değildir.`)}
+      title={`${card.sep1?.homeDomain ?? 'The issuer'}'s stellar.toml lists ${card.token.code ?? 'this token'} with this issuer. The issuer publishes that file itself: it ties the token to a web domain, it is not an independent check.`}
     >
-      {L(`✓ issuer-declared in ${card.sep1?.homeDomain ?? 'its'} stellar.toml`, `✓ ihraççı ${card.sep1?.homeDomain ?? 'kendi'} stellar.toml dosyasında bildirdi`)}
+      {`✓ issuer-declared in ${card.sep1?.homeDomain ?? 'its'} stellar.toml`}
     </span>
   );
 }
@@ -94,20 +88,19 @@ export function TokenScreen({
   const [error, setError] = useState<string | null>(null);
 
   const announce = useAnnounce();
-  const L = useL();
   const [lastRun, setLastRun] = useState<(() => Promise<RiskCard>) | null>(null);
   const run = async (fn: () => Promise<RiskCard>, source: 'live' | 'saved' = 'live') => {
     setBusy(true);
     setError(null);
     setLastRun(() => fn);
-    announce(L('Analyzing the token', 'Token analiz ediliyor'));
+    announce('Analyzing the token');
     try {
       const c = await fn();
       setCard(c, source);
-      announce(L(`Risk card ready: ${c.verdict.status.replaceAll('_', ' ').toLowerCase()}`, `Risk kartı hazır: ${c.verdict.status.replaceAll('_', ' ').toLowerCase()}`));
+      announce(`Risk card ready: ${c.verdict.status.replaceAll('_', ' ').toLowerCase()}`);
     } catch (e) {
       setError(errorText(e));
-      announce(L('The analysis failed', 'Analiz başarısız oldu'));
+      announce('The analysis failed');
     } finally {
       setBusy(false);
     }
@@ -116,47 +109,47 @@ export function TokenScreen({
   return (
     <section>
       <div className="panel">
-        <h2>{L('1 · Choose a token', '1 · Token seç')}</h2>
-        <p className="muted">{L('The analyzer reads the issuer, the Stellar Asset Contract, order books, AMMs and the oracle price. It only reads; nothing is signed.', 'Analyzer ihraççıyı, Stellar Asset Contract\'ı, emir defterlerini, AMM\'leri ve oracle fiyatını okur. Yalnızca okur; hiçbir şey imzalanmaz.')}</p>
-        <p className="note-line">{L(NETWORK_NOTE, NETWORK_NOTE_TR)}</p>
+        <h2>1 · Choose a token</h2>
+        <p className="muted">The analyzer reads the issuer, the Stellar Asset Contract, order books, AMMs and the oracle price. It only reads; nothing is signed.</p>
+        <p className="note-line">{NETWORK_NOTE}</p>
         <div className="form-grid">
           <label>
-            {L('Network', 'Ağ')}
+            Network
             <select value={form.network} onChange={(e) => {
                 // A card read for another network no longer describes this input.
                 setCard(null);
                 setForm({ ...form, network: e.target.value as TokenForm['network'] });
               }}>
-              <option value="mainnet">{L('Mainnet (read only)', 'Mainnet (salt okunur)')}</option>
+              <option value="mainnet">Mainnet (read only)</option>
               <option value="testnet">Testnet</option>
             </select>
           </label>
           <label className="wide">
-            {L('Asset', 'Varlık')}
+            Asset
             <input
               value={form.asset}
               onChange={(e) => {
                 setCard(null);
                 setForm({ ...form, asset: e.target.value });
-              }} placeholder={L('USTRY:G... or C...', 'USTRY:G... ya da C...')} spellCheck={false} />
+              }} placeholder={'USTRY:G... or C...'} spellCheck={false} />
           </label>
           <label>
-            {L('Asset class', 'Varlık sınıfı')}
+            Asset class
             <select value={form.assetClass} onChange={(e) => setForm({ ...form, assetClass: e.target.value })}>
-              <option value="">{L('suggest from stellar.toml', 'stellar.toml\'dan öner')}</option>
+              <option value="">suggest from stellar.toml</option>
               {ASSET_CLASSES.map((c) => (
                 <option key={c} value={c}>
                   {c.replaceAll('_', ' ')}
                 </option>
               ))}
             </select>
-            <span className="field-hint">{L(CLASS_HINT, CLASS_HINT_TR)}</span>
+            <span className="field-hint">{CLASS_HINT}</span>
           </label>
         </div>
         <div className="checks">
           <label className="check">
             <input id="in-adapter" type="checkbox" checked={form.usesAegisAdapter} onChange={(e) => setForm({ ...form, usesAegisAdapter: e.target.checked })} />
-            {L('The pool prices this token through the AegisFi adapter', 'Havuz bu tokeni AegisFi adaptörü üzerinden fiyatlar')}
+            The pool prices this token through the AegisFi adapter
           </label>
         </div>
         <div className="row">
@@ -171,21 +164,21 @@ export function TokenScreen({
         </div>
         <div className="row actions">
           <button type="button" className={offline ? '' : 'primary'} disabled={busy} onClick={() => run(() => post<RiskCard>('/api/analyze', analyzeBody(form)))}>
-            {busy ? L('Analyzing…', 'Analiz ediliyor…') : L('Analyze', 'Analiz et')}
+            {busy ? 'Analyzing…' : 'Analyze'}
           </button>
-          <button type="button" className={offline ? 'primary' : ''} disabled={busy} onClick={() => run(() => get<RiskCard>('/api/example-card'), 'saved')} title={L('The USTRY mainnet card committed in packages/analyzer/examples', 'packages/analyzer/examples içinde kayıtlı USTRY mainnet kartı')}>
-            {L('Use the saved USTRY card', 'Kayıtlı USTRY kartını kullan')} ({shortDate(savedCardAt) ? `${shortDate(savedCardAt)}, ` : ''}{L('offline', 'çevrimdışı')})
+          <button type="button" className={offline ? 'primary' : ''} disabled={busy} onClick={() => run(() => get<RiskCard>('/api/example-card'), 'saved')} title={'The USTRY mainnet card committed in packages/analyzer/examples'}>
+            Use the saved USTRY card ({shortDate(savedCardAt) ? `${shortDate(savedCardAt)}, ` : ''}offline)
           </button>
         </div>
-        {offline && !card && <p className="note-line">{L('Horizon or Soroban RPC could not be reached. Offline data is available: use the saved USTRY card.', 'Horizon ya da Soroban RPC\'ye ulaşılamadı. Çevrimdışı veri var: kayıtlı USTRY kartını kullan.')}</p>}
+        {offline && !card && <p className="note-line">Horizon or Soroban RPC could not be reached. Offline data is available: use the saved USTRY card.</p>}
         {restoreNote && <p className="note-line" role="status">{restoreNote}</p>}
         {error && <ErrorState error={error} onRetry={lastRun ? () => run(lastRun) : undefined} />}
       </div>
-      {busy && !card && <div className="panel"><Skeleton label={L('Analyzing the token', 'Token analiz ediliyor')} lines={4} /></div>}
+      {busy && !card && <div className="panel"><Skeleton label={'Analyzing the token'} lines={4} /></div>}
       {!busy && !card && !error && (
         <div className="panel">
-          <EmptyState title={L('No token analyzed yet', 'Henüz token analiz edilmedi')} action={<button type="button" onClick={() => run(() => get<RiskCard>('/api/example-card'), 'saved')}>{L('Use the saved USTRY card', 'Kayıtlı USTRY kartını kullan')}</button>}>
-            {L('Enter an asset above and press Analyze, or start from the saved USTRY card. Nothing is signed in this step.', 'Yukarıya bir varlık gir ve Analiz et\'e bas, ya da kayıtlı USTRY kartıyla başla. Bu adımda hiçbir şey imzalanmaz.')}
+          <EmptyState title={'No token analyzed yet'} action={<button type="button" onClick={() => run(() => get<RiskCard>('/api/example-card'), 'saved')}>Use the saved USTRY card</button>}>
+            Enter an asset above and press Analyze, or start from the saved USTRY card. Nothing is signed in this step.
           </EmptyState>
         </div>
       )}
@@ -200,11 +193,11 @@ const RED_CLASS: Record<string, string> = { clear: 'good', needs_input: 'warn', 
 const AUTH_LINE = 'PERMISSIONED_WITHOUT_LIQUIDATOR_AUTH';
 
 /** What each red line that waits for an answer needs, and the field that answers it. */
-export const MISSING_INPUT: Record<string, { text: string; field: string; link: string; step: 1 | 2 | null; tr: { text: string; link: string } }> = {
-  CLAWBACK_WITHOUT_ADAPTER: { text: 'The issuer can claw tokens back. Say whether the pool will price this token through the AegisFi adapter.', field: 'in-adapter', link: 'Answer in the checkbox above', step: 1, tr: { text: 'İhraççı tokenleri geri alabilir. Havuzun bu tokeni AegisFi adaptörü üzerinden fiyatlayıp fiyatlamayacağını söyle.', link: 'Yukarıdaki kutuda yanıtla' } },
-  PERMISSIONED_WITHOUT_LIQUIDATOR_AUTH: { text: 'Holders need the issuer’s authorization. Say whether liquidators will be authorized.', field: 'in-liquidator', link: 'Answer in the checkbox above', step: 1, tr: { text: 'Sahiplerin ihraççının yetkilendirmesi gerekir. Likidatörlerin yetkilendirilip yetkilendirilmeyeceğini söyle.', link: 'Yukarıdaki kutuda yanıtla' } },
-  NO_PRICE_SOURCE_OR_NAV: { text: 'The only price source can be moved by a thin market, so it cannot also be the reference price. Give the issuer’s NAV.', field: 'in-nav', link: 'Enter the NAV in step 2', step: 2, tr: { text: 'Tek fiyat kaynağı ince bir piyasa tarafından oynatılabilir, bu yüzden referans fiyat da olamaz. İhraççının NAV\'ını gir.', link: '2. adımda NAV\'ı gir' } },
-  UNREVIEWED_CUSTOM_CONTRACT: { text: 'This is a custom contract that nobody has reviewed yet. Review it before it is used as collateral.', field: '', link: '', step: null, tr: { text: 'Bu, henüz kimsenin incelemediği özel bir kontrat. Teminat olarak kullanılmadan önce incele.', link: '' } },
+export const MISSING_INPUT: Record<string, { text: string; field: string; link: string; step: 1 | 2 | null }> = {
+  CLAWBACK_WITHOUT_ADAPTER: { text: 'The issuer can claw tokens back. Say whether the pool will price this token through the AegisFi adapter.', field: 'in-adapter', link: 'Answer in the checkbox above', step: 1 },
+  PERMISSIONED_WITHOUT_LIQUIDATOR_AUTH: { text: 'Holders need the issuer’s authorization. Say whether liquidators will be authorized.', field: 'in-liquidator', link: 'Answer in the checkbox above', step: 1 },
+  NO_PRICE_SOURCE_OR_NAV: { text: 'The only price source can be moved by a thin market, so it cannot also be the reference price. Give the issuer’s NAV.', field: 'in-nav', link: 'Enter the NAV in step 2', step: 2 },
+  UNREVIEWED_CUSTOM_CONTRACT: { text: 'This is a custom contract that nobody has reviewed yet. Review it before it is used as collateral.', field: '', link: '', step: null },
 };
 
 /** Moves focus to a field; waits a moment when the field is on the next step. */
@@ -218,22 +211,21 @@ export function focusField(id: string, tries = 20): void {
 
 /** The verdict waits for an answer: say which, in plain words, and link to the field that answers it. */
 function MissingInputs({ lines, confirmed, onNext }: { lines: RiskCard['redLines']; confirmed: boolean; onNext: () => void }) {
-  const L = useL();
   const open = lines.filter((r) => r.status === 'needs_input');
   if (open.length === 0) return null;
   return (
     <div className="missing-inputs" role="status">
-      <b>{L('What the verdict still needs from you', 'Kararın senden hâlâ beklediği')}</b>
+      <b>What the verdict still needs from you</b>
       <ul>
         {open.map((r) => {
           const m = MISSING_INPUT[r.id];
           if (!m) return <li key={r.id}>{r.rule}</li>;
           return (
             <li key={r.id}>
-              {L(m.text, m.tr.text)}{' '}
+              {m.text}{' '}
               {m.step === 1 && (
                 <button type="button" className="link" onClick={() => focusField(m.field)}>
-                  {L('Go to the checkbox', 'Kutuya git')}
+                  Go to the checkbox
                 </button>
               )}
               {m.step === 2 && (
@@ -246,7 +238,7 @@ function MissingInputs({ lines, confirmed, onNext }: { lines: RiskCard['redLines
                     focusField(m.field);
                   }}
                 >
-                  {confirmed ? L('Go to the NAV field', 'NAV alanına git') : L('Confirm the asset class first', 'Önce varlık sınıfını onayla')}
+                  {confirmed ? 'Go to the NAV field' : 'Confirm the asset class first'}
                 </button>
               )}
             </li>
@@ -258,7 +250,6 @@ function MissingInputs({ lines, confirmed, onNext }: { lines: RiskCard['redLines
 }
 
 function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard; setCard: (c: RiskCard) => void; form: TokenForm; setForm: (f: TokenForm) => void; onNext: () => void }) {
-  const L = useL();
   const t = card.token;
   const needsAuth = card.issuer?.powers.requiresAuthorization === true;
   // The checkbox answers the red line here; the risk engine re-evaluates it from the same flag.
@@ -293,7 +284,7 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
 
       <div className="setup-box">
         <label>
-          {L('Asset class', 'Varlık sınıfı')}
+          Asset class
           <span className="class-row">
             <select value={cls.value} onChange={(e) => setClass(e.target.value)} aria-describedby="class-hint">
               {ASSET_CLASSES.map((c) => (
@@ -304,74 +295,74 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
             </select>
             {confirmed ? (
               <span className="verified" role="status">
-                {L('✓ confirmed', '✓ onaylandı')}
+                ✓ confirmed
               </span>
             ) : (
               <button type="button" className="primary" onClick={() => setClass(cls.value)}>
-                {L('Confirm', 'Onayla')}
+                Confirm
               </button>
             )}
           </span>
           <span className="field-hint" id="class-hint">
-            {!confirmed && cls.source === 'stellar_toml' ? L(`Suggested from the issuer's ${cls.basis ?? 'stellar.toml'}. Confirm or change it. `, `İhraççının ${cls.basis ?? 'stellar.toml'} dosyasından önerildi. Onayla ya da değiştir. `) : ''}
-            {!confirmed && cls.source !== 'stellar_toml' ? L('Nothing to suggest from: choose one and confirm. ', 'Öneri çıkarılamadı: birini seç ve onayla. ') : ''}
-            {L(CLASS_HINT, CLASS_HINT_TR)}
+            {!confirmed && cls.source === 'stellar_toml' ? `Suggested from the issuer's ${cls.basis ?? 'stellar.toml'}. Confirm or change it. ` : ''}
+            {!confirmed && cls.source !== 'stellar_toml' ? 'Nothing to suggest from: choose one and confirm. ' : ''}
+            {CLASS_HINT}
           </span>
         </label>
         {needsAuth && (
           <label className="check">
             <input id="in-liquidator" type="checkbox" checked={form.liquidatorAuthorizationPlanned} onChange={(e) => setForm({ ...form, liquidatorAuthorizationPlanned: e.target.checked })} />
             <span>
-              {L('Liquidators will be authorized by the issuer (AUTH_REQUIRED)', 'Likidatörler ihraççı tarafından yetkilendirilecek (AUTH_REQUIRED)')}
-              <span className="field-hint block">{L(LIQUIDATOR_NOTE, LIQUIDATOR_NOTE_TR)}</span>
+              Liquidators will be authorized by the issuer (AUTH_REQUIRED)
+              <span className="field-hint block">{LIQUIDATOR_NOTE}</span>
             </span>
           </label>
         )}
       </div>
 
       <div className="tiles">
-        <Tile label={L('Market mid price', 'Piyasa orta fiyatı')} value={price(m.midPriceUsd)} />
-        <Tile label={L('Oracle price', 'Oracle fiyatı')} value={price(ps.priceUsd)} sub={ps.ageSecs !== null && ps.ageSecs !== undefined ? L(`${num(ps.ageSecs)} s old`, `${num(ps.ageSecs)} sn eski`) : undefined} />
-        <Tile label={L('7-day volume', '7 günlük hacim')} value={usd(m.volume7dUsd)} />
-        <Tile label={L('Spread', 'Makas')} value={m.spreadPct !== null && m.spreadPct !== undefined ? `${num(m.spreadPct, 3)}%` : '–'} />
-        <Tile label={L('Daily volatility', 'Günlük oynaklık')} value={m.volatility ? `${num(m.volatility.dailyStdDevPct, 2)}%` : '–'} sub={volatilitySub(m.volatility, L)} />
-        <Tile label={L('Circulating', 'Dolaşımda')} value={num(card.supply?.circulating)} />
+        <Tile label={'Market mid price'} value={price(m.midPriceUsd)} />
+        <Tile label={'Oracle price'} value={price(ps.priceUsd)} sub={ps.ageSecs !== null && ps.ageSecs !== undefined ? `${num(ps.ageSecs)} s old` : undefined} />
+        <Tile label={'7-day volume'} value={usd(m.volume7dUsd)} />
+        <Tile label={'Spread'} value={m.spreadPct !== null && m.spreadPct !== undefined ? `${num(m.spreadPct, 3)}%` : '–'} />
+        <Tile label={'Daily volatility'} value={m.volatility ? `${num(m.volatility.dailyStdDevPct, 2)}%` : '–'} sub={volatilitySub(m.volatility)} />
+        <Tile label={'Circulating'} value={num(card.supply?.circulating)} />
       </div>
 
       <div className="cols">
         <div>
-          <h3>{L('Issuer powers', 'İhraççı yetkileri')}</h3>
+          <h3>Issuer powers</h3>
           <ul className="facts">
             <li>
-              <Flag on={iss?.powers.canFreeze ?? false} /> {L('Can freeze holders (AUTH_REVOCABLE)', 'Sahipleri dondurabilir (AUTH_REVOCABLE)')}
+              <Flag on={iss?.powers.canFreeze ?? false} /> Can freeze holders (AUTH_REVOCABLE)
             </li>
             <li>
-              <Flag on={iss?.powers.canClawback ?? false} /> {L('Can claw back (AUTH_CLAWBACK_ENABLED)', 'Geri alabilir (AUTH_CLAWBACK_ENABLED)')}
+              <Flag on={iss?.powers.canClawback ?? false} /> Can claw back (AUTH_CLAWBACK_ENABLED)
             </li>
             <li>
-              <Flag on={iss?.powers.requiresAuthorization ?? false} /> {L('Holders need authorization (AUTH_REQUIRED)', 'Sahipler yetkilendirme ister (AUTH_REQUIRED)')}
+              <Flag on={iss?.powers.requiresAuthorization ?? false} /> Holders need authorization (AUTH_REQUIRED)
             </li>
             <li>
-              <Flag on={!(iss?.powers.flagsLocked ?? false)} /> {L('Flags can still change', 'Bayraklar hâlâ değişebilir')}
+              <Flag on={!(iss?.powers.flagsLocked ?? false)} /> Flags can still change
             </li>
           </ul>
           <p className="muted small">
-            {L('Issuer', 'İhraççı')} {short(iss?.accountId)} {iss?.homeDomain ? `· ${iss.homeDomain}` : ''} · SAC admin {t.sac?.adminIsIssuer ? L('is the issuer', 'ihraççının kendisi') : short(t.sac?.admin ?? null)}
+            Issuer {short(iss?.accountId)} {iss?.homeDomain ? `· ${iss.homeDomain}` : ''} · SAC admin {t.sac?.adminIsIssuer ? 'is the issuer' : short(t.sac?.admin ?? null)}
           </p>
           {iss?.control && (
             <p className="muted small">
-              {L('Keys needed to act', 'İşlem için gereken anahtarlar')}: {L('freeze/authorize', 'dondur/yetkilendir')} {keys(iss.control.keysForLow, L)} · {L('clawback, payments', 'geri alma, ödemeler')} {keys(iss.control.keysForMedium, L)} · {L('change signers', 'imzacıları değiştir')} {keys(iss.control.keysForHigh, L)}
+              Keys needed to act: freeze/authorize {keys(iss.control.keysForLow)} · clawback, payments {keys(iss.control.keysForMedium)} · change signers {keys(iss.control.keysForHigh)}
             </p>
           )}
         </div>
         <div>
-          <h3>{L('Red lines', 'Kırmızı çizgiler')}</h3>
+          <h3>Red lines</h3>
           <ul className="facts">
             {redLines.map((r) => (
               <li key={r.id}>
                 <span className={`dot ${RED_CLASS[r.status]}`} aria-hidden="true" />
                 <span>
-                  <b>{L(r.status.replace('_', ' '), RED_STATUS_TR[r.status] ?? r.status.replace('_', ' '))}</b> · {r.rule}
+                  <b>{r.status.replace('_', ' ')}</b> · {r.rule}
                 </span>
               </li>
             ))}
@@ -381,16 +372,16 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
 
       <div className="cols">
         <div>
-          <h3>{L('Supply and holders', 'Arz ve sahipler')}</h3>
+          <h3>Supply and holders</h3>
           {card.supply ? (
             <ul className="facts">
-              <li>{L('Total outstanding', 'Toplam dolaşımdaki')} {num(card.supply.totalOutstanding ?? card.supply.circulating)}</li>
-              {card.supply.contractShare !== null && card.supply.contractShare !== undefined && <li>{L('Held by Soroban contracts (pools, vaults, AMMs)', 'Soroban kontratlarında (havuzlar, kasalar, AMM\'ler)')}: {pct(card.supply.contractShare)}</li>}
+              <li>Total outstanding {num(card.supply.totalOutstanding ?? card.supply.circulating)}</li>
+              {card.supply.contractShare !== null && card.supply.contractShare !== undefined && <li>Held by Soroban contracts (pools, vaults, AMMs): {pct(card.supply.contractShare)}</li>}
               {card.supply.concentration ? (
                 <>
                   <li>
-                    {L('Largest holder', 'En büyük sahip')} {pct(card.supply.concentration.top1Share)} · {L('top 10', 'ilk 10')} {pct(card.supply.concentration.top10Share)}
-                    {card.supply.concentration.complete ? '' : L(` (first ${num(card.supply.concentration.scannedAccounts)} accounts read)`, ` (ilk ${num(card.supply.concentration.scannedAccounts)} hesap okundu)`)}
+                    Largest holder {pct(card.supply.concentration.top1Share)} · top 10 {pct(card.supply.concentration.top10Share)}
+                    {card.supply.concentration.complete ? '' : ` (first ${num(card.supply.concentration.scannedAccounts)} accounts read)`}
                   </li>
                   {card.supply.concentration.topHolders.slice(0, 3).map((h) => (
                     <li key={h.account} className="small mono">
@@ -399,11 +390,11 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
                   ))}
                 </>
               ) : (
-                <li className="muted">{L('Holder concentration not read', 'Sahip yoğunlaşması okunmadı')}</li>
+                <li className="muted">Holder concentration not read</li>
               )}
             </ul>
           ) : (
-            <p className="muted small">{L('Not a classic asset: supply is read from the contract only.', 'Klasik bir varlık değil: arz yalnızca kontrattan okunur.')}</p>
+            <p className="muted small">Not a classic asset: supply is read from the contract only.</p>
           )}
         </div>
         <div>
@@ -413,50 +404,50 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
               <li>
                 <span className={`dot ${card.sep1.status === 'ok' ? 'good' : card.sep1.status === 'not_listed' || card.sep1.status === 'invalid' ? 'bad' : 'warn'}`} aria-hidden="true" />
                 <span>
-                  <b>{L(SEP1_LABEL[card.sep1.status] ?? card.sep1.status, SEP1_LABEL_TR[card.sep1.status] ?? card.sep1.status)}</b>
+                  <b>{SEP1_LABEL[card.sep1.status] ?? card.sep1.status}</b>
                   {card.sep1.homeDomain ? ` · ${card.sep1.homeDomain}` : ''}
                   {card.sep1.error ? ` · ${card.sep1.error}` : ''}
                 </span>
               </li>
-              {card.sep1.orgName && <li>{L('Organization', 'Kuruluş')}: {card.sep1.orgName}</li>}
+              {card.sep1.orgName && <li>Organization: {card.sep1.orgName}</li>}
               {card.sep1.currency && (
                 <>
                   {card.sep1.currency.anchorAsset && (
                     <li>
-                      {L('Backed by', 'Dayanağı')}: {card.sep1.currency.anchorAsset}
+                      Backed by: {card.sep1.currency.anchorAsset}
                       {card.sep1.currency.anchorAssetType ? ` (${card.sep1.currency.anchorAssetType})` : ''}
                     </li>
                   )}
                   <li>
-                    {L('Reserve attestation', 'Rezerv teyidi')}:{' '}
+                    Reserve attestation:{' '}
                     {card.sep1.currency.attestationOfReserve && /^https:\/\//.test(card.sep1.currency.attestationOfReserve) ? (
                       <a href={card.sep1.currency.attestationOfReserve} target="_blank" rel="noreferrer noopener">
-                        {L('published', 'yayımlandı')}
+                        published
                       </a>
                     ) : (
-                      L('none listed', 'listelenmemiş')
+                      'none listed'
                     )}
                   </li>
-                  {card.sep1.currency.regulated && <li>{L('SEP-8 regulated: every transfer needs the issuer\'s approval server', 'SEP-8 düzenlemeli: her transfer ihraççının onay sunucusunu ister')}</li>}
+                  {card.sep1.currency.regulated && <li>SEP-8 regulated: every transfer needs the issuer's approval server</li>}
                 </>
               )}
             </ul>
           ) : (
-            <p className="muted small">{L('Not checked (card older than schema 1.3.0).', 'Kontrol edilmedi (kart 1.3.0 şemasından eski).')}</p>
+            <p className="muted small">Not checked (card older than schema 1.3.0).</p>
           )}
         </div>
       </div>
 
       {m.bidDepthUsd && m.bidDepthUsd.length > 0 && (
         <>
-          <h3>{L('Bid depth (what a liquidator can sell into)', 'Alış derinliği (likidatörün satabileceği)')}</h3>
+          <h3>Bid depth (what a liquidator can sell into)</h3>
           <table className="table">
             <thead>
               <tr>
-                <th>{L('Within', 'Aralık')}</th>
-                <th>{L('Order books', 'Emir defterleri')}</th>
+                <th>Within</th>
+                <th>Order books</th>
                 <th>AMM</th>
-                <th>{L('Total', 'Toplam')}</th>
+                <th>Total</th>
               </tr>
             </thead>
             <tbody>
@@ -467,7 +458,7 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
                   <td>{usd(b.ammUsd)}</td>
                   <td>
                     {usd(b.totalUsd)}
-                    {b.lowerBound ? L(' or more', ' ya da daha fazla') : ''}
+                    {b.lowerBound ? ' or more' : ''}
                   </td>
                 </tr>
               ))}
@@ -478,15 +469,15 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
 
       {pools.length > 0 && (
         <>
-          <h3>{L(`AMM pools (largest ${pools.length} by token reserve)`, `AMM havuzları (token rezervine göre en büyük ${pools.length})`)}</h3>
+          <h3>{`AMM pools (largest ${pools.length} by token reserve)`}</h3>
           <table className="table">
             <thead>
               <tr>
-                <th>{L('Protocol', 'Protokol')}</th>
-                <th>{L('Against', 'Karşı')}</th>
-                <th>{L('Token reserve', 'Token rezervi')}</th>
-                <th>{L('Counter reserve', 'Karşı rezerv')}</th>
-                <th>{L('Fee', 'Ücret')}</th>
+                <th>Protocol</th>
+                <th>Against</th>
+                <th>Token reserve</th>
+                <th>Counter reserve</th>
+                <th>Fee</th>
               </tr>
             </thead>
             <tbody>
@@ -506,7 +497,7 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
 
       {findings.length > 0 && (
         <>
-          <h3>{L('Findings', 'Bulgular')}</h3>
+          <h3>Findings</h3>
           <ul className="findings">
             {findings.map((f, i) => (
               <li key={`${f.code}-${i}`} className={f.severity}>
@@ -518,20 +509,20 @@ function RiskCardView({ card, setCard, form, setForm, onNext }: { card: RiskCard
       )}
       <div className="row actions">
         <button type="button" className="primary" onClick={onNext} disabled={!confirmed}>
-          {L('Next: parameters →', 'Sonraki: parametreler →')}
+          Next: parameters →
         </button>
-        {!confirmed && <span className="field-hint">{L('Confirm the asset class first.', 'Önce varlık sınıfını onayla.')}</span>}
+        {!confirmed && <span className="field-hint">Confirm the asset class first.</span>}
       </div>
     </div>
   );
 }
 
 /** Upper bound and tail shape (card 1.4.0); older cards have neither. */
-function volatilitySub(v: RiskCard['markets']['summary']['volatility'], L: (en: string, tr: string) => string): string | undefined {
+function volatilitySub(v: RiskCard['markets']['summary']['volatility']): string | undefined {
   if (!v || typeof v.dailyStdDevUpperPct !== 'number') return undefined;
-  const parts = [L(`≤ ${num(v.dailyStdDevUpperPct, 2)}% at ${num(v.upperConfidence * 100)}%`, `≤ ${num(v.dailyStdDevUpperPct, 2)}% (%${num(v.upperConfidence * 100)} güvenle)`)];
-  if (typeof v.excessKurtosis === 'number') parts.push(L(`kurtosis ${num(v.excessKurtosis, 1)}`, `basıklık ${num(v.excessKurtosis, 1)}`));
-  if (typeof v.tradedHourShare === 'number') parts.push(L(`${num(v.tradedHourShare * 100)}% of hours traded`, `saatlerin %${num(v.tradedHourShare * 100)}'inde işlem var`));
+  const parts = [`≤ ${num(v.dailyStdDevUpperPct, 2)}% at ${num(v.upperConfidence * 100)}%`];
+  if (typeof v.excessKurtosis === 'number') parts.push(`kurtosis ${num(v.excessKurtosis, 1)}`);
+  if (typeof v.tradedHourShare === 'number') parts.push(`${num(v.tradedHourShare * 100)}% of hours traded`);
   return parts.join(' · ');
 }
 
@@ -545,17 +536,6 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-const RED_STATUS_TR: Record<string, string> = { clear: 'temiz', needs_input: 'girdi bekliyor', triggered: 'tetiklendi' };
-
-const SEP1_LABEL_TR: Record<string, string> = {
-  ok: 'Token ihraççı tarafından listelenmiş',
-  not_listed: 'İhraççının stellar.toml dosyasında listelenmemiş',
-  no_home_domain: 'İhraççının ana alan adı yok',
-  fetch_failed: 'stellar.toml okunamadı',
-  invalid: 'stellar.toml geçersiz',
-  skipped: 'Kontrol edilmedi',
-};
-
 const SEP1_LABEL: Record<string, string> = {
   ok: 'Token listed by the issuer',
   not_listed: "Not listed in the issuer's stellar.toml",
@@ -565,11 +545,10 @@ const SEP1_LABEL: Record<string, string> = {
   skipped: 'Not checked',
 };
 
-function keys(n: number | null, L: (en: string, tr: string) => string): string {
-  return n === null ? L('impossible (locked)', 'imkânsız (kilitli)') : L(`${n} key${n === 1 ? '' : 's'}`, `${n} anahtar`);
+function keys(n: number | null): string {
+  return n === null ? 'impossible (locked)' : `${n} key${n === 1 ? '' : 's'}`;
 }
 
 function Flag({ on }: { on: boolean }) {
-  const L = useL();
-  return <span className={`flag ${on ? 'on' : 'off'}`}>{on ? L('yes', 'evet') : L('no', 'hayır')}</span>;
+  return <span className={`flag ${on ? 'on' : 'off'}`}>{on ? 'yes' : 'no'}</span>;
 }

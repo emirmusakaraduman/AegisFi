@@ -1,4 +1,3 @@
-import { localize, type Lang } from './lang-path.ts';
 
 /** The public repository, set at build time. Empty means: show no GitHub links. */
 export const REPO_URL: string = (process.env.NEXT_PUBLIC_REPO_URL ?? '').trim().replace(/\/+$/, '');
@@ -20,8 +19,7 @@ export function cleanPath(p: string | null | undefined): string {
   return p.length > 1 ? p.replace(/\/+$/, '') : p;
 }
 
-/** Canonical URL and hreflang alternates of a page (`path` without the language prefix) as seen in `lang`. */
-export function pageAlternates(path: string, lang: Lang): { canonical: string; languages: Record<string, string> } {
-  const url = (l: Lang) => `${SITE_URL}${localize(cleanPath(path), l)}`;
-  return { canonical: url(lang), languages: { en: url('en'), tr: url('tr'), 'x-default': url('en') } };
+/** Canonical URL of a page (`path` as the page itself sees it). */
+export function pageAlternates(path: string): { canonical: string } {
+  return { canonical: `${SITE_URL}${cleanPath(path)}` };
 }
