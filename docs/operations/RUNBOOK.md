@@ -16,6 +16,30 @@ watchers alive. Testnet today; `docs/operations/MAINNET.md` says what changes fo
 The keeper signs with a key that can only pay fees (`poke` needs no auth): a
 stolen keeper key cannot move a price or a parameter.
 
+**The keeper is not a single point of failure.** `poke` has no `require_auth`,
+so any number of operators can run a keeper at once and nobody needs the
+admin's permission to do it. Two keepers are harmless: `poke` stores only a
+fresh source record newer than the stored one, and the keeper skips an asset
+whose stored price is younger than `--refresh`. Run at least two, on different
+machines and different keys.
+
+**Backup keeper (GitHub Actions).** `.github/workflows/backup-keeper.yml` runs
+`keeper.ts --once` every 10 minutes. Setup, once:
+
+1. Make a testnet key and fund it (`stellar keys generate`, then friendbot). It
+   gets no role anywhere; it only pays fees.
+2. Add its secret as the repository secret `BACKUP_KEEPER_SECRET`. A fork does
+   the same with its own key.
+3. Run the workflow once with "Run workflow" and read the job summary: it lists
+   what was poked or skipped.
+
+GitHub may delay or drop scheduled runs, so this is a backup, not a
+replacement. The stored price is allowed to age for `refresh` plus the delay
+and the D19 standby window (`fallback_secs`); a backup that runs every 10
+minutes is far inside it. The monitor's `KEEPER_SILENT` watches the primary
+keeper's heartbeat only, so a dead primary still alerts while the backup
+covers the gap: treat the alert as "restart the primary", not as an outage.
+
 ## 2. Alert routing
 
 The monitor writes every notification to stdout and a JSONL log, and sends it to

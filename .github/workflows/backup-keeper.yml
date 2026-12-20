@@ -1,0 +1,52 @@
+# Backup keeper (TESTNET). `poke` needs no auth (contracts/aegis-adapter), so
+# anyone can run a keeper: this workflow is one more of them, a second operator
+# next to the primary `pnpm keeper`. Two keepers poking the same adapter are
+# harmless: `poke` stores only a fresh record newer than the stored one, and
+# `planPokes` skips an asset whose stored price is younger than --refresh.
+#
+# Secret: BACKUP_KEEPER_SECRET, a funded testnet key that only pays fees and
+# holds NO role on the adapter, the pool-guard or the pool. A forked repository
+# can run the same workflow with its own key. Contract ids come from
+# artifacts/deployment.json (public identifiers).
+name: backup-keeper
+
+on:
+  schedule:
+    - cron: '4-59/10 * * * *' # every 10 min, off the :00/:05 peaks; the primary keeper pokes every 300 s
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-keeper
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: pnpm (the version in package.json, via corepack)
+        run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: One keeper round (poke what is due, extend the guard's TTL)
+        env:
+          KEEPER_SECRET: ${{ secrets.BACKUP_KEEPER_SECRET }}
+        run: |
+          if [ -z "$KEEPER_SECRET" ]; then
+            echo "::error::BACKUP_KEEPER_SECRET is not set (docs/operations/RUNBOOK.md, 'Backup keeper')"
+            exit 1
+          fi
+          export AEGIS_ADAPTER_ID="$(jq -r '.contracts.aegisAdapter.id' artifacts/deployment.json)"
+          export AEGIS_POOL_GUARD_ID="$(jq -r '.contracts.poolGuard.id' artifacts/deployment.json)"
+          # A fixed lock and heartbeat file per run: the runner is fresh, there is no other keeper on it.
+          node scripts/testnet/src/keeper.ts --once | tee -a "$GITHUB_STEP_SUMMARY"

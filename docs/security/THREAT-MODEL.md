@@ -182,7 +182,13 @@ CI runs the same, split into jobs (`.github/workflows/ci.yml`): `contracts`,
 - D17's `disagree_bps` and `confirm_secs` are starting values; they need two
   weeks or more of `pnpm nav-watch` data before use beyond testnet.
 - A keeper (`pnpm keeper`) is required since D16: without `poke` the stored
-  price ages and a held pump is answered with the cap.
+  price ages and a held pump is answered with the cap. `poke` is permissionless
+  (no `require_auth`), so the keeper is not a single point of failure: any
+  number of operators can run one, a stolen keeper key can only pay fees, and
+  a backup runs from GitHub Actions (`.github/workflows/backup-keeper.yml`,
+  `docs/operations/RUNBOOK.md` §1). Nothing pays a keeper to run: liveness
+  still depends on at least one operator choosing to, and on GitHub not
+  dropping scheduled runs.
 - The testnet mock oracle has no keeper of its own: its admin key writes every
   price (`pnpm keeper --mock-feed` rewrites them), so it proves nothing about a
   real source's freshness or depth.
