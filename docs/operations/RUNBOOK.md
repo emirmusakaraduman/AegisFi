@@ -37,8 +37,18 @@ GitHub may delay or drop scheduled runs, so this is a backup, not a
 replacement. The stored price is allowed to age for `refresh` plus the delay
 and the D19 standby window (`fallback_secs`); a backup that runs every 10
 minutes is far inside it. The monitor's `KEEPER_SILENT` watches the primary
-keeper's heartbeat only, so a dead primary still alerts while the backup
+keeper's heartbeat file only, so a dead primary still alerts while the backup
 covers the gap: treat the alert as "restart the primary", not as an outage.
+
+**Backup keeper heartbeat.** A GitHub runner is gone after each run, so there
+is no file for the monitor to read. The backup uses the keeper's own dead man's
+switch ping instead: set the optional repository secret
+`BACKUP_KEEPER_HEARTBEAT_URL` to an https check URL (Healthchecks, Uptime Kuma
+or Better Stack, period 10 min, grace 20 min). The workflow passes it as
+`AEGIS_KEEPER_HEARTBEAT_URL`; the keeper pings it after every round and
+`<url>/fail` after a failed one, so the switch pages when the backup stops or
+fails. Unset, nothing is pinged and the only signal is GitHub's own failed-run
+email. Use a different check from the primary's, so each pages on its own.
 
 ## 2. Alert routing
 

@@ -43,6 +43,8 @@ jobs:
       - name: One keeper round (poke what is due, extend the guard's TTL)
         env:
           KEEPER_SECRET: ${{ secrets.BACKUP_KEEPER_SECRET }}
+          # Optional dead man's switch (https): pinged after every round, <url>/fail after a failed one. Unset: no ping.
+          AEGIS_KEEPER_HEARTBEAT_URL: ${{ secrets.BACKUP_KEEPER_HEARTBEAT_URL }}
         run: |
           set -o pipefail # a failed keeper must fail the job, not hide behind tee
           if [ -z "$KEEPER_SECRET" ]; then
